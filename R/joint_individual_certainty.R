@@ -43,9 +43,10 @@
 #'     Outcomes with 1 step are recycled to $M$.
 #' @param .by <[`tidy-select`][dplyr::dplyr_tidy_select]> Optional additional
 #'   grouping column(s) such as therapy condition (e.g., `.by = group`). When
-#'   provided (or when `data` is grouped via [dplyr::group_by()]),
-#'   `$individual_summary`, `$matrix_data`, `print()`, and `plot()` are
-#'   stratified across these groups. Defaults to `NULL`.
+#'   provided, `$individual_summary`, `$matrix_data`, `print()`, and `plot()`
+#'   are stratified across these groups. Pre-existing [dplyr::group_by()]
+#'   attributes on `data` are ignored unless explicitly supplied via `.by`.
+#'   Defaults to `NULL`.
 #' @param better_is Character scalar (`"lower"` or `"higher"`, recycled across
 #'   all outcomes) or character vector of length $K$ (e.g.,
 #'   `c("higher", "lower")`, optionally named by outcome) indicating clinical
@@ -394,6 +395,17 @@ print.pnp_joint_individual_certainty <- function(
     single = FALSE,
     default_all = FALSE
   )
+
+  if (identical(x$meta$n_individuals, 1L)) {
+    single_out <- format_joint_single_case_summary(
+      x = x,
+      selected_mids = selected_mids,
+      digits = digits,
+      ...
+    )
+    cat(single_out, "\n", sep = "")
+    return(invisible(x))
+  }
 
   group_cols <- x$meta$group_cols %||% character(0)
   filtered_long <- dplyr::filter(
@@ -1284,6 +1296,71 @@ format_joint_evidence_matrix_wide <- function(
   )
 }
 
+format_joint_single_case_summary <- function(x, selected_mids, digits = 1, ...) {
+  sub_df <- dplyr::filter(x$individual_summary, mid %in% selected_mids)
+  est_digits <- max(2L, as.integer(digits))
+  ci_pct <- round((x$meta$ci %||% 0.95) * 100)
+
+  display_df <- data.frame(
+    MID = as.character(sub_df$mid),
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+
+  for (vn in x$meta$value_cols) {
+    col_lbl <- paste0(vn, " (", ci_pct, "% CI)")
+    display_df[[col_lbl]] <- sprintf(
+      paste0("%.", est_digits, "f [%.", est_digits, "f, %.", est_digits, "f]"),
+      sub_df[[paste0("median_", vn)]],
+      sub_df[[paste0("ci_low_", vn)]],
+      sub_df[[paste0("ci_high_", vn)]]
+    )
+  }
+
+  display_df[["Joint PD"]] <- sprintf(
+    paste0("%.", digits, "f%%"),
+    sub_df$joint_pd * 100
+  )
+  display_df[["Joint Improvement"]] <- sprintf(
+    paste0("%.", digits, "f%%"),
+    sub_df$joint_improvement_pct * 100
+  )
+  display_df[["Joint ROPE"]] <- sprintf(
+    paste0("%.", digits, "f%%"),
+    sub_df$joint_rope_pct * 100
+  )
+  display_df[["Joint Deterioration"]] <- sprintf(
+    paste0("%.", digits, "f%%"),
+    sub_df$joint_deterioration_pct * 100
+  )
+  display_df[["Evidence Tier"]] <- as.character(sub_df$makowski_tier)
+
+  header_cols <- c(x$meta$id_col, x$meta$group_cols)
+  header_cols <- header_cols[header_cols %in% names(sub_df)]
+  title_str <- "# Joint Individual Clinical Significance Summary"
+  if (length(header_cols) > 0L && nrow(sub_df) > 0L) {
+    hdr_lbl <- paste(
+      vapply(
+        header_cols,
+        function(col) paste0(col, " = ", as.character(sub_df[[col]][[1]])),
+        character(1)
+      ),
+      collapse = ", "
+    )
+    title_str <- paste0(title_str, " (", hdr_lbl, ")")
+  }
+
+  dots <- list(...)
+  if (!"table_width" %in% names(dots)) {
+    dots$table_width <- Inf
+  }
+
+  do.call(
+    insight::export_table,
+    c(list(x = display_df, title = title_str), dots)
+  )
+}
+
 resolve_joint_mid_select <- function(
   meta,
   mid_select = NULL,
@@ -1488,7 +1565,7 @@ plot_joint_sensitivity <- function(
       ggplot2::aes(
         x = mid,
         y = y_tile,
-        fill = prop_signed
+        fill = prop_certain
       )
     ) +
       ggplot2::geom_tile(

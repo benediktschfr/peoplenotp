@@ -108,6 +108,13 @@ test_that("joint_individual_certainty() supports >= 3 outcomes, .by grouping, an
   expect_null(res_single$meta$id_col)
   expect_identical(nrow(res_single$individual_summary), 1L)
   expect_equal(res_single$individual_summary$joint_improvement_pct, 1)
+
+  out_single <- paste(capture.output(print(res_single)), collapse = "\n")
+  expect_match(out_single, "# Joint Individual Clinical Significance Summary")
+  expect_match(out_single, "y1 \\(95% CI\\)")
+  expect_match(out_single, "y2 \\(95% CI\\)")
+  expect_match(out_single, "Definite Improvement \\(>99%\\)")
+  expect_false(grepl("Probable Deterioration", out_single))
 })
 
 test_that("plot.pnp_joint_individual_certainty() builds 2D joint scatter and sensitivity heatmaps", {

@@ -158,7 +158,7 @@ test_that("print.pnp_individual_certainty() outputs the inverted Evidence Matrix
   )
 })
 
-test_that("individual_certainty() supports optional .by grouping and dplyr::group_by()", {
+test_that("individual_certainty() supports optional .by grouping and ignores pre-existing dplyr::group_by()", {
   df_grouped <- tibble::tibble(
     id = rep(paste0("P", 1:4), each = 100),
     condition = rep(
@@ -197,13 +197,14 @@ test_that("individual_certainty() supports optional .by grouping and dplyr::grou
   p_unfaceted <- plot(res_by, mid_select = 2.0, facet = FALSE)
   expect_s3_class(p_unfaceted$facet, "FacetNull")
 
-  # Also works via dplyr::group_by() and strips .row
+  # Pre-existing dplyr::group_by() attributes are ignored unless .by is supplied
   res_grp <- df_grouped |>
     dplyr::mutate(.row = 1L) |>
     dplyr::group_by(id, condition, .row) |>
     individual_certainty(mid = c(2.0, 3.0), better_is = "lower")
 
-  expect_identical(res_grp$individual_summary, res_by$individual_summary)
+  expect_identical(res_grp$meta$group_cols, character(0))
+  expect_false("condition" %in% names(res_grp$individual_summary))
 })
 
 test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and directional annotations", {
@@ -340,7 +341,8 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
   expect_in("\u2191 Improvement", sens_labels)
   expect_in("\u2193 Deterioration", sens_labels)
 
-  # Verify mirrored values in plot data: GroupA has positive prop_signed, GroupB has negative prop_signed
+  # Verify mirrored values in plot data: both wings map prop_certain in [0, 1]
+  expect_identical(rlang::as_label(p_both$mapping$fill), "prop_certain")
   df_plot_both <- p_both$data
   expect_true(all(
     c("Improvement", "Deterioration") %in% df_plot_both$direction
@@ -351,7 +353,7 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
       df_plot_both$mid == 2.0 &
       df_plot_both$threshold == 0.5,
   ]
-  expect_equal(grp_a_imp$prop_signed, 1.0) # Both P1 (100%) and P2 (80%) >= 0.5
+  expect_equal(grp_a_imp$prop_certain, 1.0) # Both P1 (100%) and P2 (80%) >= 0.5
   expect_true(grp_a_imp$y_tile > 0)
 
   grp_b_det <- df_plot_both[
@@ -360,7 +362,7 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
       df_plot_both$mid == 2.0 &
       df_plot_both$threshold == 0.9,
   ]
-  expect_equal(grp_b_det$prop_signed, -0.5) # P3 (100%) >= 0.9 out of 2 in GroupB -> -0.5
+  expect_equal(grp_b_det$prop_certain, 0.5) # P3 (100%) >= 0.9 out of 2 in GroupB -> 0.5
   expect_true(grp_b_det$y_tile < 0)
 
   # Single-sided outcome = "improvement" and outcome = "deterioration"
@@ -471,7 +473,7 @@ test_that("individual_certainty() validates arguments with informative cli error
   )
 })
 
-test_that("individual_certainty() supports single-case (N = 1) datasets without an id column", {
+test_that("individual_certainty() supports single-case (N = 1) datasets and prints compact single-case summary", {
   df_single <- tibble::tibble(
     .draw = 1:100,
     .epred = rep(-5, 100)
@@ -488,6 +490,36 @@ test_that("individual_certainty() supports single-case (N = 1) datasets without 
   expect_identical(res_single$meta$n_individuals, 1L)
   expect_identical(nrow(res_single$individual_summary), 2L)
   expect_equal(res_single$individual_summary$improvement_pct, c(1, 1))
+
+  out_single <- paste(capture.output(print(res_single)), collapse = "\n")
+  expect_match(out_single, "# Individual Clinical Significance Summary")
+  expect_match(out_single, "Median \\(95% CI\\)")
+  expect_match(out_single, "Definite Improvement \\(>99%\\)")
+  expect_false(grepl("Probable Deterioration", out_single))
+
+  # Single case with id and pre-grouped tidybayes-like columns
+  df_p16 <- tibble::tibble(
+    id = rep(16L, 100),
+    Pre = rep(101.56, 100),
+    Post = rep(118.47, 100),
+    .draw = 1:100,
+    .epred = rep(16.9, 100)
+  ) |>
+    dplyr::group_by(id, Pre, Post)
+
+  res_p16 <- individual_certainty(
+    data = df_p16,
+    id = id,
+    mid = c(-15, 15),
+    better_is = "higher"
+  )
+  out_p16 <- paste(capture.output(print(res_p16)), collapse = "\n")
+  expect_match(
+    out_p16,
+    "# Individual Clinical Significance Summary \\(id = 16\\)"
+  )
+  expect_false(grepl("Pre =", out_p16))
+  expect_match(out_p16, "\\[-15\\.0, 15\\.0\\]")
 })
 
 test_that("individual_certainty() supports asymmetric MID ranges (single range and list of ranges)", {

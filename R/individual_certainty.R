@@ -31,9 +31,10 @@
 #'     asymmetric).
 #' @param .by <[`tidy-select`][dplyr::dplyr_tidy_select]> Optional additional
 #'   grouping column(s) such as therapy condition (e.g., `.by = group` or
-#'   `.by = c(group, site)`). When provided (or when `data` is grouped via
-#'   [dplyr::group_by()]), `$individual_summary`, `$matrix_data`, `print()`, and
-#'   `plot()` are stratified across these groups. Defaults to `NULL`.
+#'   `.by = c(group, site)`). When provided, `$individual_summary`,
+#'   `$matrix_data`, `print()`, and `plot()` are stratified across these
+#'   groups. Pre-existing [dplyr::group_by()] attributes on `data` are ignored
+#'   unless explicitly supplied via `.by`. Defaults to `NULL`.
 #' @param better_is Character string indicating clinical polarity (`"lower"` or
 #'   `"higher"`). Defaults to `"lower"`.
 #' @param draw_col <[`data-masking`][rlang::args_data_masking]> Unquoted column
@@ -313,6 +314,17 @@ print.pnp_individual_certainty <- function(
     mid_select = mid_select,
     mid_bounds = x$meta$mid_bounds
   )
+
+  if (identical(x$meta$n_individuals, 1L)) {
+    single_out <- format_single_case_summary(
+      x = x,
+      selected_mids = selected_mids,
+      digits = digits,
+      ...
+    )
+    cat(single_out, "\n", sep = "")
+    return(invisible(x))
+  }
 
   group_cols <- x$meta$group_cols %||% character(0)
   filtered_long <- dplyr::filter(
@@ -1128,7 +1140,7 @@ plot_individual_sensitivity <- function(
       ggplot2::aes(
         x = mid,
         y = y_tile,
-        fill = prop_signed
+        fill = prop_certain
       )
     ) +
       ggplot2::geom_tile(
@@ -1328,13 +1340,9 @@ resolve_sensitivity_fill_scale <- function(color_palette, outcome = "both") {
     )
   }
 
-  scale_limits <- if (outcome == "both") c(-1, 1) else c(0, 1)
-  scale_breaks <- if (outcome == "both") {
-    seq(-1, 1, by = 1)
-  } else {
-    seq(0, 1, by = 0.25)
-  }
-  scale_labels <- function(b) scales::label_percent()(abs(b))
+  scale_limits <- c(0, 1)
+  scale_breaks <- seq(0, 1, by = 0.25)
+  scale_labels <- scales::label_percent()
 
   if (color_palette %in% carto_options) {
     rcartocolor::scale_fill_carto_c(
@@ -1437,7 +1445,7 @@ resolve_column_name <- function(data, col_quo) {
   col_name
 }
 
-#' Resolve `.by` grouping columns or existing `dplyr::group_by()` variables
+#' Resolve `.by` grouping columns
 #'
 #' @param data Original input data frame.
 #' @param ungrouped_data Ungrouped input data frame.
@@ -1462,10 +1470,6 @@ resolve_group_columns <- function(data, ungrouped_data, by_quo, id_name) {
       }
     )
     return(setdiff(selected, c(id_name, ".row")))
-  }
-
-  if (dplyr::is_grouped_df(data)) {
-    return(setdiff(dplyr::group_vars(data), c(id_name, ".row")))
   }
 
   character(0)
@@ -1666,5 +1670,78 @@ format_evidence_matrix_wide <- function(
     ),
     names_from = mid_col,
     values_from = cell
+  )
+}
+
+#' Format compact single-case (`n_individuals == 1`) summary table for `print.pnp_individual_certainty()`
+#'
+#' @param x A `pnp_individual_certainty` object with `n_individuals == 1L`.
+#' @param selected_mids Vector of selected MID values/labels.
+#' @param digits Number of decimal digits for percentages.
+#' @param ... Additional arguments passed to `insight::export_table()`.
+#'
+#' @return Formatted string from `insight::export_table()`.
+#' @noRd
+format_single_case_summary <- function(x, selected_mids, digits = 1, ...) {
+  sub_df <- dplyr::filter(x$individual_summary, mid %in% selected_mids)
+  est_digits <- max(2L, as.integer(digits))
+  ci_pct <- round((x$meta$ci %||% 0.95) * 100)
+  ci_col_name <- paste0("Median (", ci_pct, "% CI)")
+
+  mid_display <- if (is.numeric(sub_df$mid)) {
+    format(sub_df$mid, trim = TRUE, nsmall = 1)
+  } else {
+    as.character(sub_df$mid)
+  }
+
+  display_df <- data.frame(
+    MID = mid_display,
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+  display_df[[ci_col_name]] <- sprintf(
+    paste0("%.", est_digits, "f [%.", est_digits, "f, %.", est_digits, "f]"),
+    sub_df$median,
+    sub_df$ci_low,
+    sub_df$ci_high
+  )
+  display_df[["PD"]] <- sprintf(paste0("%.", digits, "f%%"), sub_df$pd * 100)
+  display_df[["Improvement"]] <- sprintf(
+    paste0("%.", digits, "f%%"),
+    sub_df$improvement_pct * 100
+  )
+  display_df[["ROPE"]] <- sprintf(
+    paste0("%.", digits, "f%%"),
+    sub_df$rope_pct * 100
+  )
+  display_df[["Deterioration"]] <- sprintf(
+    paste0("%.", digits, "f%%"),
+    sub_df$deterioration_pct * 100
+  )
+  display_df[["Evidence Tier"]] <- as.character(sub_df$makowski_tier)
+
+  header_cols <- c(x$meta$id_col, x$meta$group_cols)
+  header_cols <- header_cols[header_cols %in% names(sub_df)]
+  title_str <- "# Individual Clinical Significance Summary"
+  if (length(header_cols) > 0L && nrow(sub_df) > 0L) {
+    hdr_lbl <- paste(
+      vapply(
+        header_cols,
+        function(col) paste0(col, " = ", as.character(sub_df[[col]][[1]])),
+        character(1)
+      ),
+      collapse = ", "
+    )
+    title_str <- paste0(title_str, " (", hdr_lbl, ")")
+  }
+
+  dots <- list(...)
+  if (!"table_width" %in% names(dots)) {
+    dots$table_width <- Inf
+  }
+
+  do.call(
+    insight::export_table,
+    c(list(x = display_df, title = title_str), dots)
   )
 }

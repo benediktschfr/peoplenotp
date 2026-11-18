@@ -43,9 +43,10 @@ asymmetric).
 
 \item{.by}{<\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> Optional additional
 grouping column(s) such as therapy condition (e.g., \code{.by = group} or
-\code{.by = c(group, site)}). When provided (or when \code{data} is grouped via
-\code{\link[dplyr:group_by]{dplyr::group_by()}}), \verb{$individual_summary}, \verb{$matrix_data}, \code{print()}, and
-\code{plot()} are stratified across these groups. Defaults to \code{NULL}.}
+\code{.by = c(group, site)}). When provided, \verb{$individual_summary},
+\verb{$matrix_data}, \code{print()}, and \code{plot()} are stratified across these
+groups. Pre-existing \code{\link[dplyr:group_by]{dplyr::group_by()}} attributes on \code{data} are ignored
+unless explicitly supplied via \code{.by}. Defaults to \code{NULL}.}
 
 \item{better_is}{Character string indicating clinical polarity (\code{"lower"} or
 \code{"higher"}). Defaults to \code{"lower"}.}
