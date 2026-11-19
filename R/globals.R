@@ -33,6 +33,8 @@ utils::globalVariables(unique(c(
   ".variable",
   "id",
   "n_total",
+  "n_imp",
+  "n_det",
   "n_group",
   "prop_imp",
   "prop_det",
