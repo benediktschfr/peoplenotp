@@ -54,7 +54,7 @@ test_that("plot_trace() creates sectioned patchwork plots for enabled parameter 
   expect_s3_class(p, "ggplot")
   expect_identical(
     queried_patterns,
-    c("^b_", "^sd_", "^sigma", "^(ar(\\[|$)|cor_ar)")
+    c("^b_.*", "^sd_.*", "^sigma", "^(ar(\\[|$)|cor_ar)")
   )
   # 4 sections: 3 in p$patches$plots and the last active plot in p itself
   expect_length(p$patches$plots, 3L)
@@ -99,7 +99,7 @@ test_that("plot_trace() silently skips enabled parameter groups that do not exis
   p <- plot_trace(mock_model)
 
   expect_s3_class(p, "patchwork")
-  expect_identical(queried_patterns, c("^b_", "^sigma"))
+  expect_identical(queried_patterns, c("^b_.*", "^sigma"))
   expect_length(p$patches$plots, 1L)
 })
 
@@ -150,7 +150,7 @@ test_that("plot_trace() respects individual boolean flags and custom regex overr
     ar = FALSE
   )
   expect_s3_class(p_flags, "patchwork")
-  expect_identical(queried_patterns, "^b_")
+  expect_identical(queried_patterns, "^b_.*")
 
   queried_patterns <- character(0)
   p_regex <- plot_trace(

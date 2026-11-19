@@ -187,8 +187,8 @@ plot_trace <- function(
     )
   } else {
     group_patterns <- c(
-      fixed = "^b_",
-      sd = "^sd_",
+      fixed = "^b_.*",
+      sd = "^sd_.*",
       sigma = "^sigma",
       ar = "^(ar(\\[|$)|cor_ar)"
     )
