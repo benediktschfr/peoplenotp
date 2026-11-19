@@ -255,6 +255,57 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
     class = "peoplenotp_error_bad_flag"
   )
 
+  expect_error(
+    plot(res_lower, symmetric = NA),
+    class = "peoplenotp_error_bad_flag"
+  )
+
+  # symmetric = TRUE centers the x-axis around 0 while respecting CIs/ROPE
+  df_skewed <- tibble::tibble(
+    id = rep(paste0("P", 1:4), each = 100),
+    .draw = rep(1:100, times = 4),
+    change = c(
+      rep(1, 100),
+      rep(3, 100),
+      rep(6, 100),
+      stats::rnorm(100, mean = 8, sd = 0.5)
+    )
+  )
+  res_skewed <- individual_certainty(
+    df_skewed,
+    id = id,
+    value = change,
+    mid = c(-10, 2),
+    better_is = "lower"
+  )
+
+  p_skewed_default <- plot(res_skewed)
+  x_range_default <- ggplot2::ggplot_build(p_skewed_default)$layout$panel_params[[1]]$x.range
+  expect_false(isTRUE(all.equal(x_range_default[[1]], -x_range_default[[2]])))
+
+  p_skewed_sym <- plot(res_skewed, symmetric = TRUE)
+  x_range_sym <- ggplot2::ggplot_build(p_skewed_sym)$layout$panel_params[[1]]$x.range
+  expect_equal(x_range_sym[[1]], -x_range_sym[[2]])
+  expect_true(x_range_sym[[1]] <= -10)
+  expect_true(x_range_sym[[2]] >= 10)
+
+  # With symmetric ROPE and skewed positive CIs, show_ci = TRUE vs FALSE adjusts symmetric span
+  res_pos <- individual_certainty(
+    df_skewed,
+    id = id,
+    value = change,
+    mid = 2,
+    better_is = "lower"
+  )
+  p_pos_ci <- plot(res_pos, symmetric = TRUE, show_ci = TRUE)
+  p_pos_noci <- plot(res_pos, symmetric = TRUE, show_ci = FALSE)
+  xr_ci <- ggplot2::ggplot_build(p_pos_ci)$layout$panel_params[[1]]$x.range
+  xr_noci <- ggplot2::ggplot_build(p_pos_noci)$layout$panel_params[[1]]$x.range
+  expect_equal(xr_ci[[1]], -xr_ci[[2]])
+  expect_equal(xr_noci[[1]], -xr_noci[[2]])
+  expect_true(xr_ci[[2]] >= max(res_pos$individual_summary$ci_high))
+  expect_true(xr_noci[[2]] >= max(res_pos$individual_summary$median))
+
   layer_labels <- unlist(lapply(p_lower$layers, function(l) {
     l$aes_params$label
   }))

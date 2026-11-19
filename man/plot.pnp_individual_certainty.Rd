@@ -14,6 +14,7 @@
   outcome = c("both", "improvement", "deterioration"),
   color_palette = "Temps",
   show_ci = TRUE,
+  symmetric = FALSE,
   point_size = 2,
   point_alpha = 1,
   interval_alpha = 0.5,
@@ -60,6 +61,9 @@ supports any \code{{rcartocolor}} palette, any \code{{viridisLite}} option
 \item{show_ci}{Logical flag (\code{TRUE} by default). For \code{type = "volcano"},
 draws horizontal credible interval error bars (\code{ci_low} to \code{ci_high}) when
 \code{TRUE}.}
+
+\item{symmetric}{Logical flag (\code{FALSE} by default). For \code{type = "volcano"},
+sets symmetric x-axis limits centered around \code{0} when \code{TRUE}.}
 
 \item{point_size}{Numeric controlling point size in the volcano plot (default
 \code{2}).}

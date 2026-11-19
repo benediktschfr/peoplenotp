@@ -481,6 +481,8 @@ summary.pnp_individual_certainty <- function(
 #' @param show_ci Logical flag (`TRUE` by default). For `type = "volcano"`,
 #'   draws horizontal credible interval error bars (`ci_low` to `ci_high`) when
 #'   `TRUE`.
+#' @param symmetric Logical flag (`FALSE` by default). For `type = "volcano"`,
+#'   sets symmetric x-axis limits centered around `0` when `TRUE`.
 #' @param point_size Numeric controlling point size in the volcano plot (default
 #'   `2`).
 #' @param point_alpha Numeric in `[0, 1]` controlling point/tile opacity
@@ -519,6 +521,7 @@ plot.pnp_individual_certainty <- function(
   outcome = c("both", "improvement", "deterioration"),
   color_palette = "Temps",
   show_ci = TRUE,
+  symmetric = FALSE,
   point_size = 2,
   point_alpha = 1,
   interval_alpha = 0.5,
@@ -632,6 +635,16 @@ plot.pnp_individual_certainty <- function(
     )
   }
 
+  if (!is.logical(symmetric) || length(symmetric) != 1L || is.na(symmetric)) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg symmetric} must be a single non-missing logical value (`TRUE` or `FALSE`).",
+        "i" = "Received {.val {symmetric}}."
+      ),
+      class = "peoplenotp_error_bad_flag"
+    )
+  }
+
   if (
     !is.numeric(interval_alpha) ||
       length(interval_alpha) != 1L ||
@@ -721,6 +734,18 @@ plot.pnp_individual_certainty <- function(
   x_ref_low <- if (isTRUE(show_ci)) plot_df$ci_low else plot_df$median
   x_ref_high <- if (isTRUE(show_ci)) plot_df$ci_high else plot_df$median
 
+  x_lim <- NULL
+  if (isTRUE(symmetric)) {
+    x_vals <- c(x_ref_low, x_ref_high, r_low, r_high)
+    x_vals <- x_vals[is.finite(x_vals)]
+    if (length(x_vals) > 0L) {
+      x_max <- max(abs(x_vals))
+      if (x_max > 0) {
+        x_lim <- c(-x_max, x_max)
+      }
+    }
+  }
+
   p <- ggplot2::ggplot(
     plot_df,
     ggplot2::aes(
@@ -774,7 +799,7 @@ plot.pnp_individual_certainty <- function(
       limits = c(0, 1.12),
       breaks = seq(0, 1, by = 0.25)
     ) +
-    ggplot2::coord_cartesian(clip = "off") +
+    ggplot2::coord_cartesian(xlim = x_lim, clip = "off") +
     color_scale +
     ggplot2::labs(
       x = x_lab,
