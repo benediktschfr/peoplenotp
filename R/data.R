@@ -87,13 +87,14 @@
 #' @source Simulated data generated for software demonstration and educational purposes.
 "imposter"
 
-#' Simulated Frozen Shoulder Range of Motion Data
+#' Simulated Frozen Shoulder Flexion Data
 #'
 #' @description
 #' A simulated dataset in long format reflecting the treatment outcomes of
 #' patients with "frozen shoulder" (adhesive capsulitis). It documents the
-#' maximum active range of motion (ROM) of the shoulder in degrees at two
-#' time points: before (pre) and after (post) a physical therapy intervention.
+#' maximum active shoulder flexion (forward elevation of the arm) in degrees at
+#' two time points: before (pre) and after (post) a physical therapy
+#' intervention.
 #'
 #' @details
 #' **Clinical Context & Minimal Important Difference (MID):**
@@ -125,7 +126,8 @@
 #' \describe{
 #'   \item{id}{Unique patient identification number (1 to 50).}
 #'   \item{time}{Measurement time point: "Pre" (baseline) or "Post" (follow-up).}
-#'   \item{rotation}{Range of motion (ROM) in degrees.}
+#'   \item{flexion}{Maximum active shoulder flexion (forward elevation) in
+#'     degrees, measured with a universal goniometer.}
 #' }
 #'
 #' @source Simulated for demonstration purposes of Clinical Significance Analyses.

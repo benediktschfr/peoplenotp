@@ -171,7 +171,7 @@ shoulder <- tibble(
   pivot_longer(
     cols = -id,
     names_to = "time",
-    values_to = "rotation"
+    values_to = "flexion"
   ) |>
   mutate(
     time = as_factor(time)
@@ -179,7 +179,7 @@ shoulder <- tibble(
   set_variable_labels(
     id = "ID",
     time = "Measurement",
-    rotation = "Range of Motion (Degrees)"
+    flexion = "Active Shoulder Flexion (Degrees)"
   )
 
 usethis::use_data(shoulder, overwrite = TRUE)

@@ -3,13 +3,14 @@
 \docType{data}
 \name{shoulder}
 \alias{shoulder}
-\title{Simulated Frozen Shoulder Range of Motion Data}
+\title{Simulated Frozen Shoulder Flexion Data}
 \format{
 A tibble with 100 rows and 3 variables:
 \describe{
 \item{id}{Unique patient identification number (1 to 50).}
 \item{time}{Measurement time point: "Pre" (baseline) or "Post" (follow-up).}
-\item{rotation}{Range of motion (ROM) in degrees.}
+\item{flexion}{Maximum active shoulder flexion (forward elevation) in
+degrees, measured with a universal goniometer.}
 }
 }
 \source{
@@ -21,8 +22,9 @@ shoulder
 \description{
 A simulated dataset in long format reflecting the treatment outcomes of
 patients with "frozen shoulder" (adhesive capsulitis). It documents the
-maximum active range of motion (ROM) of the shoulder in degrees at two
-time points: before (pre) and after (post) a physical therapy intervention.
+maximum active shoulder flexion (forward elevation of the arm) in degrees at
+two time points: before (pre) and after (post) a physical therapy
+intervention.
 }
 \details{
 \strong{Clinical Context & Minimal Important Difference (MID):}
