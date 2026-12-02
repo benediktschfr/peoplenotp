@@ -10,7 +10,8 @@ plot_ppc(
   alpha = 0.2,
   accent_color = "#E76F51",
   linewidth = 2,
-  keep_outcome = FALSE
+  keep_outcome = FALSE,
+  new_levels = FALSE
 )
 }
 \arguments{
@@ -37,6 +38,15 @@ the empirical observed outcome density curve. Defaults to \code{2}.}
 in \code{model}, the observed outcome column is excluded from the model data
 before generating predicted draws, and an informational message is emitted.
 Set to \code{TRUE} to force keeping the outcome column in the prediction data.}
+
+\item{new_levels}{A single logical flag (\code{TRUE} or \code{FALSE}). When \code{TRUE},
+each level of every group-level (random-effect) grouping variable in the
+model data (e.g., \code{id} for \code{(1 | id)}) is relabeled to a new level, so
+that \code{\link[tidybayes:add_predicted_draws]{tidybayes::add_predicted_draws()}} simulates new groups with
+\code{allow_new_levels = TRUE} and \code{sample_new_levels = "gaussian"}. Group
+structure is preserved: rows that share a level in the data still share a
+level after relabeling. Requires a model with at least one grouping
+variable and is supported for \code{brmsfit} objects only. Defaults to \code{FALSE}.}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} object displaying the posterior predictive
@@ -55,6 +65,14 @@ For \code{brms} models with addition terms on the response side (e.g.,
 \code{y | se(s)}, \code{y | trunc(ub = n)}, or \code{y | weights(w)}), the observed outcome
 is the variable before the \code{|}. Multivariate models are not supported.
 
+By default, the predictions reuse each observed group (e.g., each patient)
+together with its estimated group-level effect. Because a model with one
+parameter per patient can hardly fail to reproduce the observed scores, this
+check is lenient. With \code{new_levels = TRUE}, every group is instead replaced
+by a new, previously unseen group whose group-level effect is drawn from the
+estimated population distribution, which is a stricter test of the
+distributional assumptions.
+
 If the model formula includes an autoregressive structure (e.g., \code{ar()} or
 \code{arma()}), the outcome variable is automatically removed from the prediction
 input data before calling \code{\link[tidybayes:add_predicted_draws]{tidybayes::add_predicted_draws()}} (accompanied by
@@ -71,6 +89,10 @@ fit <- brm(
 )
 
 plot_ppc(fit, ndraws = 300)
+
+# Stricter check: simulate new groups from the population distribution
+fit_ml <- brm(severity_score ~ day + (1 | id), data = my_data)
+plot_ppc(fit_ml, new_levels = TRUE)
 }
 
 }

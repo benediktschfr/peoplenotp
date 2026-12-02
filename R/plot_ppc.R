@@ -13,6 +13,14 @@
 #' `y | se(s)`, `y | trunc(ub = n)`, or `y | weights(w)`), the observed outcome
 #' is the variable before the `|`. Multivariate models are not supported.
 #'
+#' By default, the predictions reuse each observed group (e.g., each patient)
+#' together with its estimated group-level effect. Because a model with one
+#' parameter per patient can hardly fail to reproduce the observed scores, this
+#' check is lenient. With `new_levels = TRUE`, every group is instead replaced
+#' by a new, previously unseen group whose group-level effect is drawn from the
+#' estimated population distribution, which is a stricter test of the
+#' distributional assumptions.
+#'
 #' If the model formula includes an autoregressive structure (e.g., `ar()` or
 #' `arma()`), the outcome variable is automatically removed from the prediction
 #' input data before calling [tidybayes::add_predicted_draws()] (accompanied by
@@ -36,6 +44,14 @@
 #'   in `model`, the observed outcome column is excluded from the model data
 #'   before generating predicted draws, and an informational message is emitted.
 #'   Set to `TRUE` to force keeping the outcome column in the prediction data.
+#' @param new_levels A single logical flag (`TRUE` or `FALSE`). When `TRUE`,
+#'   each level of every group-level (random-effect) grouping variable in the
+#'   model data (e.g., `id` for `(1 | id)`) is relabeled to a new level, so
+#'   that [tidybayes::add_predicted_draws()] simulates new groups with
+#'   `allow_new_levels = TRUE` and `sample_new_levels = "gaussian"`. Group
+#'   structure is preserved: rows that share a level in the data still share a
+#'   level after relabeling. Requires a model with at least one grouping
+#'   variable and is supported for `brmsfit` objects only. Defaults to `FALSE`.
 #'
 #' @return A [ggplot2::ggplot()] object displaying the posterior predictive
 #'   density draws alongside the observed outcome density.
@@ -51,6 +67,10 @@
 #' )
 #'
 #' plot_ppc(fit, ndraws = 300)
+#'
+#' # Stricter check: simulate new groups from the population distribution
+#' fit_ml <- brm(severity_score ~ day + (1 | id), data = my_data)
+#' plot_ppc(fit_ml, new_levels = TRUE)
 #' }
 #'
 #' @export
@@ -60,7 +80,8 @@ plot_ppc <- function(
   alpha = 0.2,
   accent_color = "#E76F51",
   linewidth = 2,
-  keep_outcome = FALSE
+  keep_outcome = FALSE,
+  new_levels = FALSE
 ) {
   if (!insight::is_model(model)) {
     cli::cli_abort(
@@ -151,6 +172,16 @@ plot_ppc <- function(
     )
   }
 
+  if (!is.logical(new_levels) || length(new_levels) != 1L || is.na(new_levels)) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg new_levels} must be a single non-missing logical value (`TRUE` or `FALSE`).",
+        "i" = "Received {.val {new_levels}}."
+      ),
+      class = "peoplenotp_error_bad_new_levels"
+    )
+  }
+
   model_data <- insight::get_data(model, verbose = FALSE)
   outcome_col <- resolve_outcome_column(model)
 
@@ -179,8 +210,37 @@ plot_ppc <- function(
     pred_data <- dplyr::select(pred_data, -dplyr::all_of(outcome_col))
   }
 
-  pred_draws <- pred_data |>
-    tidybayes::add_predicted_draws(model, ndraws = ndraws)
+  predict_args <- list()
+  if (new_levels) {
+    group_cols <- intersect(
+      insight::find_random(model, flatten = TRUE),
+      names(pred_data)
+    )
+
+    if (length(group_cols) == 0L) {
+      cli::cli_abort(
+        c(
+          "x" = "{.code new_levels = TRUE} requires a model with at least one group-level grouping variable.",
+          "i" = "No grouping variable such as {.code (1 | id)} was found in {.arg model}."
+        ),
+        class = "peoplenotp_error_no_grouping_variable"
+      )
+    }
+
+    pred_data <- relabel_group_levels(pred_data, group_cols)
+    predict_args <- list(
+      allow_new_levels = TRUE,
+      sample_new_levels = "gaussian"
+    )
+  }
+
+  pred_draws <- rlang::exec(
+    tidybayes::add_predicted_draws,
+    pred_data,
+    model,
+    ndraws = ndraws,
+    !!!predict_args
+  )
 
   ggplot2::ggplot(pred_draws, ggplot2::aes(x = .prediction)) +
     ggplot2::geom_line(
@@ -222,6 +282,27 @@ resolve_outcome_column <- function(model) {
   }
 
   response[[1L]]
+}
+
+#' Replace every level of the grouping variables with a new, unseen level
+#'
+#' Rows that share a level before relabeling share a level afterwards, so the
+#' group structure of the data (e.g., repeated measurements per patient) is
+#' preserved. The new labels cannot coincide with observed levels.
+#'
+#' @param data A data frame.
+#' @param group_cols Character vector of grouping column names in `data`.
+#' @return `data` with the grouping columns replaced by character labels.
+#' @noRd
+relabel_group_levels <- function(data, group_cols) {
+  for (col in group_cols) {
+    levels_in_data <- unique(as.character(data[[col]]))
+    data[[col]] <- paste0(
+      "new_level_",
+      match(as.character(data[[col]]), levels_in_data)
+    )
+  }
+  data
 }
 
 #' Detect whether a model contains an autoregressive structure via `{insight}`

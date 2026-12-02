@@ -135,6 +135,16 @@ test_that("plot_ppc() validates arguments with informative cli errors", {
     plot_ppc(valid_model, keep_outcome = NA),
     class = "peoplenotp_error_bad_keep_outcome"
   )
+
+  expect_error(
+    plot_ppc(valid_model, new_levels = NA),
+    class = "peoplenotp_error_bad_new_levels"
+  )
+
+  expect_error(
+    plot_ppc(valid_model, new_levels = "yes"),
+    class = "peoplenotp_error_bad_new_levels"
+  )
 })
 
 test_that("plot_ppc() uses only the outcome when brms addition terms add response variables", {
@@ -189,5 +199,70 @@ test_that("plot_ppc() rejects multivariate models", {
   expect_error(
     plot_ppc(mock_model),
     class = "peoplenotp_error_multivariate_model"
+  )
+})
+
+test_that("plot_ppc(new_levels = TRUE) simulates new groups and keeps the group structure", {
+  set.seed(9120)
+  mock_data <- tibble::tibble(
+    id = rep(c(7L, 3L, 12L, 5L), each = 3),
+    y = stats::rnorm(12, mean = 20, sd = 10)
+  )
+  mock_model <- stats::lm(y ~ 1, data = mock_data)
+
+  captured <- list()
+
+  local_mocked_bindings(
+    get_data = function(x, ...) mock_data,
+    find_random = function(x, ...) "id",
+    .package = "insight"
+  )
+
+  local_mocked_bindings(
+    add_predicted_draws = function(newdata, object, ..., ndraws = NULL) {
+      captured <<- list(newdata = newdata, args = list(...))
+      tidyr::expand_grid(newdata, .draw = seq_len(ndraws %||% 10L)) |>
+        dplyr::mutate(.prediction = stats::rnorm(dplyr::n(), mean = 20, sd = 10))
+    },
+    .package = "tidybayes"
+  )
+
+  p <- plot_ppc(mock_model, ndraws = 5, new_levels = TRUE)
+
+  expect_s3_class(p, "ggplot")
+  expect_true(captured$args$allow_new_levels)
+  expect_identical(captured$args$sample_new_levels, "gaussian")
+
+  # No relabeled level coincides with an observed one, and rows that shared a
+  # level still share one
+  expect_false(any(as.character(captured$newdata$id) %in% as.character(mock_data$id)))
+  expect_equal(dplyr::n_distinct(captured$newdata$id), 4L)
+  expect_equal(
+    as.integer(factor(captured$newdata$id, levels = unique(captured$newdata$id))),
+    rep(1:4, each = 3)
+  )
+
+  # The observed density still uses the untouched model data
+  expect_equal(p$layers[[2]]$data$id, mock_data$id)
+
+  # The default leaves groups and prediction arguments alone
+  plot_ppc(mock_model, ndraws = 5)
+  expect_equal(captured$newdata$id, mock_data$id)
+  expect_length(captured$args, 0L)
+})
+
+test_that("plot_ppc(new_levels = TRUE) requires a grouping variable", {
+  mock_data <- tibble::tibble(y = stats::rnorm(10), x = 1:10)
+  mock_model <- stats::lm(y ~ x, data = mock_data)
+
+  local_mocked_bindings(
+    get_data = function(x, ...) mock_data,
+    find_random = function(x, ...) NULL,
+    .package = "insight"
+  )
+
+  expect_error(
+    plot_ppc(mock_model, new_levels = TRUE),
+    class = "peoplenotp_error_no_grouping_variable"
   )
 })
