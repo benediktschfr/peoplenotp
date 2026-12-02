@@ -9,6 +9,10 @@
 #' plots each draw as a semi-transparent density curve, and overlays the
 #' empirical density of the observed outcome variable.
 #'
+#' For `brms` models with addition terms on the response side (e.g.,
+#' `y | se(s)`, `y | trunc(ub = n)`, or `y | weights(w)`), the observed outcome
+#' is the variable before the `|`. Multivariate models are not supported.
+#'
 #' If the model formula includes an autoregressive structure (e.g., `ar()` or
 #' `arma()`), the outcome variable is automatically removed from the prediction
 #' input data before calling [tidybayes::add_predicted_draws()] (accompanied by
@@ -148,7 +152,7 @@ plot_ppc <- function(
   }
 
   model_data <- insight::get_data(model, verbose = FALSE)
-  outcome_col <- insight::find_response(model)
+  outcome_col <- resolve_outcome_column(model)
 
   if (
     is.null(outcome_col) ||
@@ -190,6 +194,34 @@ plot_ppc <- function(
       color = accent_color,
       linewidth = linewidth
     )
+}
+
+#' Identify the single outcome column of a model
+#'
+#' For `brms` models with addition terms such as `y | se(s)` or
+#' `y | weights(w)`, [insight::find_response()] returns the outcome followed by
+#' the variables used in the addition terms. Only the outcome is needed here.
+#'
+#' @param model A fitted model object.
+#' @return A single character string, or `NULL` if no response was found.
+#' @noRd
+resolve_outcome_column <- function(model) {
+  if (isTRUE(insight::is_multivariate(model))) {
+    cli::cli_abort(
+      c(
+        "x" = "{.fn plot_ppc} does not support multivariate models.",
+        "i" = "Fit and check each response separately."
+      ),
+      class = "peoplenotp_error_multivariate_model"
+    )
+  }
+
+  response <- insight::find_response(model, combine = TRUE)
+  if (length(response) == 0L) {
+    return(NULL)
+  }
+
+  response[[1L]]
 }
 
 #' Detect whether a model contains an autoregressive structure via `{insight}`

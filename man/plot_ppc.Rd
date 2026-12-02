@@ -51,6 +51,10 @@ posterior predictive distribution via \code{\link[tidybayes:add_predicted_draws]
 plots each draw as a semi-transparent density curve, and overlays the
 empirical density of the observed outcome variable.
 
+For \code{brms} models with addition terms on the response side (e.g.,
+\code{y | se(s)}, \code{y | trunc(ub = n)}, or \code{y | weights(w)}), the observed outcome
+is the variable before the \code{|}. Multivariate models are not supported.
+
 If the model formula includes an autoregressive structure (e.g., \code{ar()} or
 \code{arma()}), the outcome variable is automatically removed from the prediction
 input data before calling \code{\link[tidybayes:add_predicted_draws]{tidybayes::add_predicted_draws()}} (accompanied by
