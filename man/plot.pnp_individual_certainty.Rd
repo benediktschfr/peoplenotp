@@ -21,6 +21,9 @@
   x_lab = NULL,
   y_lab = NULL,
   facet = TRUE,
+  include_summary = FALSE,
+  summary_outer = TRUE,
+  summary_filled = FALSE,
   ...
 )
 }
@@ -52,8 +55,10 @@ display when \code{type = "sensitivity"}: \code{"both"} (default, mirrored butte
 heatmap with improvement above the center line and deterioration below),
 \code{"improvement"}, or \code{"deterioration"}.}
 
-\item{color_palette}{Character string specifying the fill palette when
-\code{type = "sensitivity"}. Defaults to \code{"Temps"} (via \code{{rcartocolor}}). Also
+\item{color_palette}{Character string specifying the palette used for the
+heatmap fill (\code{type = "sensitivity"}), and for the point colors and
+improvement/deterioration summary boxes (\code{type = "volcano"}). Defaults to
+\code{"Temps"} (via \code{{rcartocolor}}). Also
 supports any \code{{rcartocolor}} palette, any \code{{viridisLite}} option
 (\code{"viridis"}, \code{"magma"}, \code{"inferno"}, \code{"plasma"}, \code{"cividis"}, \code{"rocket"},
 \code{"mako"}, \code{"turbo"}), or any palette name in \link{custom_palettes}.}
@@ -86,6 +91,21 @@ opacity in the volcano plot (default \code{0.5}).}
 \item{facet}{Logical flag (\code{TRUE} by default). When \code{TRUE} and \code{x} contains
 \code{.by} grouping columns in \code{x$meta$group_cols}, facets the plot via
 \code{\link[ggplot2:facet_wrap]{ggplot2::facet_wrap()}}.}
+
+\item{include_summary}{Logical flag (\code{FALSE} by default). For
+\code{type = "volcano"}, adds thin marginal boxes at the right edge of each
+panel summarizing the distribution of \code{improvement_pct} and
+\code{deterioration_pct} across individuals via \code{\link[=geom_rope_summary]{geom_rope_summary()}}
+(box = IQR, line = median, outer lines = 10th/90th percentiles).}
+
+\item{summary_outer}{Logical flag (\code{TRUE} by default). When
+\code{include_summary = TRUE}, draws the outer quantile lines (10th and 90th
+percentiles). Set to \code{FALSE} to draw only the box and median.}
+
+\item{summary_filled}{Logical flag (\code{FALSE} by default). When
+\code{include_summary = TRUE}, fills the summary boxes in addition to coloring
+their outlines. Improvement and deterioration are identified by a
+"Clinical change" legend.}
 
 \item{...}{Additional arguments passed to \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}} (for
 \code{type = "volcano"}) or \code{\link[ggplot2:geom_tile]{ggplot2::geom_tile()}} (for \code{type = "sensitivity"}).}

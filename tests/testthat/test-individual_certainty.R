@@ -309,8 +309,8 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   layer_labels <- unlist(lapply(p_lower$layers, function(l) {
     l$aes_params$label
   }))
-  expect_in("\u2190 Favors Improvement", layer_labels)
-  expect_in("Favors Deterioration \u2192", layer_labels)
+  expect_in("\u2190 Improvement", layer_labels)
+  expect_in("Deterioration \u2192", layer_labels)
 
   res_higher <- individual_certainty(
     df_draws,
@@ -323,8 +323,8 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   layer_labels_higher <- unlist(lapply(p_higher$layers, function(l) {
     l$aes_params$label
   }))
-  expect_in("\u2190 Favors Deterioration", layer_labels_higher)
-  expect_in("Favors Improvement \u2192", layer_labels_higher)
+  expect_in("\u2190 Deterioration", layer_labels_higher)
+  expect_in("Improvement \u2192", layer_labels_higher)
 
   expect_error(
     plot(res_lower, mid_select = 99),

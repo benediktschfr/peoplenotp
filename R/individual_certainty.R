@@ -473,8 +473,10 @@ summary.pnp_individual_certainty <- function(
 #'   display when `type = "sensitivity"`: `"both"` (default, mirrored butterfly
 #'   heatmap with improvement above the center line and deterioration below),
 #'   `"improvement"`, or `"deterioration"`.
-#' @param color_palette Character string specifying the fill palette when
-#'   `type = "sensitivity"`. Defaults to `"Temps"` (via `{rcartocolor}`). Also
+#' @param color_palette Character string specifying the palette used for the
+#'   heatmap fill (`type = "sensitivity"`), and for the point colors and
+#'   improvement/deterioration summary boxes (`type = "volcano"`). Defaults to
+#'   `"Temps"` (via `{rcartocolor}`). Also
 #'   supports any `{rcartocolor}` palette, any `{viridisLite}` option
 #'   (`"viridis"`, `"magma"`, `"inferno"`, `"plasma"`, `"cividis"`, `"rocket"`,
 #'   `"mako"`, `"turbo"`), or any palette name in [custom_palettes].
@@ -499,6 +501,18 @@ summary.pnp_individual_certainty <- function(
 #' @param facet Logical flag (`TRUE` by default). When `TRUE` and `x` contains
 #'   `.by` grouping columns in `x$meta$group_cols`, facets the plot via
 #'   [ggplot2::facet_wrap()].
+#' @param include_summary Logical flag (`FALSE` by default). For
+#'   `type = "volcano"`, adds thin marginal boxes at the right edge of each
+#'   panel summarizing the distribution of `improvement_pct` and
+#'   `deterioration_pct` across individuals via [geom_rope_summary()]
+#'   (box = IQR, line = median, outer lines = 10th/90th percentiles).
+#' @param summary_outer Logical flag (`TRUE` by default). When
+#'   `include_summary = TRUE`, draws the outer quantile lines (10th and 90th
+#'   percentiles). Set to `FALSE` to draw only the box and median.
+#' @param summary_filled Logical flag (`FALSE` by default). When
+#'   `include_summary = TRUE`, fills the summary boxes in addition to coloring
+#'   their outlines. Improvement and deterioration are identified by a
+#'   "Clinical change" legend.
 #' @param ... Additional arguments passed to [ggplot2::geom_point()] (for
 #'   `type = "volcano"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`).
 #'
@@ -528,6 +542,9 @@ plot.pnp_individual_certainty <- function(
   x_lab = NULL,
   y_lab = NULL,
   facet = TRUE,
+  include_summary = FALSE,
+  summary_outer = TRUE,
+  summary_filled = FALSE,
   ...
 ) {
   if (identical(type, c("volcano", "sensitivity"))) {
@@ -564,6 +581,11 @@ plot.pnp_individual_certainty <- function(
       class = "peoplenotp_error_bad_alpha"
     )
   }
+
+  check_color_palette(color_palette)
+  check_flag_arg(include_summary, "include_summary")
+  check_flag_arg(summary_outer, "summary_outer")
+  check_flag_arg(summary_filled, "summary_filled")
 
   if (type == "sensitivity") {
     return(
@@ -694,11 +716,11 @@ plot.pnp_individual_certainty <- function(
   }
 
   if (x$meta$better_is == "lower") {
-    left_label <- "\u2190 Favors Improvement"
-    right_label <- "Favors Deterioration \u2192"
+    left_label <- "\u2190 Improvement"
+    right_label <- "Deterioration \u2192"
   } else {
-    left_label <- "\u2190 Favors Deterioration"
-    right_label <- "Favors Improvement \u2192"
+    left_label <- "\u2190 Deterioration"
+    right_label <- "Improvement \u2192"
   }
 
   color_labels <- c(
@@ -712,19 +734,17 @@ plot.pnp_individual_certainty <- function(
   )
 
   color_scale <- if (color_col == "makowski_tier") {
-    rcartocolor::scale_color_carto_d(palette = "Temps", direction = -1)
+    ggplot2::scale_color_manual(values = palette_ramp(color_palette, 6L))
   } else if (color_col == "signed_certainty") {
-    rcartocolor::scale_color_carto_c(
-      palette = "Temps",
-      direction = -1,
+    ggplot2::scale_color_gradientn(
+      colours = palette_ramp(color_palette, 7L),
       limits = c(-1, 1),
       breaks = seq(-1, 1, by = 1),
       labels = scales::label_percent()
     )
   } else {
-    rcartocolor::scale_color_carto_c(
-      palette = "Temps",
-      direction = -1,
+    ggplot2::scale_color_gradientn(
+      colours = palette_ramp(color_palette, 7L),
       limits = c(0, 1),
       breaks = seq(0, 1, by = 0.25),
       labels = scales::label_percent()
@@ -806,6 +826,25 @@ plot.pnp_individual_certainty <- function(
       y = y_lab,
       color = unname(color_labels[[color_col]])
     )
+
+  if (isTRUE(include_summary)) {
+    # Low end of the palette is deterioration, high end is improvement
+    summary_cols <- palette_ramp(color_palette, 3L)[c(1L, 2L, 3L)]
+    p <- p +
+      geom_rope_summary(outer = summary_outer, filled = summary_filled) +
+      ggplot2::scale_fill_manual(
+        name = "Clinical change",
+        values = c(
+          Improvement = summary_cols[[3L]],
+          Deterioration = summary_cols[[1L]]
+        )
+      ) +
+      ggplot2::theme(
+        panel.spacing.x = ggplot2::unit(12, "mm"),
+        legend.box.spacing = ggplot2::unit(12, "mm"),
+        plot.margin = ggplot2::margin(5.5, 12, 5.5, 5.5, unit = "mm")
+      )
+  }
 
   group_cols <- x$meta$group_cols %||% character(0)
   if (isTRUE(facet) && length(group_cols) > 0L) {
@@ -1321,40 +1360,33 @@ build_sensitivity_grid <- function(
   dplyr::bind_rows(imp_rows, det_rows)
 }
 
-#' Resolve continuous fill scale for sensitivity heatmap tiles
+#' Valid `color_palette` names
+#'
+#' @return Named list with `carto`, `viridis`, and `custom` option vectors.
+#' @noRd
+color_palette_options <- function() {
+  list(
+    carto = rcartocolor::cartocolors$Name,
+    viridis = c(
+      "viridis", "magma", "inferno", "plasma", "cividis", "rocket", "mako",
+      "turbo", "A", "B", "C", "D", "E", "F", "G", "H"
+    ),
+    custom = names(peoplenotp::custom_palettes)
+  )
+}
+
+#' Validate a `color_palette` argument
 #'
 #' @param color_palette Palette name.
-#' @param outcome `"both"`, `"improvement"`, or `"deterioration"`.
 #'
-#' @return A `ggplot2` continuous fill scale.
+#' @return `color_palette`, invisibly.
 #' @noRd
-resolve_sensitivity_fill_scale <- function(color_palette, outcome = "both") {
-  carto_options <- rcartocolor::cartocolors$Name
-  viridis_options <- c(
-    "viridis",
-    "magma",
-    "inferno",
-    "plasma",
-    "cividis",
-    "rocket",
-    "mako",
-    "turbo",
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "H"
-  )
-  custom_options <- names(peoplenotp::custom_palettes)
-
+check_color_palette <- function(color_palette) {
   if (
     !is.character(color_palette) ||
       length(color_palette) != 1L ||
       is.na(color_palette) ||
-      !color_palette %in% c(carto_options, viridis_options, custom_options)
+      !color_palette %in% unlist(color_palette_options(), use.names = FALSE)
   ) {
     cli::cli_abort(
       c(
@@ -1364,6 +1396,53 @@ resolve_sensitivity_fill_scale <- function(color_palette, outcome = "both") {
       class = "peoplenotp_error_bad_color_palette"
     )
   }
+  invisible(color_palette)
+}
+
+#' Colours of a palette ordered from the low to the high end of a scale
+#'
+#' Matches the orientation of the continuous scales used by the plot methods
+#' (`{rcartocolor}` palettes are reversed so that the high end, e.g. 100%
+#' improvement, takes the first palette colour).
+#'
+#' @param color_palette Palette name.
+#' @param n Number of colours.
+#'
+#' @return Character vector of `n` colours.
+#' @noRd
+palette_ramp <- function(color_palette, n) {
+  check_color_palette(color_palette)
+  opts <- color_palette_options()
+
+  if (color_palette %in% opts$carto) {
+    cols <- tryCatch(
+      rcartocolor::carto_pal(n, color_palette),
+      error = function(e) {
+        grDevices::colorRampPalette(rcartocolor::carto_pal(7, color_palette))(n)
+      }
+    )
+    rev(cols)
+  } else if (color_palette %in% opts$viridis) {
+    scales::viridis_pal(option = color_palette)(n)
+  } else {
+    grDevices::colorRampPalette(
+      unname(peoplenotp::custom_palettes[[color_palette]])
+    )(n)
+  }
+}
+
+#' Resolve continuous fill scale for sensitivity heatmap tiles
+#'
+#' @param color_palette Palette name.
+#' @param outcome `"both"`, `"improvement"`, or `"deterioration"`.
+#'
+#' @return A `ggplot2` continuous fill scale.
+#' @noRd
+resolve_sensitivity_fill_scale <- function(color_palette, outcome = "both") {
+  check_color_palette(color_palette)
+  opts <- color_palette_options()
+  carto_options <- opts$carto
+  viridis_options <- opts$viridis
 
   scale_limits <- c(0, 1)
   scale_breaks <- seq(0, 1, by = 0.25)
