@@ -1,3 +1,50 @@
+#' Valid `color_palette` names
+#'
+#' @return Named list with `carto`, `viridis`, and `custom` option vectors.
+#' @noRd
+color_palette_options <- function() {
+  list(
+    carto = rcartocolor::cartocolors$Name,
+    viridis = c(
+      "viridis", "magma", "inferno", "plasma", "cividis", "rocket", "mako",
+      "turbo", "A", "B", "C", "D", "E", "F", "G", "H"
+    ),
+    custom = names(peoplenotp::custom_palettes)
+  )
+}
+
+#' Colours of a palette ordered from the low to the high end of a scale
+#'
+#' Matches the orientation of the continuous scales used by the plot methods
+#' (`{rcartocolor}` palettes are reversed so that the high end, e.g. 100%
+#' improvement, takes the first palette colour).
+#'
+#' @param color_palette Palette name.
+#' @param n Number of colours.
+#'
+#' @return Character vector of `n` colours.
+#' @noRd
+palette_ramp <- function(color_palette, n) {
+  check_color_palette(color_palette)
+  opts <- color_palette_options()
+
+  if (color_palette %in% opts$carto) {
+    cols <- tryCatch(
+      rcartocolor::carto_pal(n, color_palette),
+      error = function(e) {
+        grDevices::colorRampPalette(rcartocolor::carto_pal(7, color_palette))(n)
+      }
+    )
+    rev(cols)
+  } else if (color_palette %in% opts$viridis) {
+    scales::viridis_pal(option = color_palette)(n)
+  } else {
+    grDevices::colorRampPalette(
+      unname(peoplenotp::custom_palettes[[color_palette]])
+    )(n)
+  }
+}
+
 #' Custom ggplot2 theme for the peoplenotp project
 #'
 #' @description
@@ -28,7 +75,7 @@ theme_peoplenotp <- function(
   base_family = "Rubik",
   base_size = 11,
   palette_continuous = rev(rcartocolor::carto_pal(100, "Geyser")),
-  palette_discrete = custom_palettes[["oasis"]],
+  palette_discrete = peoplenotp::custom_palettes[["oasis"]],
   ink = "grey30",
   ...
 ) {

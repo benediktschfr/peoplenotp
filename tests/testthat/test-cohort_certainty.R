@@ -75,7 +75,7 @@ test_that("cohort_certainty() reproduces analytically known per-draw shares", {
 
   expect_equal(res$meta$better_is, "higher")
   expect_equal(res$meta$id_col, "id")
-  expect_equal(res$meta$value_col, ".epred")
+  expect_equal(res$meta$value_cols, ".epred")
   expect_equal(res$meta$draw_col, ".draw")
   expect_equal(res$meta$group_cols, character(0))
   expect_equal(res$meta$ci, 0.95)
@@ -258,7 +258,7 @@ test_that("cohort_certainty() is invariant to row order and honors custom column
     .by = grp
   )
   expect_equal(res$meta$id_col, "subject")
-  expect_equal(res$meta$value_col, "change")
+  expect_equal(res$meta$value_cols, "change")
   expect_equal(res$meta$draw_col, "iter")
   expect_named(res$draws, c("grp", "mid", "iter", "improvement", "rope", "deterioration"))
   expect_equal(res$cohort_summary, a$cohort_summary)

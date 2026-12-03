@@ -202,6 +202,33 @@ test_that("mid_select refers to the displayed MID value or label, never a positi
   )
 })
 
+test_that("error classes come from one registry", {
+  expect_identical(
+    error_class("bad_mid"),
+    c("peoplenotp_error_bad_mid", "peoplenotp_error")
+  )
+  expect_error(error_class("not_a_registered_type"), "unregistered")
+  expect_false(anyDuplicated(names(error_types)) > 0)
+
+  # Source scan (development only): every abort uses a registered type
+  src <- testthat::test_path("..", "..", "R")
+  skip_if_not(dir.exists(src), "package sources not available")
+  for (f in list.files(src, "\\.R$", full.names = TRUE)) {
+    pd <- utils::getParseData(parse(f, keep.source = TRUE))
+    aborts <- pd$parent[pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == "cli_abort"]
+    for (a in aborts) {
+      txt <- utils::getParseText(pd, pd$parent[pd$id == a])
+      expect_match(txt, "class = error_class(", fixed = TRUE, info = basename(f))
+    }
+    types <- regmatches(
+      readLines(f),
+      gregexpr('error_class\\("[a-z_]+"\\)', readLines(f))
+    )
+    types <- gsub('error_class\\("|"\\)', "", unlist(types))
+    expect_true(all(types %in% names(error_types)), info = basename(f))
+  }
+})
+
 test_that("every package error carries the shared parent class", {
   d <- make_valid_draws()
   # Evaluated one by one so that each call raises its own error

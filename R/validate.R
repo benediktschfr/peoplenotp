@@ -1,3 +1,244 @@
+#' Validate a `color_palette` argument
+#'
+#' @param color_palette Palette name.
+#'
+#' @return `color_palette`, invisibly.
+#' @noRd
+check_color_palette <- function(color_palette) {
+  if (
+    !is.character(color_palette) ||
+      length(color_palette) != 1L ||
+      is.na(color_palette) ||
+      !color_palette %in% unlist(color_palette_options(), use.names = FALSE)
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg color_palette} must be a valid {.pkg rcartocolor} palette, {.pkg viridisLite} option, or a palette in {.code custom_palettes}.",
+        "i" = "Received {.val {color_palette}}."
+      ),
+      class = error_class("bad_color_palette")
+    )
+  }
+  invisible(color_palette)
+}
+
+#' Resolve an unquoted or string column selector against a data frame
+#'
+#' @param data A data frame.
+#' @param col_quo Quosure capturing the column argument.
+#'
+#' @return Single character string column name.
+#' @noRd
+resolve_id_column <- function(data, id_quo, id_missing = FALSE) {
+  if (rlang::quo_is_null(id_quo)) {
+    return(NULL)
+  }
+  if (id_missing && !"id" %in% names(data)) {
+    cli::cli_abort(
+      c(
+        "x" = "No {.arg id} was supplied and {.arg data} has no column named {.code id}.",
+        "i" = "Supply the individual identifier, e.g. {.code id = patient}.",
+        "i" = "For single-case data (one individual), use {.code id = NULL}."
+      ),
+      class = error_class("missing_column"),
+      call = NULL
+    )
+  }
+  resolve_column_name(data, id_quo)
+}
+
+resolve_column_name <- function(data, col_quo) {
+  expr <- rlang::quo_get_expr(col_quo)
+  col_name <- if (is.character(expr) && length(expr) == 1L) {
+    expr
+  } else if (is.symbol(expr)) {
+    rlang::as_string(expr)
+  } else {
+    rlang::as_label(col_quo)
+  }
+
+  if (!col_name %in% names(data)) {
+    cli::cli_abort(
+      c(
+        "x" = "Column {.code {col_name}} was not found in {.arg data}.",
+        "i" = "Available columns: {.val {names(data)}}."
+      ),
+      class = error_class("missing_column")
+    )
+  }
+
+  col_name
+}
+
+#' Resolve `.by` grouping columns
+#'
+#' @param data Original input data frame.
+#' @param ungrouped_data Ungrouped input data frame.
+#' @param by_quo Quosure for `.by`.
+#' @param id_name Resolved individual ID column name.
+#'
+#' @return Character vector of additional grouping column names.
+#' @noRd
+resolve_group_columns <- function(data, ungrouped_data, by_quo, id_name) {
+  if (!rlang::quo_is_null(by_quo)) {
+    selected <- tryCatch(
+      names(dplyr::select(ungrouped_data[0, , drop = FALSE], !!by_quo)),
+      error = function(cnd) {
+        cli::cli_abort(
+          c(
+            "x" = "Grouping column(s) {.code {rlang::as_label(by_quo)}} not found in {.arg data}.",
+            "i" = "Available columns: {.val {names(ungrouped_data)}}."
+          ),
+          class = error_class("missing_column"),
+          parent = cnd
+        )
+      }
+    )
+    return(setdiff(selected, c(id_name, ".row")))
+  }
+
+  character(0)
+}
+
+resolve_value_columns <- function(ungrouped_data, values_quo) {
+  selected <- tryCatch(
+    names(dplyr::select(ungrouped_data[0, , drop = FALSE], !!values_quo)),
+    error = function(cnd) {
+      cli::cli_abort(
+        c(
+          "x" = "Outcome column(s) {.code {rlang::as_label(values_quo)}} not found in {.arg data}.",
+          "i" = "Available columns: {.val {names(ungrouped_data)}}."
+        ),
+        class = error_class("missing_column"),
+        parent = cnd
+      )
+    }
+  )
+
+  if (length(selected) < 2L) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg values} must select at least 2 outcome columns (selected {length(selected)}).",
+        "i" = "Use {.fn individual_certainty} for single-outcome analyses."
+      ),
+      class = error_class("bad_values")
+    )
+  }
+
+  selected
+}
+
+resolve_joint_better_is <- function(better_is, value_names) {
+  k <- length(value_names)
+  if (
+    !is.character(better_is) ||
+      !(length(better_is) %in% c(1L, k)) ||
+      any(is.na(better_is)) ||
+      !all(better_is %in% c("lower", "higher"))
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg better_is} must be {.val lower} or {.val higher} (length 1 or length {k} matching {.arg values}).",
+        "i" = "Received {.val {better_is}}."
+      ),
+      class = error_class("bad_better_is")
+    )
+  }
+
+  if (length(better_is) == 1L) {
+    out <- rep(better_is, k)
+    names(out) <- value_names
+    return(out)
+  }
+
+  if (!is.null(names(better_is)) && all(value_names %in% names(better_is))) {
+    better_is <- better_is[value_names]
+  } else {
+    names(better_is) <- value_names
+  }
+
+  better_is
+}
+
+resolve_outcomes_select <- function(value_cols, outcomes_select = NULL) {
+  if (is.null(outcomes_select)) {
+    return(value_cols[1:2])
+  }
+
+  if (
+    is.character(outcomes_select) &&
+      length(outcomes_select) == 2L &&
+      !any(is.na(outcomes_select)) &&
+      all(outcomes_select %in% value_cols) &&
+      outcomes_select[[1]] != outcomes_select[[2]]
+  ) {
+    return(outcomes_select)
+  }
+
+  if (
+    is.numeric(outcomes_select) &&
+      length(outcomes_select) == 2L &&
+      !any(is.na(outcomes_select)) &&
+      all(outcomes_select %in% seq_along(value_cols)) &&
+      outcomes_select[[1]] != outcomes_select[[2]]
+  ) {
+    return(value_cols[as.integer(outcomes_select)])
+  }
+
+  cli::cli_abort(
+    c(
+      "x" = "Argument {.arg outcomes_select} must specify 2 distinct outcomes from {.val {value_cols}}.",
+      "i" = "Received {.val {outcomes_select}}."
+    ),
+    class = error_class("bad_outcomes_select")
+  )
+}
+
+#' Validate that an input is a `pnp_cohort_certainty` object
+#'
+#' @param x Object to validate.
+#'
+#' @return Invisibly returns `TRUE` or aborts with class
+#'   `"peoplenotp_error_bad_object"`.
+#' @noRd
+validate_cohort_object <- function(x) {
+  if (!inherits(x, "pnp_cohort_certainty")) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg x} must be a {.cls pnp_cohort_certainty} object.",
+        "i" = "Received an object of class {.cls {class(x)}}."
+      ),
+      class = error_class("bad_object")
+    )
+  }
+  invisible(TRUE)
+}
+
+#' Validate that an input is a `peoplenotp` certainty S3 object
+#'
+#' @param x Object to validate.
+#'
+#' @return Invisibly returns `TRUE` or aborts with class
+#'   `"peoplenotp_error_bad_object"`.
+#' @noRd
+validate_certainty_object <- function(x) {
+  if (
+    !inherits(
+      x,
+      c("pnp_individual_certainty", "pnp_joint_certainty")
+    )
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg x} must be a {.cls pnp_individual_certainty} or {.cls pnp_joint_certainty} object.",
+        "i" = "Received an object of class {.cls {class(x)}}."
+      ),
+      class = error_class("bad_object")
+    )
+  }
+  invisible(TRUE)
+}
+
 #' Error classes for `cli::cli_abort()`
 #'
 #' Every error raised by the package carries a specific class
@@ -8,7 +249,159 @@
 #' @return Character vector of length 2.
 #' @noRd
 error_class <- function(type) {
+  if (!type %in% names(error_types)) {
+    stop("Internal error: unregistered error type '", type, "'.", call. = FALSE)
+  }
   c(paste0("peoplenotp_error_", type), "peoplenotp_error")
+}
+
+#' Registry of all error types raised by the package
+#'
+#' Every `cli::cli_abort()` call uses `error_class(<type>)` with a type from
+#' this list, so the full set of error classes is defined here and nowhere
+#' else. Each error has the class `peoplenotp_error_<type>` and the parent
+#' class `peoplenotp_error`.
+#'
+#' @noRd
+error_types <- c(
+  # Input data and columns
+  bad_data = "`data` is not a data frame.",
+  missing_column = "A selected column (or the default `id`/`.draw`) is not in `data`.",
+  bad_column_type = "A value column is not numeric.",
+  missing_values = "Missing values in value, id, draw, or `.by` columns.",
+  duplicate_draws = "More than one row per individual and draw (within `.by`).",
+  unequal_draws = "Individuals within a `.by` group have different numbers of draws.",
+  single_individual = "`cohort_certainty()` needs at least two individuals per group.",
+  bad_values = "`values` in `joint_certainty()` selects fewer than two columns.",
+  # Clinical arguments
+  bad_mid = "Invalid `mid` specification.",
+  bad_better_is = "`better_is` missing or not \"lower\"/\"higher\".",
+  bad_ci = "`ci` not strictly between 0 and 1.",
+  # Result objects and selection
+  bad_object = "Object of the wrong class passed to an extractor or method.",
+  bad_mid_select = "`mid_select` does not match a computed MID value or label.",
+  bad_outcomes_select = "`outcomes_select` does not name two distinct outcomes.",
+  bad_format = "`format` in `print()` is not \"both\", \"count\", or \"prop\".",
+  # Plot arguments
+  bad_type = "Unknown plot `type`.",
+  bad_outcome = "Unknown sensitivity `direction`.",
+  bad_color_by = "Unknown `color_by` variable.",
+  bad_color_palette = "Unknown `color_palette`.",
+  bad_thresholds = "`thresholds` not in (0, 1].",
+  bad_alpha = "Opacity not in [0, 1].",
+  bad_flag = "Logical flag that is not a single `TRUE`/`FALSE`.",
+  bad_probs = "`probs` of the summary geom not five increasing probabilities.",
+  bad_size = "Negative size argument of the summary geom.",
+  bad_linewidth = "`linewidth` not a single positive number.",
+  bad_accent_color = "`accent_color` not a single non-empty string.",
+  bad_ncol = "Column count not a single positive integer or `NULL`.",
+  bad_scales = "Unknown facet `scales` option.",
+  bad_regex = "`regex` not a single non-empty string or `NULL`.",
+  missing_range = "Neither `x_range` nor `y_range` supplied to a ROPE geom.",
+  # Model diagnostics
+  bad_model = "`model` is not a fitted model supported by insight.",
+  bad_ndraws = "`ndraws` not a single positive integer or `NULL`.",
+  missing_outcome = "The outcome variable could not be extracted from `model`.",
+  multivariate_model = "Multivariate models are not supported by `plot_ppc()`.",
+  no_grouping_variable = "`new_levels = TRUE` without a group-level term.",
+  no_parameter_groups = "All parameter groups of `plot_trace()` switched off.",
+  no_matching_variables = "No model variable matches the requested parameters."
+)
+
+#' Validate a single logical flag
+#'
+#' @param x Value to check.
+#' @param arg Argument name (for the message).
+#' @param call Environment reported as the error call.
+#' @noRd
+check_flag <- function(x, arg, call = rlang::caller_env()) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg {arg}} must be a single non-missing logical value (`TRUE` or `FALSE`).",
+        "i" = "Received {.val {x}}."
+      ),
+      class = error_class("bad_flag"),
+      call = call
+    )
+  }
+  invisible(x)
+}
+
+#' Validate an opacity value in `[0, 1]`
+#' @noRd
+check_alpha <- function(x, arg, call = rlang::caller_env()) {
+  if (!is.numeric(x) || length(x) != 1L || is.na(x) || x < 0 || x > 1) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg {arg}} must be a single numeric value between 0 and 1.",
+        "i" = "Received {.val {x}}."
+      ),
+      class = error_class("bad_alpha"),
+      call = call
+    )
+  }
+  invisible(x)
+}
+
+#' Validate a credible interval width strictly between 0 and 1
+#' @noRd
+check_ci <- function(ci, call = rlang::caller_env()) {
+  if (!is.numeric(ci) || length(ci) != 1L || is.na(ci) || ci <= 0 || ci >= 1) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg ci} must be a single numeric value strictly between 0 and 1.",
+        "i" = "Received {.val {ci}}."
+      ),
+      class = error_class("bad_ci"),
+      call = call
+    )
+  }
+  invisible(ci)
+}
+
+#' Validate probability thresholds in `(0, 1]`
+#' @noRd
+check_thresholds <- function(thresholds, call = rlang::caller_env()) {
+  if (
+    !is.numeric(thresholds) ||
+      length(thresholds) == 0L ||
+      any(is.na(thresholds)) ||
+      any(thresholds <= 0) ||
+      any(thresholds > 1)
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg thresholds} must be a numeric vector with values strictly between 0 and 1 (`(0, 1]`).",
+        "i" = "Received {.val {thresholds}}."
+      ),
+      class = error_class("bad_thresholds"),
+      call = call
+    )
+  }
+  invisible(thresholds)
+}
+
+#' Validate a single positive line width
+#' @noRd
+check_linewidth <- function(linewidth, call = rlang::caller_env()) {
+  if (
+    !is.numeric(linewidth) ||
+      length(linewidth) != 1L ||
+      is.na(linewidth) ||
+      is.infinite(linewidth) ||
+      linewidth <= 0
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg linewidth} must be a single positive numeric value.",
+        "i" = "Received {.val {linewidth}}."
+      ),
+      class = error_class("bad_linewidth"),
+      call = call
+    )
+  }
+  invisible(linewidth)
 }
 
 #' Abort when a required `better_is` argument was not supplied
@@ -161,4 +554,29 @@ check_draw_structure <- function(
     pair_grp = pair_grp,
     n_ind_grp = n_ind_grp
   ))
+}
+
+#' Validate a single positive integer or NULL
+#'
+#' @param x Value to check.
+#' @param arg_name Name of the argument.
+#' @noRd
+validate_positive_int_or_null <- function(x, arg_name) {
+  if (
+    !is.null(x) &&
+      (!is.numeric(x) ||
+        length(x) != 1L ||
+        is.na(x) ||
+        is.infinite(x) ||
+        x < 1 ||
+        x != trunc(x))
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg {arg_name}} must be a single positive integer or {.code NULL}.",
+        "i" = "Received {.val {x}}."
+      ),
+      class = error_class("bad_ncol")
+    )
+  }
 }

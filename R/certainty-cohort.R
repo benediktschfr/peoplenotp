@@ -65,8 +65,9 @@
 #'     group, `mid` step, and draw, containing any `.by` columns, `mid`, the
 #'     draw column, and the per-draw shares `improvement`, `rope`, and
 #'     `deterioration` (or `NULL` if `keep_draws = FALSE`).
-#'   * `$meta`: A list of metadata (`mid`, `mid_bounds`, `better_is`, `ci`,
-#'     `id_col`, `group_cols`, `value_col`, `draw_col`, and `keep_draws`).
+#'   * `$meta`: A list of metadata, see the section *Metadata*.
+#'
+#' @inheritSection individual_certainty Metadata
 #'
 #' @seealso [individual_certainty()], [get_sensitivity_grid()],
 #'   [get_cohort_summary()]
@@ -129,31 +130,9 @@ cohort_certainty <- function(
   }
   better_is <- check_single_better_is(better_is)
 
-  if (
-    !is.numeric(ci) ||
-      length(ci) != 1L ||
-      is.na(ci) ||
-      ci <= 0 ||
-      ci >= 1
-  ) {
-    cli::cli_abort(
-      c(
-        "x" = "Argument {.arg ci} must be a single numeric value strictly between 0 and 1.",
-        "i" = "Received {.val {ci}}."
-      ),
-      class = error_class("bad_ci")
-    )
-  }
+  check_ci(ci)
 
-  if (!is.logical(keep_draws) || length(keep_draws) != 1L || is.na(keep_draws)) {
-    cli::cli_abort(
-      c(
-        "x" = "Argument {.arg keep_draws} must be a single non-missing logical value (`TRUE` or `FALSE`).",
-        "i" = "Received {.val {keep_draws}}."
-      ),
-      class = error_class("bad_flag")
-    )
-  }
+  check_flag(keep_draws, "keep_draws")
 
   ungrouped_data <- dplyr::ungroup(data)
 
@@ -301,9 +280,10 @@ cohort_certainty <- function(
     better_is = better_is,
     ci = ci,
     id_col = id_name,
-    group_cols = group_cols,
-    value_col = value_name,
+    value_cols = value_name,
     draw_col = draw_name,
+    group_cols = group_cols,
+    n_individuals = sum(n_ind_grp),
     keep_draws = keep_draws
   )
 
@@ -315,156 +295,4 @@ cohort_certainty <- function(
     ),
     class = c("pnp_cohort_certainty", "pnp_certainty")
   )
-}
-
-#' Print method for `pnp_cohort_certainty` objects
-#'
-#' @param x An object of class `"pnp_cohort_certainty"`.
-#' @param digits Number of decimal places for percentages (default `1`).
-#' @param ... Additional arguments passed to [insight::export_table()].
-#'
-#' @return Invisibly returns `x`.
-#' @export
-print.pnp_cohort_certainty <- function(x, digits = 1, ...) {
-  validate_cohort_object(x)
-
-  summary_df <- x$cohort_summary
-  group_cols <- x$meta$group_cols %||% character(0)
-  ci_pct <- round((x$meta$ci %||% 0.95) * 100)
-
-  fmt_cell <- function(share) {
-    sprintf(
-      paste0("%.", digits, "f [%.", digits, "f, %.", digits, "f]"),
-      summary_df[[paste0(share, "_median")]] * 100,
-      summary_df[[paste0(share, "_ci_low")]] * 100,
-      summary_df[[paste0(share, "_ci_high")]] * 100
-    )
-  }
-
-  mid_display <- if (is.numeric(summary_df$mid)) {
-    format(summary_df$mid, trim = TRUE, nsmall = 1)
-  } else {
-    as.character(summary_df$mid)
-  }
-
-  display_df <- data.frame(
-    MID = mid_display,
-    N = summary_df$n_individuals,
-    stringsAsFactors = FALSE,
-    check.names = FALSE
-  )
-  unit_lbl <- paste0(" (% median [", ci_pct, "% CrI])")
-  display_df[[paste0("Improvement", unit_lbl)]] <- fmt_cell("improvement")
-  display_df[[paste0("ROPE", unit_lbl)]] <- fmt_cell("rope")
-  display_df[[paste0("Deterioration", unit_lbl)]] <- fmt_cell("deterioration")
-
-  dots <- list(...)
-  if (!"table_width" %in% names(dots)) {
-    dots$table_width <- Inf
-  }
-  title_base <- "# Cohort Clinical Significance Summary"
-
-  if (length(group_cols) == 0L) {
-    out <- do.call(
-      insight::export_table,
-      c(list(x = display_df, title = title_base), dots)
-    )
-  } else {
-    grp_rows <- dplyr::distinct(
-      summary_df,
-      dplyr::across(dplyr::all_of(group_cols))
-    )
-    table_list <- vector("list", nrow(grp_rows))
-    title_list <- vector("list", nrow(grp_rows))
-
-    for (i in seq_len(nrow(grp_rows))) {
-      grp_row <- grp_rows[i, , drop = FALSE]
-      keep <- dplyr::semi_join(
-        dplyr::mutate(summary_df, .row_id = dplyr::row_number()),
-        grp_row,
-        by = group_cols
-      )$.row_id
-      sub_df <- display_df[keep, , drop = FALSE]
-      rownames(sub_df) <- NULL
-
-      grp_label <- paste(
-        vapply(
-          group_cols,
-          function(col) paste0(col, " = ", as.character(grp_row[[col]])),
-          character(1)
-        ),
-        collapse = ", "
-      )
-      table_list[[i]] <- sub_df
-      title_list[[i]] <- paste0(title_base, " (", grp_label, ")")
-    }
-
-    out <- do.call(
-      insight::export_table,
-      c(list(x = table_list, title = title_list), dots)
-    )
-  }
-
-  cat(out, "\n", sep = "")
-  invisible(x)
-}
-
-#' Integer group codes and the matching key table
-#'
-#' @param data A data frame.
-#' @param cols Character vector of column names (may be empty).
-#'
-#' @return A list with `code` (integer vector, one entry per row) and `keys`
-#'   (tibble with one row per observed group, row `k` matching code `k`).
-#' @noRd
-group_codes <- function(data, cols) {
-  if (length(cols) == 0L) {
-    return(list(code = rep(1L, nrow(data)), keys = tibble::tibble(.rows = 1L)))
-  }
-
-  grouped <- dplyr::group_by(
-    tibble::as_tibble(data[cols]),
-    !!!rlang::syms(cols)
-  )
-  list(
-    code = dplyr::group_indices(grouped),
-    keys = dplyr::group_keys(grouped)
-  )
-}
-
-#' Summarize one vector of per-draw shares
-#'
-#' @param x Numeric vector of per-draw shares.
-#' @param ci Credible interval width.
-#'
-#' @return A list with `median`, `ci_low`, `ci_high`, and `mean`.
-#' @noRd
-summarise_share <- function(x, ci) {
-  qi <- tidybayes::median_qi(x, .width = ci)
-  list(
-    median = qi$y,
-    ci_low = qi$ymin,
-    ci_high = qi$ymax,
-    mean = mean(x)
-  )
-}
-
-#' Validate that an input is a `pnp_cohort_certainty` object
-#'
-#' @param x Object to validate.
-#'
-#' @return Invisibly returns `TRUE` or aborts with class
-#'   `"peoplenotp_error_bad_object"`.
-#' @noRd
-validate_cohort_object <- function(x) {
-  if (!inherits(x, "pnp_cohort_certainty")) {
-    cli::cli_abort(
-      c(
-        "x" = "Argument {.arg x} must be a {.cls pnp_cohort_certainty} object.",
-        "i" = "Received an object of class {.cls {class(x)}}."
-      ),
-      class = error_class("bad_object")
-    )
-  }
-  invisible(TRUE)
 }

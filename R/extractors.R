@@ -130,61 +130,21 @@ get_sensitivity_grid <- function(
 ) {
   validate_certainty_object(x)
 
-  if (
-    !is.numeric(thresholds) ||
-      length(thresholds) == 0L ||
-      any(is.na(thresholds)) ||
-      any(thresholds <= 0) ||
-      any(thresholds > 1)
-  ) {
-    cli::cli_abort(
-      c(
-        "x" = "Argument {.arg thresholds} must be a numeric vector with values strictly between 0 and 1 (`(0, 1]`).",
-        "i" = "Received {.val {thresholds}}."
-      ),
-      class = error_class("bad_thresholds")
-    )
-  }
+  check_thresholds(thresholds)
 
   group_cols <- x$meta$group_cols %||% character(0)
-  thresh_vals <- sort(unique(thresholds))
+  grid <- count_certain(direction_summary(x), thresholds, group_cols)
 
-  ind_sum <- if (inherits(x, "pnp_joint_certainty")) {
-    dplyr::mutate(
-      x$individual_summary,
-      improvement_prob = joint_improvement_prob,
-      deterioration_prob = joint_deterioration_prob
-    )
-  } else {
-    x$individual_summary
-  }
-
-  summary_by <- c(group_cols, "mid")
-
-  thresh_list <- lapply(thresh_vals, function(t_val) {
-    agg <- dplyr::summarise(
-      ind_sum,
-      n_total = dplyr::n(),
-      n_imp = sum(improvement_prob >= t_val, na.rm = TRUE),
-      n_det = sum(deterioration_prob >= t_val, na.rm = TRUE),
-      prop_imp = n_imp / n_total,
-      prop_det = n_det / n_total,
-      .by = dplyr::all_of(summary_by)
-    )
-    agg$threshold <- t_val
-    dplyr::select(
-      agg,
-      dplyr::all_of(summary_by),
-      threshold,
-      n_total,
-      n_imp,
-      n_det,
-      prop_imp,
-      prop_det
-    )
-  })
-
-  tibble::as_tibble(dplyr::bind_rows(thresh_list))
+  tibble::as_tibble(dplyr::select(
+    grid,
+    dplyr::all_of(c(group_cols, "mid")),
+    threshold,
+    n_total,
+    n_imp,
+    n_det,
+    prop_imp,
+    prop_det
+  ))
 }
 
 #' Extract the cohort summary tibble from a cohort certainty object
@@ -303,29 +263,4 @@ as.data.frame.pnp_joint_certainty <- function(
     optional = optional,
     ...
   )
-}
-
-#' Validate that an input is a `peoplenotp` certainty S3 object
-#'
-#' @param x Object to validate.
-#'
-#' @return Invisibly returns `TRUE` or aborts with class
-#'   `"peoplenotp_error_bad_object"`.
-#' @noRd
-validate_certainty_object <- function(x) {
-  if (
-    !inherits(
-      x,
-      c("pnp_individual_certainty", "pnp_joint_certainty")
-    )
-  ) {
-    cli::cli_abort(
-      c(
-        "x" = "Argument {.arg x} must be a {.cls pnp_individual_certainty} or {.cls pnp_joint_certainty} object.",
-        "i" = "Received an object of class {.cls {class(x)}}."
-      ),
-      class = error_class("bad_object")
-    )
-  }
-  invisible(TRUE)
 }

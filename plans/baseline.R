@@ -253,3 +253,231 @@ compare_edges <- function(label) {
     changed = !mapply(identical, old, new[names(old)])
   )
 }
+
+# Phase 3 additions: plots and full error messages ----------------------------
+capture_plot <- function(p) {
+  b <- ggplot2::ggplot_build(p)
+  list(
+    data = p$data,
+    layers = b$data,
+    labels = ggplot2::get_labs(p),
+    facet = class(p$facet)[[1]],
+    ranges = lapply(b$layout$panel_params, function(pp) {
+      list(x = pp$x.range, y = pp$y.range)
+    }),
+    scales = vapply(
+      b$plot$scales$scales,
+      function(s) paste(class(s)[[1]], paste(s$aesthetics, collapse = ",")),
+      character(1)
+    )
+  )
+}
+
+plot_calls <- function(case_class) {
+  if ("pnp_individual_certainty" %in% case_class) {
+    list(
+      volcano = function(x) plot(x),
+      volcano_tier = function(x) plot(x, color_by = "makowski_tier"),
+      volcano_summary = function(x) plot(x, include_summary = TRUE),
+      sensitivity = function(x) plot(x, type = "sensitivity", thresholds = c(0.5, 0.8, 0.95)),
+      sensitivity_imp = function(x) {
+        plot(x, type = "sensitivity", thresholds = c(0.5, 0.8, 0.95), direction = "improvement")
+      }
+    )
+  } else if ("pnp_joint_certainty" %in% case_class) {
+    list(
+      scatter = function(x) plot(x),
+      scatter_tier = function(x) plot(x, color_by = "makowski_tier", show_ci = FALSE),
+      sensitivity = function(x) plot(x, type = "sensitivity", thresholds = c(0.5, 0.8, 0.95)),
+      sensitivity_det = function(x) {
+        plot(x, type = "sensitivity", thresholds = c(0.5, 0.8, 0.95), direction = "deterioration")
+      }
+    )
+  } else {
+    list()
+  }
+}
+
+make_full_baseline <- function() {
+  d <- baseline_data()
+  d1 <- d[d$id == "P03", c(".draw", ".epred", "y2")]
+  env <- environment()
+  lapply(baseline_calls(), function(cl) {
+    obj <- eval(cl, envir = env)
+    old_width <- options(width = 80)
+    on.exit(options(old_width))
+    ex <- extractor_calls()
+    is_cohort <- inherits(obj, "pnp_cohort_certainty")
+    ex <- if (is_cohort) ex["cohort_summary"] else ex[names(ex) != "cohort_summary"]
+    list(
+      object = unclass(obj),
+      class = class(obj),
+      extractors = lapply(ex, function(f) f(obj)),
+      print = utils::capture.output(print(obj)),
+      plots = lapply(plot_calls(class(obj)), function(f) capture_plot(f(obj)))
+    )
+  })
+}
+
+run_edges_full <- function() {
+  old <- options(cli.num_colors = 1L, width = 80)
+  on.exit(options(old))
+  lapply(edge_cases(), function(case) {
+    tryCatch(
+      {
+        res <- eval(case$expr, envir = case$env)
+        list(status = "ran", class = class(res)[[1]], message = NA_character_, call = NA_character_)
+      },
+      error = function(e) {
+        list(
+          status = "error",
+          class = setdiff(class(e), c("rlang_error", "error", "condition")),
+          message = cli::ansi_strip(conditionMessage(e)),
+          call = paste(deparse(conditionCall(e)), collapse = " ")
+        )
+      }
+    )
+  })
+}
+
+save_full <- function(label) {
+  pkgload::load_all(".", quiet = TRUE)
+  dir.create("plans/baseline", showWarnings = FALSE, recursive = TRUE)
+  saveRDS(
+    list(cases = make_full_baseline(), edges = run_edges_full()),
+    file.path("plans/baseline", paste0(label, "-full.rds"))
+  )
+}
+
+# rename: function applied to the stored cases before comparing
+compare_full <- function(label, rename = identity) {
+  pkgload::load_all(".", quiet = TRUE)
+  ref <- readRDS(file.path("plans/baseline", paste0(label, "-full.rds")))
+  old <- rename(ref$cases)
+  new <- make_full_baseline()
+  parts <- c("object", "class", "extractors", "print", "plots")
+  cases <- do.call(rbind, lapply(names(new), function(nm) {
+    vapply(parts, function(p) {
+      res <- all.equal(old[[nm]][[p]], new[[nm]][[p]])
+      if (isTRUE(res)) "identical" else paste(utils::head(res, 2), collapse = "; ")
+    }, character(1))
+  }))
+  rownames(cases) <- names(new)
+  new_edges <- run_edges_full()
+  edges <- do.call(rbind, lapply(names(ref$edges), function(nm) {
+    o <- ref$edges[[nm]]
+    n <- new_edges[[nm]]
+    data.frame(
+      case = nm,
+      status_class = identical(o[c("status", "class")], n[c("status", "class")]),
+      message = identical(o$message, n$message),
+      call = identical(o$call, n$call),
+      new_call = n$call
+    )
+  }))
+  list(cases = as.data.frame(cases), edges = edges)
+}
+
+# Validation errors whose checks move into helpers in Phase 3
+edge_cases_validation <- function() {
+  set.seed(4127)
+  base <- tibble::tibble(
+    id = rep(c("P1", "P2", "P3"), each = 50),
+    .draw = rep(1:50, 3),
+    .epred = stats::rnorm(150, rep(c(-5, 0, 5), each = 50)),
+    y2 = stats::rnorm(150)
+  )
+  ind <- individual_certainty(base, mid = c(1, 2), better_is = "lower")
+  joint <- joint_certainty(base, values = c(.epred, y2), mid = list(c(1, 2), c(1, 2)), better_is = "lower")
+  lm_fit <- stats::lm(mpg ~ wt, data = datasets::mtcars)
+  calls <- list(
+    ind_mid_bad = quote(individual_certainty(base, mid = -1, better_is = "lower")),
+    ind_better_is_bad = quote(individual_certainty(base, mid = 2, better_is = "up")),
+    ind_value_missing = quote(individual_certainty(base, mid = 2, better_is = "lower", value = nope)),
+    ind_by_missing = quote(individual_certainty(base, mid = 2, better_is = "lower", .by = nope)),
+    ind_value_type = quote(individual_certainty(dplyr::mutate(base, .epred = as.character(.epred)), mid = 2, better_is = "lower")),
+    joint_mid_bad = quote(joint_certainty(base, values = c(.epred, y2), mid = c(1, 2, 3), better_is = "lower")),
+    joint_mid_steps = quote(joint_certainty(base, values = c(.epred, y2), mid = list(c(1, 2), c(1, 2, 3)), better_is = "lower")),
+    joint_better_is_bad = quote(joint_certainty(base, values = c(.epred, y2), mid = 2, better_is = c("lower", "up"))),
+    joint_values_one = quote(joint_certainty(base, values = .epred, mid = 2, better_is = "lower")),
+    joint_ci_bad = quote(joint_certainty(base, values = c(.epred, y2), mid = 2, better_is = "lower", ci = 0)),
+    cohort_ci_bad = quote(cohort_certainty(base, mid = 2, better_is = "lower", ci = 1)),
+    cohort_keep_draws_bad = quote(cohort_certainty(base, mid = 2, better_is = "lower", keep_draws = NA)),
+    cohort_single = quote(cohort_certainty(base[base$id == "P1", ], mid = 2, better_is = "lower")),
+    cohort_no_id = quote(cohort_certainty(base, mid = 2, better_is = "lower", id = NULL)),
+    print_format_bad = quote(utils::capture.output(print(ind, format = "x"))),
+    print_joint_format_bad = quote(utils::capture.output(print(joint, format = "x"))),
+    print_mid_select_bad = quote(utils::capture.output(print(ind, mid_select = 9))),
+    plot_type_bad = quote(plot(ind, type = "x")),
+    plot_alpha_bad = quote(plot(ind, alpha = 2)),
+    plot_interval_alpha_bad = quote(plot(ind, interval_alpha = -1)),
+    plot_show_ci_bad = quote(plot(ind, show_ci = NA)),
+    plot_symmetric_bad = quote(plot(ind, symmetric = "yes")),
+    plot_color_by_bad = quote(plot(ind, color_by = "nope")),
+    plot_palette_bad = quote(plot(ind, color_palette = "nope")),
+    plot_summary_flag_bad = quote(plot(ind, include_summary = NA)),
+    plot_direction_bad = quote(plot(ind, type = "sensitivity", direction = "x")),
+    plot_thresholds_bad = quote(plot(ind, type = "sensitivity", thresholds = c(0, 0.5))),
+    plot_mid_select_bad = quote(plot(ind, mid_select = 9)),
+    joint_plot_type_bad = quote(plot(joint, type = "x")),
+    joint_plot_alpha_bad = quote(plot(joint, alpha = -1)),
+    joint_plot_interval_alpha_bad = quote(plot(joint, interval_alpha = 3)),
+    joint_plot_show_rops_bad = quote(plot(joint, show_rops = NA)),
+    joint_plot_show_ci_bad = quote(plot(joint, show_ci = NA)),
+    joint_plot_color_by_bad = quote(plot(joint, color_by = "nope")),
+    joint_plot_outcomes_bad = quote(plot(joint, outcomes_select = c("y2", "y2"))),
+    joint_plot_direction_bad = quote(plot(joint, type = "sensitivity", direction = "x")),
+    joint_plot_thresholds_bad = quote(plot(joint, type = "sensitivity", thresholds = 2)),
+    joint_plot_palette_bad = quote(plot(joint, type = "sensitivity", color_palette = "nope")),
+    grid_thresholds_bad = quote(get_sensitivity_grid(ind, thresholds = 0)),
+    grid_bad_object = quote(get_sensitivity_grid(42)),
+    cohort_summary_bad_object = quote(get_cohort_summary(ind)),
+    summary_geom_probs_bad = quote(geom_rope_summary(probs = c(0.9, 0.1))),
+    summary_geom_size_bad = quote(geom_rope_summary(width = -1)),
+    summary_geom_alpha_bad = quote(geom_rope_summary(alpha = 2)),
+    summary_geom_flag_bad = quote(geom_rope_summary(filled = NA)),
+    ppc_bad_model = quote(plot_ppc("x")),
+    ppc_ndraws_bad = quote(plot_ppc(lm_fit, ndraws = 0)),
+    ppc_alpha_bad = quote(plot_ppc(lm_fit, alpha = 2)),
+    ppc_color_bad = quote(plot_ppc(lm_fit, accent_color = "")),
+    ppc_linewidth_bad = quote(plot_ppc(lm_fit, linewidth = 0)),
+    ppc_keep_outcome_bad = quote(plot_ppc(lm_fit, keep_outcome = NA)),
+    ppc_new_levels_bad = quote(plot_ppc(lm_fit, new_levels = NA)),
+    trace_flag_bad = quote(plot_trace(lm_fit, sigma = NA)),
+    trace_regex_bad = quote(plot_trace(lm_fit, regex = "")),
+    trace_alpha_bad = quote(plot_trace(lm_fit, alpha = 2)),
+    trace_linewidth_bad = quote(plot_trace(lm_fit, linewidth = -1)),
+    trace_scales_bad = quote(plot_trace(lm_fit, scales = "x")),
+    trace_ncol_bad = quote(plot_trace(lm_fit, facet_ncol = 0)),
+    trace_patch_ncol_bad = quote(plot_trace(lm_fit, patchwork_ncol = 1.5)),
+    trace_no_groups = quote(plot_trace(lm_fit, fixed = FALSE, sd = FALSE, sigma = FALSE, ar = FALSE))
+  )
+  env <- environment()
+  lapply(calls, function(e) list(expr = e, env = env))
+}
+
+edge_cases <- local({
+  edge_cases_core <- edge_cases
+  function() c(edge_cases_core(), edge_cases_validation())
+})
+
+# Phase 3: intended $meta changes applied to a Phase 2b reference -------------
+rename_3 <- function(cases) {
+  shared <- c(
+    "mid", "mid_bounds", "mid_grid", "rope_low_grid", "rope_high_grid",
+    "better_is", "ci", "id_col", "value_cols", "draw_col", "group_cols",
+    "n_individuals"
+  )
+  lapply(cases, function(case) {
+    meta <- case$object$meta
+    names(meta)[names(meta) == "value_col"] <- "value_cols"
+    if ("pnp_cohort_certainty" %in% case$class) {
+      s <- case$object$cohort_summary
+      first_mid <- s[s$mid == s$mid[[1]], , drop = FALSE]
+      meta$n_individuals <- sum(first_mid$n_individuals)
+    }
+    order <- c(intersect(shared, names(meta)), setdiff(names(meta), shared))
+    case$object$meta <- meta[order]
+    case
+  })
+}
