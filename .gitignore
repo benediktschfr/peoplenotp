@@ -1,3 +1,11 @@
 .Rproj.user
+.Rhistory
+.RData
+.Ruserdata
 /.roo
 .roomodes
+.vscode/
+Rplots.pdf
+*.Rcheck/
+*.tar.gz
+plans/baseline/

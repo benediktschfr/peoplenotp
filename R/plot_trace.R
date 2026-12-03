@@ -201,11 +201,12 @@ plot_trace <- function(
     active_patterns <- group_patterns[enabled_flags]
   }
 
-  matched_patterns <- purrr::keep(active_patterns, function(pat) {
-    any(grepl(pat, all_vars))
+  matched_vars <- lapply(active_patterns, function(pat) {
+    grep(pat, all_vars, value = TRUE)
   })
+  matched_vars <- matched_vars[lengths(matched_vars) > 0L]
 
-  if (length(matched_patterns) == 0L) {
+  if (length(matched_vars) == 0L) {
     cli::cli_abort(
       c(
         "x" = "No variables in {.arg model} matched the requested parameter selection ({.val {unname(active_patterns)}}).",
@@ -215,26 +216,18 @@ plot_trace <- function(
     )
   }
 
-  plot_list <- purrr::map(unname(matched_patterns), function(pat) {
+  draws <- tidybayes::tidy_draws(model)
+
+  plot_list <- lapply(unname(matched_vars), function(vars) {
     build_single_traceplot(
-      model = model,
-      pattern = pat,
+      draws = draws,
+      vars = vars,
       alpha = alpha,
       linewidth = linewidth,
       scales = scales,
       facet_ncol = facet_ncol
     )
   })
-
-  if (length(plot_list) == 1L) {
-    return(
-      patchwork::wrap_plots(
-        plot_list,
-        ncol = patchwork_ncol,
-        guides = "collect"
-      )
-    )
-  }
 
   patchwork::wrap_plots(
     plot_list,
@@ -243,10 +236,15 @@ plot_trace <- function(
   )
 }
 
-#' Build a single faceted trace plot for one regex pattern
+#' Build a single faceted trace plot for a set of variables
 #'
-#' @param model A fitted Bayesian model object.
-#' @param pattern A single regex character string.
+#' Variables are selected by their full names from the wide draws of
+#' [tidybayes::tidy_draws()]. `tidybayes::gather_draws()` is not used because
+#' its specification parser splits names such as `ar[1]` into a variable and
+#' an index, so regular expressions on the full name never match.
+#'
+#' @param draws Wide draws tibble from [tidybayes::tidy_draws()].
+#' @param vars Character vector of full variable names in `draws`.
 #' @param alpha Line opacity.
 #' @param linewidth Line width.
 #' @param scales Facet scales option.
@@ -254,22 +252,21 @@ plot_trace <- function(
 #' @return A `ggplot` object.
 #' @noRd
 build_single_traceplot <- function(
-  model,
-  pattern,
+  draws,
+  vars,
   alpha,
   linewidth,
   scales,
   facet_ncol
 ) {
-  pattern_sym <- rlang::sym(pattern)
-
-  draws <- tidybayes::gather_draws(
-    model,
-    !!pattern_sym,
-    regex = TRUE
+  long <- tidyr::pivot_longer(
+    dplyr::select(draws, .chain, .iteration, dplyr::all_of(vars)),
+    cols = dplyr::all_of(vars),
+    names_to = ".variable",
+    values_to = ".value"
   )
 
-  ggplot2::ggplot(draws, ggplot2::aes(x = .iteration, y = .value)) +
+  ggplot2::ggplot(long, ggplot2::aes(x = .iteration, y = .value)) +
     ggplot2::geom_line(
       ggplot2::aes(color = factor(.chain), group = .chain),
       alpha = alpha,

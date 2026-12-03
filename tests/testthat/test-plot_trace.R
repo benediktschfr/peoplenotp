@@ -1,48 +1,43 @@
-test_that("plot_trace() creates sectioned patchwork plots for enabled parameter groups and omits random effects", {
-  set.seed(123)
-  mock_data <- tibble::tibble(
-    day = 1:10,
-    severity_score = stats::rnorm(10, mean = 30, sd = 5)
+# Draws with real brms variable names. tidybayes::get_variables() and
+# tidybayes::tidy_draws() run unmocked on this data frame, so the variable
+# selection is tested on names such as `ar[1]` and `r_id[1,Intercept]`. Only
+# insight::is_model() is mocked, because a data frame is not a model.
+make_trace_draws <- function(vars, n_chain = 2L, n_iter = 20L) {
+  set.seed(5310)
+  draws <- tibble::tibble(
+    .chain = rep(seq_len(n_chain), each = n_iter),
+    .iteration = rep(seq_len(n_iter), times = n_chain),
+    .draw = seq_len(n_chain * n_iter)
   )
-  mock_model <- stats::lm(severity_score ~ day, data = mock_data)
+  for (v in vars) {
+    draws[[v]] <- stats::rnorm(nrow(draws))
+  }
+  draws
+}
 
-  all_model_vars <- c(
-    "b_Intercept",
-    "b_day",
-    "sd_id__Intercept",
-    "sigma",
-    "ar[1]",
-    "r_id[1,Intercept]",
-    "r_id[2,Intercept]",
-    "lp__"
-  )
+brms_vars <- c(
+  "b_Intercept",
+  "b_day",
+  "sd_id__Intercept",
+  "sigma",
+  "ar[1]",
+  "r_id[1,Intercept]",
+  "r_id[2,Intercept]",
+  "lprior",
+  "lp__"
+)
 
-  queried_patterns <- character(0)
+section_vars <- function(p) {
+  plots <- c(p$patches$plots, list(p))
+  lapply(plots, function(pl) sort(unique(pl$data$.variable), method = "radix"))
+}
 
-  local_mocked_bindings(
-    get_variables = function(model, ...) {
-      all_model_vars
-    },
-    gather_draws = function(model, ..., regex = FALSE) {
-      dots <- rlang::enquos(...)
-      pat <- rlang::as_name(dots[[1]])
-      queried_patterns <<- c(queried_patterns, pat)
-      matched_vars <- grep(pat, all_model_vars, value = TRUE)
-      tidyr::expand_grid(
-        .variable = matched_vars,
-        .chain = 1:2,
-        .iteration = 1:20
-      ) |>
-        dplyr::mutate(
-          .draw = dplyr::row_number(),
-          .value = stats::rnorm(dplyr::n())
-        )
-    },
-    .package = "tidybayes"
-  )
+test_that("plot_trace() selects full variable names, including ar[1], per section", {
+  draws <- make_trace_draws(brms_vars)
+  local_mocked_bindings(is_model = function(x) TRUE, .package = "insight")
 
   p <- plot_trace(
-    mock_model,
+    draws,
     alpha = 0.7,
     linewidth = 0.8,
     scales = "free",
@@ -53,108 +48,46 @@ test_that("plot_trace() creates sectioned patchwork plots for enabled parameter 
   expect_s3_class(p, "patchwork")
   expect_s3_class(p, "ggplot")
   expect_identical(
-    queried_patterns,
-    c("^b_.*", "^sd_.*", "^sigma", "^(ar(\\[|$)|cor_ar)")
+    section_vars(p),
+    list(
+      c("b_Intercept", "b_day"),
+      "sd_id__Intercept",
+      "sigma",
+      "ar[1]"
+    )
   )
-  # 4 sections: 3 in p$patches$plots and the last active plot in p itself
-  expect_length(p$patches$plots, 3L)
+  # Random effects and sampler quantities are never plotted by default
+  expect_false(any(grepl("^(r_|lp)", unlist(section_vars(p)))))
   expect_equal(p$layers[[1]]$aes_params$alpha, 0.7)
   expect_equal(p$layers[[1]]$aes_params$linewidth, 0.8)
   expect_equal(p$facet$params$ncol, 2)
+  expect_identical(nrow(p$data), 40L)
+  expect_no_error(ggplot2::ggplotGrob(p[[1]]))
 })
 
 test_that("plot_trace() silently skips enabled parameter groups that do not exist in the model", {
-  mock_data <- tibble::tibble(
-    day = 1:10,
-    severity_score = stats::rnorm(10)
-  )
-  mock_model <- stats::lm(severity_score ~ day, data = mock_data)
+  draws <- make_trace_draws(c("b_Intercept", "b_day", "sigma", "lp__"))
+  local_mocked_bindings(is_model = function(x) TRUE, .package = "insight")
 
-  # Only fixed effects and sigma present (no sd_ or ar)
-  simple_vars <- c("b_Intercept", "b_day", "sigma", "lp__")
-  queried_patterns <- character(0)
-
-  local_mocked_bindings(
-    get_variables = function(model, ...) {
-      simple_vars
-    },
-    gather_draws = function(model, ..., regex = FALSE) {
-      dots <- rlang::enquos(...)
-      pat <- rlang::as_name(dots[[1]])
-      queried_patterns <<- c(queried_patterns, pat)
-      matched_vars <- grep(pat, simple_vars, value = TRUE)
-      tidyr::expand_grid(
-        .variable = matched_vars,
-        .chain = 1:2,
-        .iteration = 1:10
-      ) |>
-        dplyr::mutate(
-          .draw = dplyr::row_number(),
-          .value = stats::rnorm(dplyr::n())
-        )
-    },
-    .package = "tidybayes"
-  )
-
-  p <- plot_trace(mock_model)
+  p <- plot_trace(draws)
 
   expect_s3_class(p, "patchwork")
-  expect_identical(queried_patterns, c("^b_.*", "^sigma"))
-  expect_length(p$patches$plots, 1L)
+  expect_identical(
+    section_vars(p),
+    list(c("b_Intercept", "b_day"), "sigma")
+  )
 })
 
 test_that("plot_trace() respects individual boolean flags and custom regex override", {
-  mock_data <- tibble::tibble(
-    day = 1:10,
-    severity_score = stats::rnorm(10)
-  )
-  mock_model <- stats::lm(severity_score ~ day, data = mock_data)
+  draws <- make_trace_draws(brms_vars)
+  local_mocked_bindings(is_model = function(x) TRUE, .package = "insight")
 
-  all_model_vars <- c(
-    "b_Intercept",
-    "b_day",
-    "sd_id__Intercept",
-    "sigma",
-    "ar[1]"
-  )
-
-  queried_patterns <- character(0)
-
-  local_mocked_bindings(
-    get_variables = function(model, ...) {
-      all_model_vars
-    },
-    gather_draws = function(model, ..., regex = FALSE) {
-      dots <- rlang::enquos(...)
-      pat <- rlang::as_name(dots[[1]])
-      queried_patterns <<- c(queried_patterns, pat)
-      matched_vars <- grep(pat, all_model_vars, value = TRUE)
-      tidyr::expand_grid(
-        .variable = matched_vars,
-        .chain = 1:2,
-        .iteration = 1:10
-      ) |>
-        dplyr::mutate(
-          .draw = dplyr::row_number(),
-          .value = stats::rnorm(dplyr::n())
-        )
-    },
-    .package = "tidybayes"
-  )
-
-  p_flags <- plot_trace(
-    mock_model,
-    fixed = TRUE,
-    sd = FALSE,
-    sigma = FALSE,
-    ar = FALSE
-  )
+  p_flags <- plot_trace(draws, fixed = FALSE, sd = FALSE, sigma = FALSE)
   expect_s3_class(p_flags, "patchwork")
-  expect_identical(queried_patterns, "^b_.*")
+  expect_identical(section_vars(p_flags), list("ar[1]"))
 
-  queried_patterns <- character(0)
   p_regex <- plot_trace(
-    mock_model,
+    draws,
     fixed = FALSE,
     sd = FALSE,
     sigma = FALSE,
@@ -162,7 +95,10 @@ test_that("plot_trace() respects individual boolean flags and custom regex overr
     regex = "^(b_day|sigma)$"
   )
   expect_s3_class(p_regex, "patchwork")
-  expect_identical(queried_patterns, "^(b_day|sigma)$")
+  expect_identical(section_vars(p_regex), list(c("b_day", "sigma")))
+
+  p_bracket <- plot_trace(draws, regex = "^r_id\\[1,")
+  expect_identical(section_vars(p_bracket), list("r_id[1,Intercept]"))
 })
 
 test_that("plot_trace() validates arguments and throws informative cli errors", {

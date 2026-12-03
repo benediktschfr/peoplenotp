@@ -19,8 +19,6 @@
 #' @return A list of `ggplot2` components (aesthetics, scales, and layers) that
 #'   can be added to a `ggplot` object.
 #'
-#' @importFrom ggplot2 aes scale_color_manual geom_line geom_point
-#' @importFrom rlang ensym as_string
 #' @export
 #'
 #' @examples

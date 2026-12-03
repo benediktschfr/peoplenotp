@@ -27,7 +27,6 @@ Imports:
     grid,
     insight,
     patchwork,
-    purrr,
     rcartocolor,
     rlang,
     scales,

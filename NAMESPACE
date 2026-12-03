@@ -32,14 +32,4 @@ export(plot_trace)
 export(theme_peoplenotp)
 export(use_default_theme)
 export(use_peoplenotp_theme)
-importFrom(ggplot2,
-  aes,
-  geom_line,
-  geom_point,
-  scale_color_manual
-)
-importFrom(rlang,
-  as_string,
-  ensym
-)
 importFrom(tibble,as_tibble)
