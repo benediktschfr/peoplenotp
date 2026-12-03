@@ -287,7 +287,7 @@ plot_calls <- function(case_class) {
   } else if ("pnp_joint_certainty" %in% case_class) {
     list(
       scatter = function(x) plot(x),
-      scatter_tier = function(x) plot(x, color_by = "makowski_tier", show_ci = FALSE),
+      scatter_tier = function(x) plot(x, color_by = "makowski_tier", show_interval = FALSE),
       sensitivity = function(x) plot(x, type = "sensitivity", thresholds = c(0.5, 0.8, 0.95)),
       sensitivity_det = function(x) {
         plot(x, type = "sensitivity", thresholds = c(0.5, 0.8, 0.95), direction = "deterioration")
@@ -411,10 +411,10 @@ edge_cases_validation <- function() {
     plot_type_bad = quote(plot(ind, type = "x")),
     plot_alpha_bad = quote(plot(ind, alpha = 2)),
     plot_interval_alpha_bad = quote(plot(ind, interval_alpha = -1)),
-    plot_show_ci_bad = quote(plot(ind, show_ci = NA)),
+    plot_show_interval_bad = quote(plot(ind, show_interval = NA)),
     plot_symmetric_bad = quote(plot(ind, symmetric = "yes")),
     plot_color_by_bad = quote(plot(ind, color_by = "nope")),
-    plot_palette_bad = quote(plot(ind, color_palette = "nope")),
+    plot_palette_bad = quote(plot(ind, palette = "nope")),
     plot_summary_flag_bad = quote(plot(ind, include_summary = NA)),
     plot_direction_bad = quote(plot(ind, type = "sensitivity", direction = "x")),
     plot_thresholds_bad = quote(plot(ind, type = "sensitivity", thresholds = c(0, 0.5))),
@@ -423,12 +423,12 @@ edge_cases_validation <- function() {
     joint_plot_alpha_bad = quote(plot(joint, alpha = -1)),
     joint_plot_interval_alpha_bad = quote(plot(joint, interval_alpha = 3)),
     joint_plot_show_rops_bad = quote(plot(joint, show_rops = NA)),
-    joint_plot_show_ci_bad = quote(plot(joint, show_ci = NA)),
+    joint_plot_show_interval_bad = quote(plot(joint, show_interval = NA)),
     joint_plot_color_by_bad = quote(plot(joint, color_by = "nope")),
     joint_plot_outcomes_bad = quote(plot(joint, outcomes_select = c("y2", "y2"))),
     joint_plot_direction_bad = quote(plot(joint, type = "sensitivity", direction = "x")),
     joint_plot_thresholds_bad = quote(plot(joint, type = "sensitivity", thresholds = 2)),
-    joint_plot_palette_bad = quote(plot(joint, type = "sensitivity", color_palette = "nope")),
+    joint_plot_palette_bad = quote(plot(joint, type = "sensitivity", palette = "nope")),
     grid_thresholds_bad = quote(get_sensitivity_grid(ind, thresholds = 0)),
     grid_bad_object = quote(get_sensitivity_grid(42)),
     cohort_summary_bad_object = quote(get_cohort_summary(ind)),
@@ -577,4 +577,58 @@ compare_print_content <- function(label) {
       missing_tokens = paste(missing, collapse = " ")
     )
   }))
+}
+
+# Phase 5: itemized differences between the current plots and a reference.
+# One row per difference: case, plot, component, old value, new value.
+diff_plots <- function(label, ref_cases = NULL) {
+  pkgload::load_all(".", quiet = TRUE)
+  ref <- ref_cases %||% readRDS(file.path("plans/baseline", paste0(label, "-full.rds")))$cases
+  new <- make_full_baseline()
+  short <- function(x) substr(paste(format(x), collapse = " "), 1, 60)
+  rows <- list()
+  add <- function(case, plot, component, old, new) {
+    rows[[length(rows) + 1L]] <<- data.frame(
+      case = case, plot = plot, component = component,
+      old = short(old), new = short(new), stringsAsFactors = FALSE
+    )
+  }
+  for (nm in names(new)) {
+    for (pn in names(new[[nm]]$plots)) {
+      o <- ref[[nm]]$plots[[pn]]
+      n <- new[[nm]]$plots[[pn]]
+      for (k in union(names(o$labels), names(n$labels))) {
+        if (!identical(o$labels[[k]], n$labels[[k]])) add(nm, pn, paste0("label ", k), o$labels[[k]], n$labels[[k]])
+      }
+      if (!identical(o$facet, n$facet)) add(nm, pn, "facet", o$facet, n$facet)
+      if (!identical(o$scales, n$scales)) add(nm, pn, "scales", o$scales, n$scales)
+      if (!isTRUE(all.equal(o$ranges, n$ranges))) add(nm, pn, "panel ranges", "...", "...")
+      if (!isTRUE(all.equal(o$data, n$data))) add(nm, pn, "plot data", "...", "...")
+      if (length(o$layers) != length(n$layers)) {
+        add(nm, pn, "number of layers", length(o$layers), length(n$layers))
+        next
+      }
+      for (i in seq_along(n$layers)) {
+        lo <- o$layers[[i]]
+        ln <- n$layers[[i]]
+        kind <- if ("label" %in% names(ln)) "annotation" else if ("ymin" %in% names(ln) && !"xmin" %in% names(ln)) "tile/rect" else paste0("layer")
+        for (col in union(names(lo), names(ln))) {
+          if (!(col %in% names(lo))) { add(nm, pn, paste0("layer ", i, " (", kind, ") new column ", col), "-", short(ln[[col]])); next }
+          if (!(col %in% names(ln))) { add(nm, pn, paste0("layer ", i, " (", kind, ") dropped column ", col), short(lo[[col]]), "-"); next }
+          if (!isTRUE(all.equal(lo[[col]], ln[[col]]))) add(nm, pn, paste0("layer ", i, " (", kind, ") ", col), unique(lo[[col]])[1], unique(ln[[col]])[1])
+        }
+      }
+    }
+  }
+  if (length(rows) == 0L) {
+    return(data.frame(case = character(), plot = character(), component = character(), old = character(), new = character()))
+  }
+  do.call(rbind, rows)
+}
+
+summarise_diffs <- function(d) {
+  d$component_group <- sub("layer [0-9]+ ", "layer ", d$component)
+  agg <- stats::aggregate(case ~ component_group + old + new, data = d, FUN = length)
+  names(agg)[names(agg) == "case"] <- "n_plots"
+  agg[order(agg$component_group), ]
 }

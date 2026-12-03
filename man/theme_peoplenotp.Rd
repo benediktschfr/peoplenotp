@@ -7,20 +7,30 @@
 theme_peoplenotp(
   base_family = "Rubik",
   base_size = 11,
-  palette_continuous = rev(rcartocolor::carto_pal(100, "Geyser")),
-  palette_discrete = peoplenotp::custom_palettes[["oasis"]],
+  palette_continuous = NULL,
+  palette_discrete = NULL,
   ink = "grey30",
   ...
 )
 }
 \arguments{
-\item{base_family}{Character. The font family to use. Default is \code{"Rubik"}.}
+\item{base_family}{Character. The font family to use. Default is \code{"Rubik"}.
+The family is used only if it is installed and the graphics device that is
+open when the theme is created can use it. Otherwise the theme silently
+falls back to the default family of the device. It never downloads fonts
+and never warns, so a missing font cannot break a document. Note that the
+base \code{pdf()} and \code{postscript()} devices cannot use installed fonts; use
+\code{cairo_pdf()}, \code{ragg}, or \code{svglite} for figures in a PDF.}
 
 \item{base_size}{Numeric. The base font size in pt. Default is \code{11}.}
 
-\item{palette_continuous}{Character vector of hex codes. The palette used for continuous data. Default is the \code{rcartocolor} "Geyser" palette.}
+\item{palette_continuous}{Character vector of colors for continuous data.
+Default (\code{NULL}) is the \code{rcartocolor} "Geyser" palette, or a gray ramp when
+\code{options(peoplenotp.palette = "grayscale")}, see \link{peoplenotp_palettes}.}
 
-\item{palette_discrete}{Character vector of hex codes. The palette used for discrete data. Default is the custom "oasis" palette.}
+\item{palette_discrete}{Character vector of colors for discrete data.
+Default (\code{NULL}) is the custom "oasis" palette, or seven grays that differ
+in lightness when \code{options(peoplenotp.palette = "grayscale")}.}
 
 \item{ink}{Character. The default foreground color for geoms (lines, points). Default is \code{"grey30"}.}
 

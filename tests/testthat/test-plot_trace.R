@@ -176,3 +176,59 @@ test_that("plot_trace() validates arguments and throws informative cli errors", 
     class = "peoplenotp_error_no_matching_variables"
   )
 })
+
+test_that("plot_trace() shows the x title only under the last row of sections", {
+  draws <- make_trace_draws(brms_vars)
+  local_mocked_bindings(is_model = function(x) TRUE, .package = "insight")
+
+  x_titles <- function(p) {
+    vapply(
+      c(p$patches$plots, list(p)),
+      function(pl) ggplot2::get_labs(pl)$x %||% NA_character_,
+      character(1)
+    )
+  }
+  y_titles <- function(p) {
+    vapply(
+      c(p$patches$plots, list(p)),
+      function(pl) ggplot2::get_labs(pl)$y,
+      character(1)
+    )
+  }
+
+  # Four sections stacked: only the bottom one carries "Iteration"
+  one_column <- plot_trace(draws)
+  expect_identical(x_titles(one_column), c(NA, NA, NA, "Iteration"))
+  expect_identical(y_titles(one_column), rep("Value", 4))
+  expect_identical(ggplot2::get_labs(one_column)$colour, "Chain")
+
+  # Two columns: the last row holds sections 3 and 4
+  expect_identical(
+    x_titles(plot_trace(draws, patchwork_ncol = 2)),
+    c(NA, NA, "Iteration", "Iteration")
+  )
+
+  # Unknown layout: every section keeps its title
+  expect_identical(
+    x_titles(plot_trace(draws, patchwork_ncol = NULL)),
+    rep("Iteration", 4)
+  )
+})
+
+test_that("plot_trace() colors chains in grays in grayscale mode", {
+  draws <- make_trace_draws(brms_vars)
+  local_mocked_bindings(is_model = function(x) TRUE, .package = "insight")
+
+  default <- plot_trace(draws)
+  expect_null(default$scales$get_scales("colour"))
+
+  gray <- with_palette("grayscale", plot_trace(draws))
+  sections <- c(gray$patches$plots, list(gray))
+  for (section in sections) {
+    scale <- section$scales$get_scales("colour")
+    expect_s3_class(scale, "ScaleDiscrete")
+    colors <- scale$palette(2)
+    rgb <- grDevices::col2rgb(colors)
+    expect_true(all(rgb["red", ] == rgb["green", ] & rgb["green", ] == rgb["blue", ]))
+  }
+})

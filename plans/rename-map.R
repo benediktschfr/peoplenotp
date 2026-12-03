@@ -426,6 +426,126 @@ entries <- c(entries, list(
   )
 ))
 
+entries <- c(entries, list(
+  # --- Phase 5: plots -----------------------------------------------------------
+  list(
+    section = "Plots (Phase 5)",
+    old = "volcano x label `Posterior Median (with Credible Interval)`",
+    new = "`Posterior Median (with 95% CrI)`; the level follows the `ci` of the result",
+    pattern = "Posterior Median \\(with Credible Interval\\)",
+    note = "The book writes its own labels, see the next entry."
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "scatter axis labels `<outcome> (Posterior Median & CI)`",
+    new = "`<outcome> (Posterior Median & 95% CrI)`",
+    pattern = "Posterior Median & CI",
+    note = ""
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "\"Credible Interval\" in the book's own axis labels and captions",
+    new = "\"CrI\" with the level, e.g. `95% CrI`",
+    pattern = "Credible Interval",
+    note = paste(
+      "Not package output: these are the book's own `labs()` and `fig-cap` text",
+      "(ch 11:352 and ch 13:524 are plot text). Prose that spells out",
+      "\"credible interval\" may stay."
+    )
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "Unicode arrows in plot text: `<-` and `->` arrows (U+2190 to U+2193) in `Improvement` / `Deterioration` labels",
+    new = "ASCII `<- Improvement`, `Deterioration ->` in the volcano plot; plain `Improvement` / `Deterioration` (joint: `Joint Improvement` / `Joint Deterioration`) in the heatmaps",
+    pattern = "[\\x{2190}-\\x{2193}] ?(Joint )?(Improvement|Deterioration)|(Improvement|Deterioration) ?[\\x{2190}-\\x{2193}]",
+    note = "Book prose that quotes the plot labels would need the new text; there are no hits."
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "volcano direction labels: boxes (`<- Improvement`, `Deterioration ->`) inside the panels, centered on x = 0",
+    new = "part of the x-axis title, once per plot, outside the data area: `<- Improvement   Posterior Median (with 95% CrI)   Deterioration ->` (`<- Deterioration ... Improvement ->` when higher is better); no label layers over the points. The y axis has headroom (limits 0 to 1 with 6% expansion), so points at 0% and 100% are not clipped",
+    pattern = "get_labs\\([^)]*\\)\\$x",
+    note = "A custom `x_lab` is also flanked by the cues. The y ticks drop to 0%, 50%, 100% when the facets need two or more rows. The heatmap labels `Improvement` / `Deterioration` are unchanged."
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "`include_summary = TRUE`: 12 mm plot margins at the top and bottom, 12 mm gap above the bottom legend, small legend keys; colorbar title and bar without spacing, short colorbars; 5 to 6 y ticks in each small trace panel",
+    new = "5.5 pt top and bottom margins, no extra legend gap, 7 mm summary keys with larger glyphs; 35 mm colorbars with room between title, bar and labels; about 3 y ticks per trace panel",
+    pattern = NA_character_,
+    note = "Layout only. At 6.5 x 4 inches, 2 x 2 facets keep panels of at least 0.79 inch height (0.89 inch without the summary)."
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "`plot_ppc()` axis labels `.prediction` and `density`; `plot_trace()` axis labels `.iteration` and `.value`, repeated in every section",
+    new = "outcome name and `Density`; `Iteration` (only under the last row of sections) and `Value`",
+    pattern = "plot_(ppc|trace)\\(",
+    note = "Book hits are the calls whose figures change; captions that name the old axis labels need a check."
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "long `.by` labels cut off in the facet strips; two legends of `include_summary = TRUE` wider than the plot; overlapping labelled MIDs on the heatmap x axis",
+    new = "strip labels wrapped; legend titles above the keys; axis labels on two or three rows when needed",
+    pattern = "include_summary\\s*=",
+    note = "Layout only. No book call sets `include_summary`."
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "`plot(..., color_palette = )` (individual and joint certainty, sensitivity and volcano/scatter colors)",
+    new = "`plot(..., palette = )`",
+    pattern = "\\bcolor_palette\\b",
+    note = paste(
+      "Renamed, not removed: the argument chooses between genuinely different palettes",
+      "(carto, viridis, `custom_palettes`), not between color and grayscale, which is",
+      "`options(peoplenotp.palette = )`. Package lines before the rename:",
+      "R/palettes.R 13, 14, 33, 159, 163, 180, 186-188, 190, 192, 194, 198, 199, 202, 209, 214, 220;",
+      "R/plot-certainty.R 43, 106, 141, 153, 266, 269, 276, 364, 387, 401, 426, 447, 471, 520, 536, 546, 675, 681, 685, 689, 697, 699, 705, 707, 714, 761, 803, 842;",
+      "R/validate.R 1-23, 300;",
+      "tests: test-geoms_and_theme.R 105, 125, 133, 134; test-individual_certainty.R 427, 439, 460, 461;",
+      "test-plots.R 237, 254; test-validation.R 299, 303, 307.",
+      "Internal helpers renamed with it: `check_color_palette()` to `check_palette()`,",
+      "`color_palette_options()` to `palette_options()`."
+    )
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "error class `peoplenotp_error_bad_color_palette`",
+    new = "`peoplenotp_error_bad_palette`",
+    pattern = "bad_color_palette",
+    note = "R/validate.R 19, 300; tests: test-geoms_and_theme.R 134, test-individual_certainty.R 461. `bad_palette_mode` (invalid option value) is separate."
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "`plot(<individual or joint>, show_ci = )`",
+    new = "`plot(..., show_interval = )`",
+    pattern = "\\bshow_ci\\b",
+    note = paste(
+      "Not renamed to `ci`: `ci` is the interval level in all computing functions, and plots",
+      "take the level from the object (`x$meta$ci`). Package lines before the rename:",
+      "R/plot-certainty.R 52, 66, 107, 205, 212, 283, 284, 312, 765, 804, 905, 955, 962, 1029;",
+      "tests: helper-plot-spec.R 146, 159; test-individual_certainty.R 250, 251, 257, 295, 303, 304;",
+      "test-joint_certainty.R 150; test-plots.R 87, 100."
+    )
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "no switch for print-safe colors",
+    new = "new `options(peoplenotp.palette = \"grayscale\")`; the default palette is unchanged, see `?peoplenotp_palettes`",
+    pattern = "peoplenotp\\.palette",
+    note = "Opt-in. In grayscale mode `palette` is ignored."
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "`theme_peoplenotp()` stopped with an error for a missing font and could try to download it; `palette_continuous` / `palette_discrete` had expression defaults",
+    new = "a missing font silently falls back to the device default (never downloaded, never a warning); both palette arguments default to `NULL`, meaning \"the palette of the current mode\" (identical colors in the default mode)",
+    pattern = "theme_peoplenotp\\(",
+    note = paste(
+      "The base `pdf()` and `postscript()` devices cannot use installed fonts. The",
+      "book's PDF format sets `dev: \"ragg_png\"`, which can, so `use_peoplenotp_theme()`",
+      "is safe there."
+    )
+  )
+))
+
 scan_findings <- data.frame(
   location = c(
     "05-racing-against-time.qmd:329",
@@ -477,7 +597,7 @@ book_hits <- function(pattern) {
   files <- sort(list.files(book_dir, "\\.qmd$", full.names = TRUE))
   hits <- unlist(lapply(files, function(f) {
     lines <- readLines(f, warn = FALSE, encoding = "UTF-8")
-    idx <- grep(pattern, lines, perl = TRUE)
+    idx <- grep(paste0("(*UTF8)", pattern), lines, perl = TRUE)
     if (length(idx) == 0L) {
       return(NULL)
     }

@@ -395,8 +395,8 @@ draw_key_rope_summary <- function(data, params, size) {
     NA
   }
   grid::rectGrob(
-    width = grid::unit(0.5, "npc"),
-    height = grid::unit(0.8, "npc"),
+    width = grid::unit(0.7, "npc"),
+    height = grid::unit(0.9, "npc"),
     gp = grid::gpar(
       col = col,
       fill = fill,

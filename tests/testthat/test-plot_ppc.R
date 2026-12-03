@@ -266,3 +266,35 @@ test_that("plot_ppc(new_levels = TRUE) requires a grouping variable", {
     class = "peoplenotp_error_no_grouping_variable"
   )
 })
+
+test_that("plot_ppc() labels the axes and follows the palette mode", {
+  mock_data <- tibble::tibble(
+    day = 1:20,
+    severity_score = seq(20, 40, length.out = 20)
+  )
+  mock_model <- stats::lm(severity_score ~ day, data = mock_data)
+
+  local_mocked_bindings(
+    add_predicted_draws = function(newdata, object, ..., ndraws = NULL) {
+      tidyr::expand_grid(newdata, .draw = seq_len(ndraws %||% 10L)) |>
+        dplyr::mutate(.prediction = 30 + (.draw %% 7) - 3 + day / 10)
+    },
+    .package = "tidybayes"
+  )
+
+  p <- plot_ppc(mock_model, ndraws = 5)
+  labs <- ggplot2::get_labs(p)
+  expect_identical(labs$x, "severity_score")
+  expect_identical(labs$y, "Density")
+  expect_false(any(grepl("[^ -~]", plot_text(p))))
+  expect_identical(p$layers[[2]]$aes_params$colour, "#E76F51")
+
+  # Grayscale mode: black observed density, unless a color is given
+  gray <- with_palette("grayscale", plot_ppc(mock_model, ndraws = 5))
+  expect_identical(gray$layers[[2]]$aes_params$colour, "black")
+  explicit <- with_palette(
+    "grayscale",
+    plot_ppc(mock_model, ndraws = 5, accent_color = "red")
+  )
+  expect_identical(explicit$layers[[2]]$aes_params$colour, "red")
+})

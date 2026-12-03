@@ -36,7 +36,8 @@
 #'   Defaults to `0.2`.
 #' @param accent_color A single character string specifying the color (hex code
 #'   or R color name) of the empirical observed outcome density curve.
-#'   Defaults to `"#E76F51"`.
+#'   Defaults to `"#E76F51"`, or to black when
+#'   `options(peoplenotp.palette = "grayscale")`, see [peoplenotp_palettes].
 #' @param linewidth A single positive numeric value specifying the line width of
 #'   the empirical observed outcome density curve. Defaults to `2`.
 #' @param keep_outcome A single logical flag (`TRUE` or `FALSE`). When `FALSE`
@@ -194,6 +195,10 @@ plot_ppc <- function(
     !!!predict_args
   )
 
+  if (missing(accent_color) && is_grayscale()) {
+    accent_color <- "black"
+  }
+
   ggplot2::ggplot(pred_draws, ggplot2::aes(x = .prediction)) +
     ggplot2::geom_line(
       stat = "density",
@@ -205,7 +210,8 @@ plot_ppc <- function(
       ggplot2::aes(x = .data[[outcome_col]]),
       color = accent_color,
       linewidth = linewidth
-    )
+    ) +
+    ggplot2::labs(x = outcome_col, y = "Density")
 }
 
 #' Identify the single outcome column of a model
@@ -476,14 +482,23 @@ plot_trace <- function(
 
   draws <- tidybayes::tidy_draws(model)
 
-  plot_list <- lapply(unname(matched_vars), function(vars) {
+  # Repeating the x title in every section wastes height: with a known number
+  # of columns it appears only under the last row of sections
+  n_sections <- length(matched_vars)
+  last_row_from <- if (is.null(patchwork_ncol)) {
+    1L
+  } else {
+    (ceiling(n_sections / patchwork_ncol) - 1L) * patchwork_ncol + 1L
+  }
+  plot_list <- lapply(seq_len(n_sections), function(i) {
     build_single_traceplot(
       draws = draws,
-      vars = vars,
+      vars = matched_vars[[i]],
       alpha = alpha,
       linewidth = linewidth,
       scales = scales,
-      facet_ncol = facet_ncol
+      facet_ncol = facet_ncol,
+      x_title = i >= last_row_from
     )
   })
 
@@ -507,6 +522,7 @@ plot_trace <- function(
 #' @param linewidth Line width.
 #' @param scales Facet scales option.
 #' @param facet_ncol Facet column count or `NULL`.
+#' @param x_title Whether the x-axis title is shown.
 #' @return A `ggplot` object.
 #' @noRd
 build_single_traceplot <- function(
@@ -515,7 +531,8 @@ build_single_traceplot <- function(
   alpha,
   linewidth,
   scales,
-  facet_ncol
+  facet_ncol,
+  x_title = TRUE
 ) {
   long <- tidyr::pivot_longer(
     dplyr::select(draws, .chain, .iteration, dplyr::all_of(vars)),
@@ -524,7 +541,7 @@ build_single_traceplot <- function(
     values_to = ".value"
   )
 
-  ggplot2::ggplot(long, ggplot2::aes(x = .iteration, y = .value)) +
+  p <- ggplot2::ggplot(long, ggplot2::aes(x = .iteration, y = .value)) +
     ggplot2::geom_line(
       ggplot2::aes(color = factor(.chain), group = .chain),
       alpha = alpha,
@@ -535,5 +552,16 @@ build_single_traceplot <- function(
       scales = scales,
       ncol = facet_ncol
     ) +
-    ggplot2::labs(color = "Chain")
+    # Few y ticks: the panels are small at 6.5 inches
+    ggplot2::scale_y_continuous(breaks = scales::breaks_pretty(n = 3)) +
+    ggplot2::labs(
+      x = if (x_title) "Iteration",
+      y = "Value",
+      color = "Chain"
+    )
+
+  if (is_grayscale()) {
+    p <- p + ggplot2::scale_color_grey(start = 0.1, end = 0.7)
+  }
+  p
 }

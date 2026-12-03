@@ -28,7 +28,8 @@ Defaults to \code{0.2}.}
 
 \item{accent_color}{A single character string specifying the color (hex code
 or R color name) of the empirical observed outcome density curve.
-Defaults to \code{"#E76F51"}.}
+Defaults to \code{"#E76F51"}, or to black when
+\code{options(peoplenotp.palette = "grayscale")}, see \link{peoplenotp_palettes}.}
 
 \item{linewidth}{A single positive numeric value specifying the line width of
 the empirical observed outcome density curve. Defaults to \code{2}.}

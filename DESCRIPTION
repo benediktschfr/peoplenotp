@@ -35,7 +35,8 @@ Imports:
     tidybayes,
     tidyr
 Suggests: 
-    testthat (>= 3.0.0)
+    testthat (>= 3.1.5),
+    vdiffr
 Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3
 Encoding: UTF-8

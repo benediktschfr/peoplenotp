@@ -12,8 +12,8 @@
     "improvement_prob", "deterioration_prob", "directed_certainty"),
   thresholds = seq(0.5, 0.99, by = 0.01),
   direction = c("both", "improvement", "deterioration"),
-  color_palette = "Temps",
-  show_ci = TRUE,
+  palette = "Temps",
+  show_interval = TRUE,
   symmetric = FALSE,
   point_size = 2,
   alpha = 1,
@@ -33,11 +33,11 @@
 \item{type}{Character string selecting the visualization type: \code{"volcano"}
 (default) or \code{"sensitivity"}.}
 
-\item{mid_select}{Optional numeric value(s) selecting which \code{mid}
-threshold(s) from \code{x$meta$mid} to plot. For \code{type = "volcano"}, must be a
-single value (defaults to the first value in \code{x$meta$mid}). For
-\code{type = "sensitivity"}, can be a numeric vector to subset the plotted \code{mid}
-sequence (defaults to \code{NULL}, using all \code{x$meta$mid} values).}
+\item{mid_select}{Optional selection of the \code{mid} threshold(s) to plot, by
+value (e.g., \code{2.5} or \code{c(-10, 5)}) or by the label shown in the output
+(e.g., \code{"[-10.0, 5.0]"}); never by position. For \code{type = "volcano"}, must
+be a single MID (defaults to the first). For \code{type = "sensitivity"}, can
+be several MIDs (defaults to all).}
 
 \item{color_by}{Variable used to color both points and error bars when
 \code{type = "volcano"}. Can be supplied as a character string or unquoted name.
@@ -55,16 +55,18 @@ display when \code{type = "sensitivity"}: \code{"both"} (default, mirrored butte
 heatmap with improvement above the center line and deterioration below),
 \code{"improvement"}, or \code{"deterioration"}.}
 
-\item{color_palette}{Character string specifying the palette used for the
+\item{palette}{Character string specifying the palette used for the
 heatmap fill (\code{type = "sensitivity"}), and for the point colors and
 improvement/deterioration summary boxes (\code{type = "volcano"}). Defaults to
 \code{"Temps"} (via \code{{rcartocolor}}). Also
 supports any \code{{rcartocolor}} palette, any \code{{viridisLite}} option
 (\code{"viridis"}, \code{"magma"}, \code{"inferno"}, \code{"plasma"}, \code{"cividis"}, \code{"rocket"},
-\code{"mako"}, \code{"turbo"}), or any palette name in \link{custom_palettes}.}
+\code{"mako"}, \code{"turbo"}), or any palette name in \link{custom_palettes}. Ignored
+when \code{options(peoplenotp.palette = "grayscale")}, see
+\link{peoplenotp_palettes}.}
 
-\item{show_ci}{Logical flag (\code{TRUE} by default). For \code{type = "volcano"},
-draws horizontal credible interval error bars (\code{ci_low} to \code{ci_high}) when
+\item{show_interval}{Logical flag (\code{TRUE} by default). For \code{type = "volcano"},
+draws horizontal CrI error bars (\code{ci_low} to \code{ci_high}) when
 \code{TRUE}.}
 
 \item{symmetric}{Logical flag (\code{FALSE} by default). For \code{type = "volcano"},
@@ -80,9 +82,12 @@ sets symmetric x-axis limits centered around \code{0} when \code{TRUE}.}
 opacity in the volcano plot (default \code{0.5}).}
 
 \item{x_lab}{Optional string controlling the x-axis label. When \code{NULL}
-(default), uses \code{"Posterior Median (with Credible Interval)"} (or
-\code{"Posterior Median"} when \code{show_ci = FALSE}) for \code{type = "volcano"}, and
-\code{"Minimal Important Difference (MID)"} for \code{type = "sensitivity"}.}
+(default), uses \code{"Posterior Median (with 95\% CrI)"} (the level follows the
+\code{ci} of \code{\link[=individual_certainty]{individual_certainty()}}; \code{"Posterior Median"} when
+\code{show_interval = FALSE}) for \code{type = "volcano"}, and
+\code{"Minimal Important Difference (MID)"} for \code{type = "sensitivity"}. The
+volcano plot adds the direction cues to the label, e.g.
+\code{"<- Improvement   Posterior Median (with 95\% CrI)   Deterioration ->"}.}
 
 \item{y_lab}{Optional string controlling the y-axis label. When \code{NULL}
 (default), uses \code{"Directed Clinical Certainty"} for \code{type = "volcano"}, and

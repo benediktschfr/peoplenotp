@@ -1,48 +1,30 @@
-#' Valid `color_palette` names
+#' Font family that is safe to use
 #'
-#' @return Named list with `carto`, `viridis`, and `custom` option vectors.
+#' Returns the requested family only if it is installed (or registered with
+#' systemfonts) and the open device can use it; otherwise the empty string,
+#' which means the default family of the device. Never downloads, never warns.
+#'
+#' @param family Requested family name.
+#'
+#' @return A family name or `""`.
 #' @noRd
-color_palette_options <- function() {
-  list(
-    carto = rcartocolor::cartocolors$Name,
-    viridis = c(
-      "viridis", "magma", "inferno", "plasma", "cividis", "rocket", "mako",
-      "turbo", "A", "B", "C", "D", "E", "F", "G", "H"
-    ),
-    custom = names(peoplenotp::custom_palettes)
-  )
-}
-
-#' Colours of a palette ordered from the low to the high end of a scale
-#'
-#' Matches the orientation of the continuous scales used by the plot methods
-#' (`{rcartocolor}` palettes are reversed so that the high end, e.g. 100%
-#' improvement, takes the first palette colour).
-#'
-#' @param color_palette Palette name.
-#' @param n Number of colours.
-#'
-#' @return Character vector of `n` colours.
-#' @noRd
-palette_ramp <- function(color_palette, n, call = rlang::caller_env()) {
-  check_color_palette(color_palette, call = call)
-  opts <- color_palette_options()
-
-  if (color_palette %in% opts$carto) {
-    cols <- tryCatch(
-      rcartocolor::carto_pal(n, color_palette),
-      error = function(e) {
-        grDevices::colorRampPalette(rcartocolor::carto_pal(7, color_palette))(n)
-      }
-    )
-    rev(cols)
-  } else if (color_palette %in% opts$viridis) {
-    scales::viridis_pal(option = color_palette)(n)
-  } else {
-    grDevices::colorRampPalette(
-      unname(peoplenotp::custom_palettes[[color_palette]])
-    )(n)
+resolve_font_family <- function(family) {
+  if (!is.character(family) || length(family) != 1L || is.na(family) || !nzchar(family)) {
+    return("")
   }
+  if (family %in% c("sans", "serif", "mono")) {
+    return(family)
+  }
+  # Base pdf() and postscript() know only their own Type 1 fonts
+  device <- if (grDevices::dev.cur() > 1L) names(grDevices::dev.cur()) else ""
+  if (device %in% c("pdf", "postscript")) {
+    return("")
+  }
+  known <- tryCatch(
+    c(systemfonts::system_fonts()$family, systemfonts::registry_fonts()$family),
+    error = function(e) character(0)
+  )
+  if (family %in% known) family else ""
 }
 
 #' Custom ggplot2 theme for the peoplenotp project
@@ -53,9 +35,19 @@ palette_ramp <- function(color_palette, n, call = rlang::caller_env()) {
 #' titles, and sets default palettes and geom colors natively.
 #'
 #' @param base_family Character. The font family to use. Default is `"Rubik"`.
+#'   The family is used only if it is installed and the graphics device that is
+#'   open when the theme is created can use it. Otherwise the theme silently
+#'   falls back to the default family of the device. It never downloads fonts
+#'   and never warns, so a missing font cannot break a document. Note that the
+#'   base `pdf()` and `postscript()` devices cannot use installed fonts; use
+#'   `cairo_pdf()`, `ragg`, or `svglite` for figures in a PDF.
 #' @param base_size Numeric. The base font size in pt. Default is `11`.
-#' @param palette_continuous Character vector of hex codes. The palette used for continuous data. Default is the `rcartocolor` "Geyser" palette.
-#' @param palette_discrete Character vector of hex codes. The palette used for discrete data. Default is the custom "oasis" palette.
+#' @param palette_continuous Character vector of colors for continuous data.
+#'   Default (`NULL`) is the `rcartocolor` "Geyser" palette, or a gray ramp when
+#'   `options(peoplenotp.palette = "grayscale")`, see [peoplenotp_palettes].
+#' @param palette_discrete Character vector of colors for discrete data.
+#'   Default (`NULL`) is the custom "oasis" palette, or seven grays that differ
+#'   in lightness when `options(peoplenotp.palette = "grayscale")`.
 #' @param ink Character. The default foreground color for geoms (lines, points). Default is `"grey30"`.
 #' @param ... Additional arguments passed to `ggplot2::theme_light()`.
 #'
@@ -74,16 +66,30 @@ palette_ramp <- function(color_palette, n, call = rlang::caller_env()) {
 theme_peoplenotp <- function(
   base_family = "Rubik",
   base_size = 11,
-  palette_continuous = rev(rcartocolor::carto_pal(100, "Geyser")),
-  palette_discrete = peoplenotp::custom_palettes[["oasis"]],
+  palette_continuous = NULL,
+  palette_discrete = NULL,
   ink = "grey30",
   ...
 ) {
-  systemfonts::require_font(base_family, verbose = FALSE)
+  family <- resolve_font_family(base_family)
+  if (is.null(palette_continuous)) {
+    palette_continuous <- if (is_grayscale()) {
+      grayscale_colors("continuous")
+    } else {
+      rev(rcartocolor::carto_pal(100, "Geyser"))
+    }
+  }
+  if (is.null(palette_discrete)) {
+    palette_discrete <- if (is_grayscale()) {
+      grayscale_colors("discrete")
+    } else {
+      peoplenotp::custom_palettes[["oasis"]]
+    }
+  }
   accent_color <- palette_discrete[[1]]
 
   ggplot2::theme_light(
-    base_family = base_family,
+    base_family = family,
     base_size = base_size,
     accent = accent_color,
     ...

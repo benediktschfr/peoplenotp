@@ -247,14 +247,14 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   expect_s3_class(p_imp, "ggplot")
   expect_identical(p_imp$labels$colour, "% Improvement")
 
-  # show_ci = FALSE omits the geom_errorbar layer and updates x-axis label
-  p_no_ci <- plot(res_lower, mid_select = 2.5, show_ci = FALSE)
+  # show_interval = FALSE omits the geom_errorbar layer and updates x-axis label
+  p_no_ci <- plot(res_lower, mid_select = 2.5, show_interval = FALSE)
   expect_s3_class(p_no_ci, "ggplot")
   expect_identical(length(p_no_ci$layers), length(p_lower$layers) - 1L)
-  expect_identical(p_no_ci$labels$x, "Posterior Median")
+  expect_identical(p_no_ci$labels$x, "<- Improvement   Posterior Median   Deterioration ->")
 
   expect_error(
-    plot(res_lower, show_ci = NA),
+    plot(res_lower, show_interval = NA),
     class = "peoplenotp_error_bad_flag"
   )
 
@@ -292,7 +292,7 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   expect_true(x_range_sym[[1]] <= -10)
   expect_true(x_range_sym[[2]] >= 10)
 
-  # With symmetric ROPE and skewed positive CIs, show_ci = TRUE vs FALSE adjusts symmetric span
+  # With symmetric ROPE and skewed positive CIs, show_interval = TRUE vs FALSE adjusts symmetric span
   res_pos <- individual_certainty(
     df_skewed,
     id = id,
@@ -300,8 +300,8 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
     mid = 2,
     better_is = "lower"
   )
-  p_pos_ci <- plot(res_pos, symmetric = TRUE, show_ci = TRUE)
-  p_pos_noci <- plot(res_pos, symmetric = TRUE, show_ci = FALSE)
+  p_pos_ci <- plot(res_pos, symmetric = TRUE, show_interval = TRUE)
+  p_pos_noci <- plot(res_pos, symmetric = TRUE, show_interval = FALSE)
   xr_ci <- ggplot2::ggplot_build(p_pos_ci)$layout$panel_params[[1]]$x.range
   xr_noci <- ggplot2::ggplot_build(p_pos_noci)$layout$panel_params[[1]]$x.range
   expect_equal(xr_ci[[1]], -xr_ci[[2]])
@@ -309,11 +309,12 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   expect_true(xr_ci[[2]] >= max(res_pos$individual_summary$ci_high))
   expect_true(xr_noci[[2]] >= max(res_pos$individual_summary$median))
 
-  layer_labels <- unlist(lapply(p_lower$layers, function(l) {
-    l$aes_params$label
-  }))
-  expect_in("\u2190 Improvement", layer_labels)
-  expect_in("Deterioration \u2192", layer_labels)
+  # Direction cues are part of the x-axis title: outside the data area, once per plot
+  expect_identical(
+    p_lower$labels$x,
+    "<- Improvement   Posterior Median (with 95% CrI)   Deterioration ->"
+  )
+  expect_length(Filter(function(l) inherits(l$geom, "GeomLabel"), p_lower$layers), 0L)
 
   res_higher <- individual_certainty(
     df_draws,
@@ -322,12 +323,10 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
     mid = 2.5,
     better_is = "higher"
   )
-  p_higher <- plot(res_higher)
-  layer_labels_higher <- unlist(lapply(p_higher$layers, function(l) {
-    l$aes_params$label
-  }))
-  expect_in("\u2190 Deterioration", layer_labels_higher)
-  expect_in("Improvement \u2192", layer_labels_higher)
+  expect_identical(
+    plot(res_higher)$labels$x,
+    "<- Deterioration   Posterior Median (with 95% CrI)   Improvement ->"
+  )
 
   expect_error(
     plot(res_lower, mid_select = 99),
@@ -392,8 +391,8 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
   sens_labels <- unlist(lapply(p_both$layers, function(l) {
     l$aes_params$label
   }))
-  expect_in("\u2191 Improvement", sens_labels)
-  expect_in("\u2193 Deterioration", sens_labels)
+  expect_in("Improvement", sens_labels)
+  expect_in("Deterioration", sens_labels)
 
   # Verify mirrored values in plot data: both wings map prop_certain in [0, 1]
   expect_identical(rlang::as_label(p_both$mapping$fill), "prop_certain")
@@ -424,7 +423,7 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
     res,
     type = "sensitivity",
     direction = "improvement",
-    color_palette = "viridis",
+    palette = "viridis",
     facet = FALSE
   )
   expect_s3_class(p_imp, "ggplot")
@@ -436,7 +435,7 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
     res,
     type = "sensitivity",
     direction = "deterioration",
-    color_palette = "oasis",
+    palette = "oasis",
     mid_select = 2.0
   )
   expect_s3_class(p_det, "ggplot")
@@ -457,8 +456,8 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
     class = "peoplenotp_error_bad_thresholds"
   )
   expect_error(
-    plot(res, type = "sensitivity", color_palette = "nonexistent"),
-    class = "peoplenotp_error_bad_color_palette"
+    plot(res, type = "sensitivity", palette = "nonexistent"),
+    class = "peoplenotp_error_bad_palette"
   )
   expect_error(
     plot(res, type = "sensitivity", mid_select = 99),

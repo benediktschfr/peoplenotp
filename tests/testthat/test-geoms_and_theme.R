@@ -102,7 +102,7 @@ test_that("plot.pnp_individual_certainty() adds summary boxes with include_summa
   expect_error(plot(res, include_summary = NA), class = "peoplenotp_error_bad_flag")
 })
 
-test_that("summary boxes take their colours from color_palette", {
+test_that("summary boxes take their colours from palette", {
   draws <- tibble::tibble(
     id = rep(paste0("P", 1:6), each = 50),
     .draw = rep(1:50, 6),
@@ -122,7 +122,7 @@ test_that("summary boxes take their colours from color_palette", {
   expect_equal(unique(ld$fill[ld$direction == "Deterioration"]), ramp[[1]])
 
   b2 <- ggplot2::ggplot_build(
-    plot(res, include_summary = TRUE, color_palette = "viridis")
+    plot(res, include_summary = TRUE, palette = "viridis")
   )
   ld2 <- b2$data[[length(b2$data)]]
   expect_equal(
@@ -130,7 +130,7 @@ test_that("summary boxes take their colours from color_palette", {
     palette_ramp("viridis", 3L)[[3]]
   )
   expect_error(
-    plot(res, include_summary = TRUE, color_palette = "nope"),
-    class = "peoplenotp_error_bad_color_palette"
+    plot(res, include_summary = TRUE, palette = "nope"),
+    class = "peoplenotp_error_bad_palette"
   )
 })

@@ -22,11 +22,11 @@
 #' @param x An object of class `"pnp_individual_certainty"`.
 #' @param type Character string selecting the visualization type: `"volcano"`
 #'   (default) or `"sensitivity"`.
-#' @param mid_select Optional numeric value(s) selecting which `mid`
-#'   threshold(s) from `x$meta$mid` to plot. For `type = "volcano"`, must be a
-#'   single value (defaults to the first value in `x$meta$mid`). For
-#'   `type = "sensitivity"`, can be a numeric vector to subset the plotted `mid`
-#'   sequence (defaults to `NULL`, using all `x$meta$mid` values).
+#' @param mid_select Optional selection of the `mid` threshold(s) to plot, by
+#'   value (e.g., `2.5` or `c(-10, 5)`) or by the label shown in the output
+#'   (e.g., `"[-10.0, 5.0]"`); never by position. For `type = "volcano"`, must
+#'   be a single MID (defaults to the first). For `type = "sensitivity"`, can
+#'   be several MIDs (defaults to all).
 #' @param color_by Variable used to color both points and error bars when
 #'   `type = "volcano"`. Can be supplied as a character string or unquoted name.
 #'   Must be one of `"signed_certainty"` (default, ranging from `-1` for 100%
@@ -40,15 +40,17 @@
 #'   display when `type = "sensitivity"`: `"both"` (default, mirrored butterfly
 #'   heatmap with improvement above the center line and deterioration below),
 #'   `"improvement"`, or `"deterioration"`.
-#' @param color_palette Character string specifying the palette used for the
+#' @param palette Character string specifying the palette used for the
 #'   heatmap fill (`type = "sensitivity"`), and for the point colors and
 #'   improvement/deterioration summary boxes (`type = "volcano"`). Defaults to
 #'   `"Temps"` (via `{rcartocolor}`). Also
 #'   supports any `{rcartocolor}` palette, any `{viridisLite}` option
 #'   (`"viridis"`, `"magma"`, `"inferno"`, `"plasma"`, `"cividis"`, `"rocket"`,
-#'   `"mako"`, `"turbo"`), or any palette name in [custom_palettes].
-#' @param show_ci Logical flag (`TRUE` by default). For `type = "volcano"`,
-#'   draws horizontal credible interval error bars (`ci_low` to `ci_high`) when
+#'   `"mako"`, `"turbo"`), or any palette name in [custom_palettes]. Ignored
+#'   when `options(peoplenotp.palette = "grayscale")`, see
+#'   [peoplenotp_palettes].
+#' @param show_interval Logical flag (`TRUE` by default). For `type = "volcano"`,
+#'   draws horizontal CrI error bars (`ci_low` to `ci_high`) when
 #'   `TRUE`.
 #' @param symmetric Logical flag (`FALSE` by default). For `type = "volcano"`,
 #'   sets symmetric x-axis limits centered around `0` when `TRUE`.
@@ -59,9 +61,12 @@
 #' @param interval_alpha Numeric in `[0, 1]` controlling horizontal error bar
 #'   opacity in the volcano plot (default `0.5`).
 #' @param x_lab Optional string controlling the x-axis label. When `NULL`
-#'   (default), uses `"Posterior Median (with Credible Interval)"` (or
-#'   `"Posterior Median"` when `show_ci = FALSE`) for `type = "volcano"`, and
-#'   `"Minimal Important Difference (MID)"` for `type = "sensitivity"`.
+#'   (default), uses `"Posterior Median (with 95% CrI)"` (the level follows the
+#'   `ci` of [individual_certainty()]; `"Posterior Median"` when
+#'   `show_interval = FALSE`) for `type = "volcano"`, and
+#'   `"Minimal Important Difference (MID)"` for `type = "sensitivity"`. The
+#'   volcano plot adds the direction cues to the label, e.g.
+#'   `"<- Improvement   Posterior Median (with 95% CrI)   Deterioration ->"`.
 #' @param y_lab Optional string controlling the y-axis label. When `NULL`
 #'   (default), uses `"Directed Clinical Certainty"` for `type = "volcano"`, and
 #'   `"Certainty Threshold"` for `type = "sensitivity"`.
@@ -100,8 +105,8 @@ plot.pnp_individual_certainty <- function(
   ),
   thresholds = seq(0.50, 0.99, by = 0.01),
   direction = c("both", "improvement", "deterioration"),
-  color_palette = "Temps",
-  show_ci = TRUE,
+  palette = "Temps",
+  show_interval = TRUE,
   symmetric = FALSE,
   point_size = 2,
   alpha = 1,
@@ -135,7 +140,7 @@ plot.pnp_individual_certainty <- function(
 
   check_alpha(alpha, "alpha")
 
-  check_color_palette(color_palette)
+  check_palette(palette)
   check_flag(include_summary, "include_summary")
   check_flag(summary_outer, "summary_outer")
   check_flag(summary_filled, "summary_filled")
@@ -147,7 +152,7 @@ plot.pnp_individual_certainty <- function(
         mid_select = mid_select,
         thresholds = thresholds,
         direction = direction,
-        color_palette = color_palette,
+        palette = palette,
         alpha = alpha,
         x_lab = x_lab,
         y_lab = y_lab,
@@ -199,15 +204,15 @@ plot.pnp_individual_certainty <- function(
     )
   }
 
-  check_flag(show_ci, "show_ci")
+  check_flag(show_interval, "show_interval")
 
   check_flag(symmetric, "symmetric")
 
   check_alpha(interval_alpha, "interval_alpha")
 
   if (is.null(x_lab)) {
-    x_lab <- if (isTRUE(show_ci)) {
-      "Posterior Median (with Credible Interval)"
+    x_lab <- if (isTRUE(show_interval)) {
+      paste0("Posterior Median (with ", ci_label(x$meta$ci), ")")
     } else {
       "Posterior Median"
     }
@@ -225,6 +230,8 @@ plot.pnp_individual_certainty <- function(
   )
 
   plot_df <- dplyr::filter(x$individual_summary, mid == selected_mid)
+  group_cols <- x$meta$group_cols %||% character(0)
+  n_panels <- if (isTRUE(facet)) count_groups(plot_df, group_cols) else 1L
   step_idx <- match(selected_mid, x$meta$mid)
   if (!is.null(x$meta$mid_bounds) && !is.na(step_idx)) {
     r_low <- x$meta$mid_bounds$rope_low[[step_idx]]
@@ -238,11 +245,11 @@ plot.pnp_individual_certainty <- function(
   }
 
   if (x$meta$better_is == "lower") {
-    left_label <- "\u2190 Improvement"
-    right_label <- "Deterioration \u2192"
+    left_label <- "<- Improvement"
+    right_label <- "Deterioration ->"
   } else {
-    left_label <- "\u2190 Deterioration"
-    right_label <- "Improvement \u2192"
+    left_label <- "<- Deterioration"
+    right_label <- "Improvement ->"
   }
 
   color_labels <- c(
@@ -255,26 +262,28 @@ plot.pnp_individual_certainty <- function(
     directed_certainty = "Directed Certainty"
   )
 
-  color_scale <- if (color_col == "makowski_tier") {
-    ggplot2::scale_color_manual(values = palette_ramp(color_palette, 6L))
+  color_scale <- if (is_grayscale()) {
+    grayscale_color_scale(color_col)
+  } else if (color_col == "makowski_tier") {
+    ggplot2::scale_color_manual(values = palette_ramp(palette, 6L))
   } else if (color_col == "signed_certainty") {
     ggplot2::scale_color_gradientn(
-      colours = palette_ramp(color_palette, 7L),
+      colours = palette_ramp(palette, 7L),
       limits = c(-1, 1),
       breaks = seq(-1, 1, by = 1),
       labels = scales::label_percent()
     )
   } else {
     ggplot2::scale_color_gradientn(
-      colours = palette_ramp(color_palette, 7L),
+      colours = palette_ramp(palette, 7L),
       limits = c(0, 1),
       breaks = seq(0, 1, by = 0.25),
       labels = scales::label_percent()
     )
   }
 
-  x_ref_low <- if (isTRUE(show_ci)) plot_df$ci_low else plot_df$median
-  x_ref_high <- if (isTRUE(show_ci)) plot_df$ci_high else plot_df$median
+  x_ref_low <- if (isTRUE(show_interval)) plot_df$ci_low else plot_df$median
+  x_ref_high <- if (isTRUE(show_interval)) plot_df$ci_high else plot_df$median
 
   x_lim <- NULL
   if (isTRUE(symmetric)) {
@@ -296,13 +305,13 @@ plot.pnp_individual_certainty <- function(
       color = .data[[color_col]]
     )
   ) +
-    geom_rope(x_range = c(r_low, r_high)) +
+    rlang::exec(geom_rope, x_range = c(r_low, r_high), !!!band_args("rope")) +
     ggplot2::geom_vline(
       xintercept = 0,
       linetype = "dotted"
     )
 
-  if (isTRUE(show_ci)) {
+  if (isTRUE(show_interval)) {
     p <- p +
       ggplot2::geom_errorbar(
         ggplot2::aes(xmin = ci_low, xmax = ci_high),
@@ -318,59 +327,46 @@ plot.pnp_individual_certainty <- function(
       alpha = alpha,
       ...
     ) +
-    ggplot2::annotate(
-      "label",
-      x = 0,
-      y = 1.07,
-      label = left_label,
-      label.r = ggplot2::unit(0, "lines"),
-      hjust = 1.1,
-      size = 3.5
-    ) +
-    ggplot2::annotate(
-      "label",
-      x = 0,
-      y = 1.07,
-      label = right_label,
-      label.r = ggplot2::unit(0, "lines"),
-      hjust = -0.1,
-      size = 3.5
-    ) +
     ggplot2::scale_y_continuous(
       labels = scales::label_percent(),
-      limits = c(0, 1.12),
-      breaks = seq(0, 1, by = 0.25)
+      limits = c(0, 1),
+      # Fewer ticks when the panels are stacked and therefore short
+      breaks = if (facet_rows(n_panels) >= 2L) c(0, 0.5, 1) else seq(0, 1, by = 0.25),
+      expand = ggplot2::expansion(mult = 0.06)
     ) +
     ggplot2::coord_cartesian(xlim = x_lim, clip = "off") +
     color_scale +
     ggplot2::labs(
-      x = x_lab,
+      x = paste(left_label, x_lab, right_label, sep = "   "),
       y = y_lab,
       color = unname(color_labels[[color_col]])
-    )
+    ) +
+    colorbar_guide("colour", color_col != "makowski_tier")
 
   if (isTRUE(include_summary)) {
-    # Low end of the palette is deterioration, high end is improvement
-    summary_cols <- palette_ramp(color_palette, 3L)[c(1L, 2L, 3L)]
     p <- p +
       geom_rope_summary(outer = summary_outer, filled = summary_filled) +
       ggplot2::scale_fill_manual(
         name = "Clinical change",
-        values = c(
-          Improvement = summary_cols[[3L]],
-          Deterioration = summary_cols[[1L]]
+        values = direction_colors(palette)
+      ) +
+      ggplot2::guides(
+        fill = ggplot2::guide_legend(
+          theme = ggplot2::theme(
+            legend.key.width = ggplot2::unit(7, "mm"),
+            legend.key.height = ggplot2::unit(7, "mm")
+          )
         )
       ) +
       ggplot2::theme(
         panel.spacing.x = ggplot2::unit(12, "mm"),
-        legend.box.spacing = ggplot2::unit(12, "mm"),
-        plot.margin = ggplot2::margin(5.5, 12, 5.5, 5.5, unit = "mm")
+        legend.title.position = "top",
+        plot.margin = ggplot2::unit(c(5.5, 12, 5.5, 5.5), c("pt", "mm", "pt", "pt"))
       )
   }
 
-  group_cols <- x$meta$group_cols %||% character(0)
   if (isTRUE(facet) && length(group_cols) > 0L) {
-    p <- p + ggplot2::facet_wrap(stats::reformulate(group_cols))
+    p <- p + facet_by_group(group_cols, n_panels)
   }
 
   p
@@ -382,7 +378,7 @@ plot.pnp_individual_certainty <- function(
 #' @param mid_select Optional subset of `x$meta$mid`.
 #' @param thresholds Numeric vector of probability thresholds in `(0, 1]`.
 #' @param direction `"both"`, `"improvement"`, or `"deterioration"`.
-#' @param color_palette Fill palette name.
+#' @param palette Fill palette name.
 #' @param alpha Tile opacity in `[0, 1]`.
 #' @param x_lab X-axis label.
 #' @param y_lab Y-axis label.
@@ -396,7 +392,7 @@ plot_individual_sensitivity <- function(
   mid_select = NULL,
   thresholds = seq(0.50, 0.99, by = 0.01),
   direction = c("both", "improvement", "deterioration"),
-  color_palette = "Temps",
+  palette = "Temps",
   alpha = 1,
   x_lab = NULL,
   y_lab = NULL,
@@ -421,7 +417,7 @@ plot_individual_sensitivity <- function(
     selected_mids = selected_mids,
     thresholds = thresholds,
     direction = direction,
-    color_palette = color_palette,
+    palette = palette,
     alpha = alpha,
     x_lab = x_lab %||% "Minimal Important Difference (MID)",
     y_lab = y_lab,
@@ -442,7 +438,7 @@ plot_joint_sensitivity <- function(
   mid_select = NULL,
   thresholds = seq(0.50, 0.99, by = 0.01),
   direction = c("both", "improvement", "deterioration"),
-  color_palette = "Temps",
+  palette = "Temps",
   alpha = 1,
   x_lab = NULL,
   y_lab = NULL,
@@ -466,7 +462,7 @@ plot_joint_sensitivity <- function(
     selected_mids = selected_mids,
     thresholds = thresholds,
     direction = direction,
-    color_palette = color_palette,
+    palette = palette,
     alpha = alpha,
     x_lab = x_lab %||%
       paste0("Joint MID (", paste(x$meta$value_cols, collapse = " / "), ")"),
@@ -515,7 +511,7 @@ check_direction <- function(direction, call = rlang::caller_env()) {
 #' @param selected_mids MIDs to plot (resolved by the caller).
 #' @param thresholds Probability thresholds in `(0, 1]`.
 #' @param direction `"both"`, `"improvement"`, or `"deterioration"`.
-#' @param color_palette Fill palette name.
+#' @param palette Fill palette name.
 #' @param alpha Tile opacity in `[0, 1]`.
 #' @param x_lab X-axis label.
 #' @param y_lab Y-axis label or `NULL` for the default.
@@ -531,7 +527,7 @@ build_sensitivity_plot <- function(
   selected_mids,
   thresholds,
   direction,
-  color_palette,
+  palette,
   alpha,
   x_lab,
   y_lab,
@@ -541,7 +537,7 @@ build_sensitivity_plot <- function(
   call = rlang::caller_env()
 ) {
   fill_scale <- resolve_sensitivity_fill_scale(
-    color_palette = color_palette,
+    palette = palette,
     direction = direction,
     call = call
   )
@@ -569,6 +565,7 @@ build_sensitivity_plot <- function(
   if (is.character(selected_mids)) {
     grid_df$mid <- factor(grid_df$mid, levels = selected_mids)
   }
+  n_panels <- if (isTRUE(facet)) count_groups(grid_df, group_cols) else 1L
 
   if (direction == "both") {
     x_annot <- if (is.character(selected_mids)) {
@@ -601,17 +598,17 @@ build_sensitivity_plot <- function(
         "label",
         x = x_annot,
         y = y_annot,
-        label = paste0("\u2191 ", label_prefix, "Improvement"),
+        label = paste0(label_prefix, "Improvement"),
         label.r = ggplot2::unit(0, "lines"),
-        size = 3.5
+        size = cue_text_size(n_panels)
       ) +
       ggplot2::annotate(
         "label",
         x = x_annot,
         y = -y_annot,
-        label = paste0("\u2193 ", label_prefix, "Deterioration"),
+        label = paste0(label_prefix, "Deterioration"),
         label.r = ggplot2::unit(0, "lines"),
-        size = 3.5
+        size = cue_text_size(n_panels)
       ) +
       ggplot2::scale_y_continuous(
         labels = function(b) scales::label_percent()(t_base + abs(b)),
@@ -624,7 +621,8 @@ build_sensitivity_plot <- function(
         x = x_lab,
         y = y_lab,
         fill = "Proportion Certain"
-      )
+      ) +
+      colorbar_guide("fill")
   } else {
     p <- ggplot2::ggplot(
       grid_df,
@@ -648,11 +646,21 @@ build_sensitivity_plot <- function(
         x = x_lab,
         y = y_lab,
         fill = "Proportion Certain"
-      )
+      ) +
+      colorbar_guide("fill")
+  }
+
+  # Long labels of labelled MIDs (asymmetric or joint) go on several rows
+  if (is.character(selected_mids)) {
+    label_rows <- axis_label_rows(selected_mids, n_panels)
+    if (label_rows > 1L) {
+      p <- p +
+        ggplot2::scale_x_discrete(guide = ggplot2::guide_axis(n.dodge = label_rows))
+    }
   }
 
   if (isTRUE(facet) && length(group_cols) > 0L) {
-    p <- p + ggplot2::facet_wrap(stats::reformulate(group_cols))
+    p <- p + facet_by_group(group_cols, n_panels)
   }
 
   p
@@ -660,18 +668,21 @@ build_sensitivity_plot <- function(
 
 #' Resolve continuous fill scale for sensitivity heatmap tiles
 #'
-#' @param color_palette Palette name.
+#' @param palette Palette name.
 #' @param direction `"both"`, `"improvement"`, or `"deterioration"`.
 #'
 #' @return A `ggplot2` continuous fill scale.
 #' @noRd
 resolve_sensitivity_fill_scale <- function(
-  color_palette,
+  palette,
   direction = "both",
   call = rlang::caller_env()
 ) {
-  check_color_palette(color_palette, call = call)
-  opts <- color_palette_options()
+  check_palette(palette, call = call)
+  if (is_grayscale(call = call)) {
+    return(grayscale_fill_scale())
+  }
+  opts <- palette_options()
   carto_options <- opts$carto
   viridis_options <- opts$viridis
 
@@ -679,24 +690,24 @@ resolve_sensitivity_fill_scale <- function(
   scale_breaks <- seq(0, 1, by = 0.25)
   scale_labels <- scales::label_percent()
 
-  if (color_palette %in% carto_options) {
+  if (palette %in% carto_options) {
     rcartocolor::scale_fill_carto_c(
-      palette = color_palette,
+      palette = palette,
       direction = -1,
       limits = scale_limits,
       breaks = scale_breaks,
       labels = scale_labels
     )
-  } else if (color_palette %in% viridis_options) {
+  } else if (palette %in% viridis_options) {
     ggplot2::scale_fill_viridis_c(
-      option = color_palette,
+      option = palette,
       limits = scale_limits,
       breaks = scale_breaks,
       labels = scale_labels
     )
   } else {
     ggplot2::scale_fill_gradientn(
-      colours = unname(peoplenotp::custom_palettes[[color_palette]]),
+      colours = unname(peoplenotp::custom_palettes[[palette]]),
       limits = scale_limits,
       breaks = scale_breaks,
       labels = scale_labels
@@ -721,11 +732,11 @@ resolve_sensitivity_fill_scale <- function(
 #' @param type Character string selecting the visualization type: `"scatter"`
 #'   (default) or `"sensitivity"`.
 #' @param mid_select Optional selector choosing which joint `mid` step(s) from
-#'   `x$meta$mid` to plot. Can be a character label (e.g., `"5.0 / 2.0"`), an
-#'   integer step index (e.g., `1`), or a numeric vector of length $K$ matching
-#'   a row of `x$meta$mid_grid`. For `type = "scatter"`, must select a single step
-#'   (defaults to the first step). For `type = "sensitivity"`, can select
-#'   multiple steps (defaults to all steps).
+#'   `x$meta$mid` to plot, by the label shown in the output (e.g.,
+#'   `"5.0 / 2.0"`) or by one MID value per outcome (e.g., `c(5, 2)`); never by
+#'   position. For `type = "scatter"`, must select a single step (defaults to
+#'   the first step). For `type = "sensitivity"`, can select multiple labels
+#'   (defaults to all steps).
 #' @param outcomes_select Optional character or integer vector of length 2
 #'   selecting which two outcomes from `x$meta$value_cols` to display on the x-
 #'   and y-axes when `type = "scatter"` and more than two outcomes were analyzed.
@@ -743,10 +754,12 @@ resolve_sensitivity_fill_scale <- function(
 #' @param direction Character string specifying which clinical direction(s) to
 #'   display when `type = "sensitivity"`: `"both"` (default, mirrored butterfly
 #'   heatmap), `"improvement"`, or `"deterioration"`.
-#' @param color_palette Character string specifying the fill palette when
-#'   `type = "sensitivity"`. Defaults to `"Temps"`.
-#' @param show_ci Logical flag (`TRUE` by default). For `type = "scatter"`, draws
-#'   horizontal and vertical credible interval error bars when `TRUE`.
+#' @param palette Character string specifying the fill palette when
+#'   `type = "sensitivity"`. Defaults to `"Temps"`. The scatter plot always
+#'   uses `"Temps"`. Ignored when `options(peoplenotp.palette = "grayscale")`,
+#'   see [peoplenotp_palettes].
+#' @param show_interval Logical flag (`TRUE` by default). For `type = "scatter"`, draws
+#'   horizontal and vertical CrI error bars when `TRUE`.
 #' @param show_rops Logical flag (`TRUE` by default). For `type = "scatter"`,
 #'   highlights the 2D target quadrant of joint improvement via [geom_rops()].
 #' @param point_size Numeric controlling point size in the joint plot (default
@@ -755,7 +768,9 @@ resolve_sensitivity_fill_scale <- function(
 #'   (default `1`).
 #' @param interval_alpha Numeric in `[0, 1]` controlling error bar opacity in
 #'   the joint plot (default `0.4`).
-#' @param x_lab Optional string controlling the x-axis label.
+#' @param x_lab Optional string controlling the x-axis label. For
+#'   `type = "scatter"` the default is `"<outcome> (Posterior Median & 95% CrI)"`,
+#'   with the level of the `ci` of [joint_certainty()].
 #' @param y_lab Optional string controlling the y-axis label.
 #' @param facet Logical flag (`TRUE` by default). When `TRUE` and `x` contains
 #'   `.by` grouping columns in `x$meta$group_cols`, facets the plot via
@@ -781,8 +796,8 @@ plot.pnp_joint_certainty <- function(
   ),
   thresholds = seq(0.50, 0.99, by = 0.01),
   direction = c("both", "improvement", "deterioration"),
-  color_palette = "Temps",
-  show_ci = TRUE,
+  palette = "Temps",
+  show_interval = TRUE,
   show_rops = TRUE,
   point_size = 2,
   alpha = 1,
@@ -820,7 +835,7 @@ plot.pnp_joint_certainty <- function(
         mid_select = mid_select,
         thresholds = thresholds,
         direction = direction,
-        color_palette = color_palette,
+        palette = palette,
         alpha = alpha,
         x_lab = x_lab,
         y_lab = y_lab,
@@ -883,7 +898,7 @@ plot.pnp_joint_certainty <- function(
     color_col <- unname(alias_map[[color_col]])
   }
 
-  check_flag(show_ci, "show_ci")
+  check_flag(show_interval, "show_interval")
 
   check_flag(show_rops, "show_rops")
 
@@ -918,6 +933,8 @@ plot.pnp_joint_certainty <- function(
   dir_y <- unname(x$meta$better_is[[col_y]])
 
   plot_df <- dplyr::filter(x$individual_summary, mid == selected_mid)
+  group_cols <- x$meta$group_cols %||% character(0)
+  n_panels <- if (isTRUE(facet)) count_groups(plot_df, group_cols) else 1L
 
   med_x_col <- paste0("median_", col_x)
   low_x_col <- paste0("ci_low_", col_x)
@@ -931,14 +948,14 @@ plot.pnp_joint_certainty <- function(
     x_lab <- paste0(
       col_x,
       " (Posterior Median",
-      if (isTRUE(show_ci)) " & CI)" else ")"
+      if (isTRUE(show_interval)) paste0(" & ", ci_label(x$meta$ci), ")") else ")"
     )
   }
   if (is.null(y_lab)) {
     y_lab <- paste0(
       col_y,
       " (Posterior Median",
-      if (isTRUE(show_ci)) " & CI)" else ")"
+      if (isTRUE(show_interval)) paste0(" & ", ci_label(x$meta$ci), ")") else ")"
     )
   }
 
@@ -952,7 +969,9 @@ plot.pnp_joint_certainty <- function(
     directed_certainty = "Directed Certainty"
   )
 
-  color_scale <- if (color_col == "makowski_tier") {
+  color_scale <- if (is_grayscale()) {
+    grayscale_color_scale(color_col)
+  } else if (color_col == "makowski_tier") {
     rcartocolor::scale_color_carto_d(palette = "Temps", direction = -1)
   } else if (color_col == "signed_certainty") {
     rcartocolor::scale_color_carto_c(
@@ -983,23 +1002,27 @@ plot.pnp_joint_certainty <- function(
 
   if (isTRUE(show_rops)) {
     p <- p +
-      geom_rops(
+      rlang::exec(
+        geom_rops,
         x_range = c(low_x, high_x),
         y_range = c(low_y, high_y),
-        better_is = c(dir_x, dir_y)
+        better_is = c(dir_x, dir_y),
+        !!!band_args("rops")
       )
   }
 
   p <- p +
-    geom_rope(
+    rlang::exec(
+      geom_rope,
       x_range = c(low_x, high_x),
       y_range = c(low_y, high_y),
-      linetype = "dashed"
+      linetype = "dashed",
+      !!!band_args("rope")
     ) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dotted") +
     ggplot2::geom_hline(yintercept = 0, linetype = "dotted")
 
-  if (isTRUE(show_ci)) {
+  if (isTRUE(show_interval)) {
     p <- p +
       ggplot2::geom_errorbar(
         ggplot2::aes(xmin = .data[[low_x_col]], xmax = .data[[high_x_col]]),
@@ -1025,11 +1048,11 @@ plot.pnp_joint_certainty <- function(
       x = x_lab,
       y = y_lab,
       color = unname(color_labels[[color_col]])
-    )
+    ) +
+    colorbar_guide("colour", color_col != "makowski_tier")
 
-  group_cols <- x$meta$group_cols %||% character(0)
   if (isTRUE(facet) && length(group_cols) > 0L) {
-    p <- p + ggplot2::facet_wrap(stats::reformulate(group_cols))
+    p <- p + facet_by_group(group_cols, n_panels)
   }
 
   p

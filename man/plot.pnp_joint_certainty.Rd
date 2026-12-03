@@ -13,8 +13,8 @@
     "joint_improvement_prob", "joint_deterioration_prob", "directed_certainty"),
   thresholds = seq(0.5, 0.99, by = 0.01),
   direction = c("both", "improvement", "deterioration"),
-  color_palette = "Temps",
-  show_ci = TRUE,
+  palette = "Temps",
+  show_interval = TRUE,
   show_rops = TRUE,
   point_size = 2,
   alpha = 1,
@@ -32,11 +32,11 @@
 (default) or \code{"sensitivity"}.}
 
 \item{mid_select}{Optional selector choosing which joint \code{mid} step(s) from
-\code{x$meta$mid} to plot. Can be a character label (e.g., \code{"5.0 / 2.0"}), an
-integer step index (e.g., \code{1}), or a numeric vector of length $K$ matching
-a row of \code{x$meta$mid_grid}. For \code{type = "scatter"}, must select a single step
-(defaults to the first step). For \code{type = "sensitivity"}, can select
-multiple steps (defaults to all steps).}
+\code{x$meta$mid} to plot, by the label shown in the output (e.g.,
+\code{"5.0 / 2.0"}) or by one MID value per outcome (e.g., \code{c(5, 2)}); never by
+position. For \code{type = "scatter"}, must select a single step (defaults to
+the first step). For \code{type = "sensitivity"}, can select multiple labels
+(defaults to all steps).}
 
 \item{outcomes_select}{Optional character or integer vector of length 2
 selecting which two outcomes from \code{x$meta$value_cols} to display on the x-
@@ -59,11 +59,13 @@ to the y-axis when \code{type = "sensitivity"}. Defaults to
 display when \code{type = "sensitivity"}: \code{"both"} (default, mirrored butterfly
 heatmap), \code{"improvement"}, or \code{"deterioration"}.}
 
-\item{color_palette}{Character string specifying the fill palette when
-\code{type = "sensitivity"}. Defaults to \code{"Temps"}.}
+\item{palette}{Character string specifying the fill palette when
+\code{type = "sensitivity"}. Defaults to \code{"Temps"}. The scatter plot always
+uses \code{"Temps"}. Ignored when \code{options(peoplenotp.palette = "grayscale")},
+see \link{peoplenotp_palettes}.}
 
-\item{show_ci}{Logical flag (\code{TRUE} by default). For \code{type = "scatter"}, draws
-horizontal and vertical credible interval error bars when \code{TRUE}.}
+\item{show_interval}{Logical flag (\code{TRUE} by default). For \code{type = "scatter"}, draws
+horizontal and vertical CrI error bars when \code{TRUE}.}
 
 \item{show_rops}{Logical flag (\code{TRUE} by default). For \code{type = "scatter"},
 highlights the 2D target quadrant of joint improvement via \code{\link[=geom_rops]{geom_rops()}}.}
@@ -77,7 +79,9 @@ highlights the 2D target quadrant of joint improvement via \code{\link[=geom_rop
 \item{interval_alpha}{Numeric in \verb{[0, 1]} controlling error bar opacity in
 the joint plot (default \code{0.4}).}
 
-\item{x_lab}{Optional string controlling the x-axis label.}
+\item{x_lab}{Optional string controlling the x-axis label. For
+\code{type = "scatter"} the default is \code{"<outcome> (Posterior Median & 95\% CrI)"},
+with the level of the \code{ci} of \code{\link[=joint_certainty]{joint_certainty()}}.}
 
 \item{y_lab}{Optional string controlling the y-axis label.}
 

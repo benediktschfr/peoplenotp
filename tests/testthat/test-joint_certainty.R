@@ -147,7 +147,7 @@ test_that("plot.pnp_joint_certainty() builds 2D joint scatter and sensitivity he
   p_no_ci <- plot(
     res,
     mid_select = c(2, 2),
-    show_ci = FALSE,
+    show_interval = FALSE,
     show_rops = FALSE,
     color_by = "makowski_tier",
     facet = FALSE

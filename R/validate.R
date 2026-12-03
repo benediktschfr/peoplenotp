@@ -1,26 +1,26 @@
-#' Validate a `color_palette` argument
+#' Validate a `palette` argument
 #'
-#' @param color_palette Palette name.
+#' @param palette Palette name.
 #'
-#' @return `color_palette`, invisibly.
+#' @return `palette`, invisibly.
 #' @noRd
-check_color_palette <- function(color_palette, call = rlang::caller_env()) {
+check_palette <- function(palette, call = rlang::caller_env()) {
   if (
-    !is.character(color_palette) ||
-      length(color_palette) != 1L ||
-      is.na(color_palette) ||
-      !color_palette %in% unlist(color_palette_options(), use.names = FALSE)
+    !is.character(palette) ||
+      length(palette) != 1L ||
+      is.na(palette) ||
+      !palette %in% unlist(palette_options(), use.names = FALSE)
   ) {
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg color_palette} must be a valid {.pkg rcartocolor} palette, {.pkg viridisLite} option, or a palette in {.code custom_palettes}.",
-        "i" = "Received {.val {color_palette}}."
+        "x" = "Argument {.arg palette} must be a valid {.pkg rcartocolor} palette, {.pkg viridisLite} option, or a palette in {.code custom_palettes}.",
+        "i" = "Received {.val {palette}}."
       ),
-      class = error_class("bad_color_palette"),
+      class = error_class("bad_palette"),
       call = call
     )
   }
-  invisible(color_palette)
+  invisible(palette)
 }
 
 #' Resolve an unquoted or string column selector against a data frame
@@ -295,8 +295,9 @@ error_types <- c(
   # Plot arguments
   bad_type = "Unknown plot `type`.",
   bad_direction = "Unknown sensitivity `direction`.",
+  bad_palette_mode = "`options(peoplenotp.palette)` is not \"default\" or \"grayscale\".",
   bad_color_by = "Unknown `color_by` variable.",
-  bad_color_palette = "Unknown `color_palette`.",
+  bad_palette = "Unknown `palette`.",
   bad_thresholds = "`thresholds` not in (0, 1].",
   bad_alpha = "Opacity not in [0, 1].",
   bad_flag = "Logical flag that is not a single `TRUE`/`FALSE`.",
