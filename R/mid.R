@@ -1,14 +1,14 @@
 #' Format a MID value or an asymmetric MID range as a label
 #'
-#' `format_mid_range()` formats its inputs as given. Callers convert to double
-#' where the label must show a decimal (integer input prints without `.0`).
+#' Labels always show at least one decimal, also for integer input
+#' (`10L` becomes `"10.0"`).
 #'
 #' @param m,low,high Numeric values.
 #'
 #' @return Character label, e.g. `"2.5"` or `"[-10.0, 5.0]"`.
 #' @noRd
 format_mid_value <- function(m) {
-  format(m, trim = TRUE, nsmall = 1)
+  format(as.numeric(m), trim = TRUE, nsmall = 1)
 }
 
 #' @rdname format_mid_value
@@ -78,14 +78,15 @@ default_mid_selection <- function(available_mids, single, default_all) {
 #'
 #' @return A list with `mid_vals` and `mid_bounds` tibble.
 #' @noRd
-resolve_individual_mid <- function(mid) {
+resolve_individual_mid <- function(mid, call = rlang::caller_env()) {
   abort_bad_mid <- function(val) {
     cli::cli_abort(
       c(
         "x" = "Argument {.arg mid} must be a positive numeric scalar/vector, an asymmetric range `c(low, high)` with `low < 0 < high`, or a list of such thresholds.",
         "i" = "Received {.val {val}}."
       ),
-      class = error_class("bad_mid")
+      class = error_class("bad_mid"),
+      call = call
     )
   }
 
@@ -149,7 +150,8 @@ resolve_print_mids <- function(
   mid_select = NULL,
   mid_bounds = NULL,
   single = FALSE,
-  default_all = FALSE
+  default_all = FALSE,
+  call = rlang::caller_env()
 ) {
   if (is.null(mid_select)) {
     return(default_mid_selection(available_mids, single, default_all))
@@ -235,14 +237,15 @@ resolve_print_mids <- function(
         "x" = "Argument {.arg mid_select} must {if (single) 'be a single MID' else 'contain MIDs'} as shown in the output: {.val {labels}}.",
         "i" = "Received {.val {mid_select}}. MIDs are selected by value or label, not by position."
       ),
-      class = error_class("bad_mid_select")
+      class = error_class("bad_mid_select"),
+      call = call
     )
   }
 
   resolved
 }
 
-resolve_joint_mid <- function(mid, value_names) {
+resolve_joint_mid <- function(mid, value_names, call = rlang::caller_env()) {
   k <- length(value_names)
 
   abort_bad_mid <- function(msg = NULL, info = NULL) {
@@ -259,7 +262,8 @@ resolve_joint_mid <- function(mid, value_names) {
         "i" = info %||%
           "Received {.val {if (missing(mid)) NULL else mid}}."
       ),
-      class = error_class("bad_mid")
+      class = error_class("bad_mid"),
+      call = call
     )
   }
 
@@ -414,7 +418,8 @@ resolve_joint_mid_select <- function(
   meta,
   mid_select = NULL,
   single = FALSE,
-  default_all = FALSE
+  default_all = FALSE,
+  call = rlang::caller_env()
 ) {
   available_mids <- meta$mid
   k <- length(meta$value_cols)
@@ -459,7 +464,8 @@ resolve_joint_mid_select <- function(
         "x" = "Argument {.arg mid_select} must {if (single) 'be a single joint MID' else 'contain joint MIDs'} as shown in the output: {.val {available_mids}}.",
         "i" = "Received {.val {mid_select}}. Use the label or one value per outcome (length {k}), not a position."
       ),
-      class = error_class("bad_mid_select")
+      class = error_class("bad_mid_select"),
+      call = call
     )
   }
 

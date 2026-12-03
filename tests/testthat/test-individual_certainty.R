@@ -119,8 +119,8 @@ test_that("print.pnp_individual_certainty() outputs the inverted Evidence Matrix
   out_both <- capture.output(ret <- print(res, format = "both"))
   expect_identical(ret, res)
   text_both <- paste(out_both, collapse = "\n")
-  expect_match(text_both, "# Clinical Significance Evidence Matrix")
-  expect_match(text_both, "Evidence Tier")
+  expect_match(text_both, "# Evidence Matrix")
+  expect_match(text_both, "Evidence tier")
   expect_match(text_both, "MID = 2.0")
   expect_match(text_both, "MID = 3.0")
   expect_match(text_both, "1 \\(50\\.0%\\)")
@@ -446,7 +446,7 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
   # Validation errors for sensitivity plot arguments
   expect_error(
     plot(res, type = "sensitivity", direction = "invalid"),
-    class = "peoplenotp_error_bad_outcome"
+    class = "peoplenotp_error_bad_direction"
   )
   expect_error(
     plot(res, type = "sensitivity", thresholds = c(0, 0.5)),
@@ -549,9 +549,9 @@ test_that("individual_certainty() supports single-case (N = 1) datasets and prin
   expect_equal(res_single$individual_summary$improvement_prob, c(1, 1))
 
   out_single <- paste(capture.output(print(res_single)), collapse = "\n")
-  expect_match(out_single, "# Individual Clinical Significance Summary")
-  expect_match(out_single, "Median \\(95% CI\\)")
-  expect_match(out_single, "Definite Improvement \\(>99%\\)")
+  expect_match(out_single, "# Individual Certainty")
+  expect_match(out_single, "Median change = .*95% CrI")
+  expect_match(out_single, "Definite Improvement")
   expect_false(grepl("Probable Deterioration", out_single))
 
   # Single case with id and pre-grouped tidybayes-like columns
@@ -573,7 +573,7 @@ test_that("individual_certainty() supports single-case (N = 1) datasets and prin
   out_p16 <- paste(capture.output(print(res_p16)), collapse = "\n")
   expect_match(
     out_p16,
-    "# Individual Clinical Significance Summary \\(id = 16\\)"
+    "# Individual Certainty \\(id = 16\\)"
   )
   expect_false(grepl("Pre =", out_p16))
   expect_match(out_p16, "\\[-15\\.0, 15\\.0\\]")

@@ -290,6 +290,142 @@ entries <- c(entries, list(
   )
 ))
 
+entries <- c(entries, list(
+  # --- Phase 3 ---------------------------------------------------------------
+  list(
+    section = "Object structure",
+    old = "`x$meta$value_col` (individual and cohort results)",
+    new = "`x$meta$value_cols` (as in joint results); cohort results also gain `x$meta$n_individuals`",
+    pattern = "meta\\$value_col\\b",
+    note = "Phase 3. Shared `$meta` fields are documented in `?individual_certainty`, section Metadata."
+  ),
+  # --- Phase 4: titles ----------------------------------------------------------
+  list(
+    section = "Printed output (Phase 4)",
+    old = "title `# Clinical Significance Evidence Matrix` (individual print)",
+    new = "`# Evidence Matrix`",
+    pattern = "Clinical Significance Evidence Matrix",
+    note = paste(
+      "Book prose that names the printed title. With `.by`, group titles read",
+      "`# Evidence Matrix (group = Waitlist, n = 6)`."
+    )
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "`# Joint Clinical Significance Evidence Matrix`",
+    new = "`# Joint Evidence Matrix`",
+    pattern = "Joint Clinical Significance Evidence Matrix",
+    note = ""
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "`# Individual Clinical Significance Summary` (single case)",
+    new = "`# Individual Certainty`",
+    pattern = "Individual Clinical Significance Summary",
+    note = "The id and `.by` values stay in parentheses, e.g. `(id = P03, group = Waitlist)`."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "`# Joint Individual Clinical Significance Summary`",
+    new = "`# Joint Individual Certainty`",
+    pattern = "Joint Individual Clinical Significance Summary",
+    note = ""
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "`# Cohort Clinical Significance Summary`",
+    new = "`# Cohort Certainty`",
+    pattern = "Cohort Clinical Significance Summary",
+    note = ""
+  ),
+  # --- Phase 4: labels and layout -----------------------------------------------
+  list(
+    section = "Printed output (Phase 4)",
+    old = "row label `Evidence Tier`",
+    new = "`Evidence tier`",
+    pattern = "Evidence Tier",
+    note = paste(
+      "Book hits describe the tier as \"the last column\" / \"far right of the",
+      "summary table\" of the single-case print. In the new single-case print the",
+      "tier is the last row of a table with the MIDs as columns, so the prose",
+      "needs a manual rewrite. The column name `makowski_tier` of",
+      "`$individual_summary` is unchanged."
+    )
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "single-case table `MID | Median (95% CI) | PD | Improvement | ROPE | Deterioration | Evidence Tier`",
+    new = "one line under the title, `Median change = <x>, 95% CrI [<lo>, <hi>], PD = <p>`, then a table with rows Improvement, ROPE, Deterioration, Evidence tier and one column per MID",
+    pattern = "Median \\(95% CI\\)",
+    note = paste(
+      "Book prose that describes the old table (ch 4, lines 198 to 206) needs a",
+      "manual rewrite. Single-case tier labels lose their threshold, e.g.",
+      "`Definite Improvement` instead of `Definite Improvement (>99%)`; the",
+      "evidence matrix keeps the full labels."
+    )
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "interval label `95% CI` in print output and joint plot axes",
+    new = "`95% CrI` (or `<ci>% CrI`); all intervals are equal-tailed",
+    pattern = "\\b[0-9.]+% CI\\b",
+    note = "Plot axis labels follow in Phase 5."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "cohort print: one column per share (`Improvement (% median [95% CrI])`, ...) and one row per MID",
+    new = "one column per MID and rows `Improvement`, `ROPE`, `Deterioration` under the header `Proportion`; note: `cells are median [95% CrI], in %`",
+    pattern = "% median \\[",
+    note = "The `N` column moved into the note (`12 individuals`)."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "`print(x, digits = 1)` (a single number for percentages)",
+    new = "`print(x, digits = c(estimate = 2, percent = 1))`; partial vectors such as `c(percent = 0)` are allowed; an unnamed number is an error (`peoplenotp_error_bad_digits`)",
+    pattern = "print\\([^)]*digits\\s*=",
+    note = "No book print call uses `digits`. (`digits = 1` in ch 13, line 1143, is an argument of the book's own helper.)"
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "cohort print always showed every MID",
+    new = "first, middle, and last MID by default (note: `3 of 10 MIDs shown`); new argument `print(x, mid_select = )` with the same rules as for individual results",
+    pattern = "mid_select\\s*=",
+    note = "Book cohort calls use 1 to 3 MIDs, so their prints are not shortened."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "cohort `.by` groups sorted alphabetically (`$cohort_summary`, `$draws`, print)",
+    new = "groups in order of first appearance in `data`, as for individual and joint results",
+    pattern = NA_character_,
+    note = "No book cohort call uses `.by`."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "MID labels of integer input: `[-10, 5]`, `MID = 10`",
+    new = "always one decimal at least: `[-10.0, 5.0]`, `MID = 10.0`",
+    pattern = "MID = [0-9]+(?![0-9.])",
+    note = paste(
+      "Also changes `x$meta$mid` and `mid_bounds$mid_label` for integer list input.",
+      "Both book hits (`MID = 15` in ch 12:294, `MID = 3 to 8 pts` in ch 13:716) are prose and may stay."
+    )
+  ),
+  # --- Phase 4: errors ------------------------------------------------------------
+  list(
+    section = "Behavior changes (Phase 2b)",
+    old = "error class `peoplenotp_error_bad_outcome` (invalid sensitivity `direction`)",
+    new = "`peoplenotp_error_bad_direction`; new class `peoplenotp_error_bad_digits`",
+    pattern = "bad_outcome\\b",
+    note = "Phase 4. `bad_outcomes_select` (plot `outcomes_select`) is a different class and is unchanged."
+  ),
+  list(
+    section = "Behavior changes (Phase 2b)",
+    old = "error headers showed internal helpers (`Error in plot_individual_sensitivity(...)`) or nothing",
+    new = "every error names the function the user called (`Error in individual_certainty()`, `plot()`, `print()`)",
+    pattern = NA_character_,
+    note = "Covered by tests for 50 calls across all exported functions."
+  )
+))
+
 scan_findings <- data.frame(
   location = c(
     "05-racing-against-time.qmd:329",

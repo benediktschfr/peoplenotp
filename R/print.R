@@ -1,27 +1,59 @@
-#' Print method for `pnp_individual_certainty` objects
+#' Print methods for certainty objects
 #'
-#' @param x An object of class `"pnp_individual_certainty"`.
-#' @param format Character string specifying cell format: `"both"` (default,
-#'   `n (%)`), `"count"` (`n`), or `"prop"` (`%`).
-#' @param digits Number of decimal places for percentages (default `1`).
-#' @param mid_select Optional numeric scalar or vector selecting which `mid`
-#'   threshold(s) from `x$meta$mid` to display as columns in the printed
-#'   Evidence Matrix. When `NULL` (default), displays the single `mid` if only
-#'   one was computed, both `min` and `max` if two were computed, or the `min`,
-#'   `middle`, and `max` values of the `mid` sequence if three or more were
-#'   computed.
+#' @description
+#' All print methods use the same layout, designed to fit a PDF page: a title
+#' line, one table per `.by` group with the MIDs as columns, and a single
+#' `Note:` line stating the polarity (`better_is`), the number of individuals
+#' and the format of the cells. Output is ASCII-only and at most 80 characters
+#' wide, independent of `options(width)`. Tables with many MIDs are split into
+#' blocks of equal column width; by default, at most three MIDs (the first,
+#' middle, and last) are shown (see `mid_select`).
+#'
+#' * `pnp_individual_certainty` and `pnp_joint_certainty` with several
+#'   individuals print the Evidence Matrix: the number (and percentage) of
+#'   individuals in each evidence tier.
+#' * Results for a single individual print the posterior median, the credible
+#'   interval, and the probability of direction (PD) in one line under the
+#'   title, followed by the MID-dependent probabilities and the evidence tier.
+#' * `pnp_cohort_certainty` prints the median and credible interval of the
+#'   expected proportions of improvement, ROPE, and deterioration.
+#'
+#' Credible intervals are equal-tailed, labelled with the width in `ci`
+#' (default `95% CrI`).
+#'
+#' @param x An object of class `"pnp_individual_certainty"`,
+#'   `"pnp_joint_certainty"`, or `"pnp_cohort_certainty"`.
+#' @param format Character string specifying the cell format of the Evidence
+#'   Matrix: `"both"` (default, `n (%)`), `"count"` (`n`), or `"prop"` (`%`).
+#' @param digits Named numeric vector with the number of decimals of
+#'   estimates (`estimate`, default `2`; medians and interval limits of single
+#'   cases) and of percentages (`percent`, default `1`). Partial vectors are
+#'   allowed, e.g. `c(percent = 0)`.
+#' @param mid_select Optional selection of the MIDs to show as columns, by
+#'   value or by the label shown in the output, never by position. For
+#'   `pnp_individual_certainty` and `pnp_cohort_certainty`: a MID value such as
+#'   `2.5`, an asymmetric range such as `c(-10, 5)`, a label such as
+#'   `"[-10.0, 5.0]"`, or a vector or list of these. For
+#'   `pnp_joint_certainty`: a label such as `"4.0 / 2.0"`, or a numeric vector
+#'   with one value per outcome. With `NULL` (default), up to three MIDs are
+#'   shown (first, middle, last).
 #' @param ... Additional arguments passed to [insight::export_table()].
 #'
 #' @return Invisibly returns `x`.
+#' @name print.pnp_certainty
+NULL
+
+#' @rdname print.pnp_certainty
 #' @export
 print.pnp_individual_certainty <- function(
   x,
   format = c("both", "count", "prop"),
-  digits = 1,
+  digits = c(estimate = 2, percent = 1),
   mid_select = NULL,
   ...
 ) {
   format <- check_print_format(format)
+  digits <- check_digits(digits)
 
   selected_mids <- resolve_print_mids(
     available_mids = x$meta$mid,
@@ -29,51 +61,40 @@ print.pnp_individual_certainty <- function(
     mid_bounds = x$meta$mid_bounds
   )
 
-  if (identical(x$meta$n_individuals, 1L)) {
-    single_out <- format_single_case_summary(
-      x = x,
+  lines <- if (identical(x$meta$n_individuals, 1L)) {
+    single_case_lines(
+      x,
       selected_mids = selected_mids,
       digits = digits,
+      title = "# Individual Certainty",
       ...
     )
-    cat(single_out, "\n", sep = "")
-    return(invisible(x))
+  } else {
+    evidence_matrix_lines(
+      x,
+      selected_mids = selected_mids,
+      format = format,
+      digits = digits,
+      title = "# Evidence Matrix",
+      ...
+    )
   }
 
-  print_evidence_matrix(
-    x,
-    selected_mids = selected_mids,
-    format = format,
-    digits = digits,
-    title = "# Clinical Significance Evidence Matrix",
-    ...
-  )
+  cat(paste0(lines, "\n"), sep = "")
   invisible(x)
 }
 
-#' Print method for `pnp_joint_certainty` objects
-#'
-#' @param x An object of class `"pnp_joint_certainty"`.
-#' @param format Character string specifying cell format: `"both"` (default,
-#'   `n (%)`), `"count"` (`n`), or `"prop"` (`%`).
-#' @param digits Number of decimal places for percentages (default `1`).
-#' @param mid_select Optional character vector of joint `mid` labels (from
-#'   `x$meta$mid`) or numeric vector of length $K$ (one MID value per outcome)
-#'   selecting which joint `mid` threshold(s) to display as columns in the
-#'   printed Evidence Matrix. When `NULL` (default), displays up to three
-#'   representative steps (`min`, `middle`, and `max`).
-#' @param ... Additional arguments passed to [insight::export_table()].
-#'
-#' @return Invisibly returns `x`.
+#' @rdname print.pnp_certainty
 #' @export
 print.pnp_joint_certainty <- function(
   x,
   format = c("both", "count", "prop"),
-  digits = 1,
+  digits = c(estimate = 2, percent = 1),
   mid_select = NULL,
   ...
 ) {
   format <- check_print_format(format)
+  digits <- check_digits(digits)
 
   selected_mids <- resolve_joint_mid_select(
     meta = x$meta,
@@ -82,116 +103,59 @@ print.pnp_joint_certainty <- function(
     default_all = FALSE
   )
 
-  if (identical(x$meta$n_individuals, 1L)) {
-    single_out <- format_joint_single_case_summary(
-      x = x,
+  lines <- if (identical(x$meta$n_individuals, 1L)) {
+    single_case_lines(
+      x,
       selected_mids = selected_mids,
       digits = digits,
+      title = "# Joint Individual Certainty",
       ...
     )
-    cat(single_out, "\n", sep = "")
-    return(invisible(x))
+  } else {
+    evidence_matrix_lines(
+      x,
+      selected_mids = selected_mids,
+      format = format,
+      digits = digits,
+      title = "# Joint Evidence Matrix",
+      ...
+    )
   }
 
-  print_evidence_matrix(
+  cat(paste0(lines, "\n"), sep = "")
+  invisible(x)
+}
+
+#' @rdname print.pnp_certainty
+#' @export
+print.pnp_cohort_certainty <- function(
+  x,
+  digits = c(estimate = 2, percent = 1),
+  mid_select = NULL,
+  ...
+) {
+  validate_cohort_object(x)
+  digits <- check_digits(digits)
+
+  selected_mids <- resolve_print_mids(
+    available_mids = x$meta$mid,
+    mid_select = mid_select,
+    mid_bounds = x$meta$mid_bounds
+  )
+
+  lines <- cohort_lines(
     x,
     selected_mids = selected_mids,
-    format = format,
     digits = digits,
-    title = "# Joint Clinical Significance Evidence Matrix",
+    title = "# Cohort Certainty",
     ...
   )
+
+  cat(paste0(lines, "\n"), sep = "")
   invisible(x)
 }
 
-#' Print method for `pnp_cohort_certainty` objects
-#'
-#' @param x An object of class `"pnp_cohort_certainty"`.
-#' @param digits Number of decimal places for percentages (default `1`).
-#' @param ... Additional arguments passed to [insight::export_table()].
-#'
-#' @return Invisibly returns `x`.
-#' @export
-print.pnp_cohort_certainty <- function(x, digits = 1, ...) {
-  validate_cohort_object(x)
-
-  summary_df <- x$cohort_summary
-  group_cols <- x$meta$group_cols %||% character(0)
-  ci_pct <- round((x$meta$ci %||% 0.95) * 100)
-
-  fmt_cell <- function(share) {
-    sprintf(
-      paste0("%.", digits, "f [%.", digits, "f, %.", digits, "f]"),
-      summary_df[[paste0(share, "_median")]] * 100,
-      summary_df[[paste0(share, "_ci_low")]] * 100,
-      summary_df[[paste0(share, "_ci_high")]] * 100
-    )
-  }
-
-  mid_display <- if (is.numeric(summary_df$mid)) {
-    format(summary_df$mid, trim = TRUE, nsmall = 1)
-  } else {
-    as.character(summary_df$mid)
-  }
-
-  display_df <- data.frame(
-    MID = mid_display,
-    N = summary_df$n_individuals,
-    stringsAsFactors = FALSE,
-    check.names = FALSE
-  )
-  unit_lbl <- paste0(" (% median [", ci_pct, "% CrI])")
-  display_df[[paste0("Improvement", unit_lbl)]] <- fmt_cell("improvement")
-  display_df[[paste0("ROPE", unit_lbl)]] <- fmt_cell("rope")
-  display_df[[paste0("Deterioration", unit_lbl)]] <- fmt_cell("deterioration")
-
-  dots <- list(...)
-  if (!"table_width" %in% names(dots)) {
-    dots$table_width <- Inf
-  }
-  title_base <- "# Cohort Clinical Significance Summary"
-
-  if (length(group_cols) == 0L) {
-    out <- do.call(
-      insight::export_table,
-      c(list(x = display_df, title = title_base), dots)
-    )
-  } else {
-    grp_rows <- dplyr::distinct(
-      summary_df,
-      dplyr::across(dplyr::all_of(group_cols))
-    )
-    table_list <- vector("list", nrow(grp_rows))
-    title_list <- vector("list", nrow(grp_rows))
-
-    for (i in seq_len(nrow(grp_rows))) {
-      grp_row <- grp_rows[i, , drop = FALSE]
-      keep <- dplyr::semi_join(
-        dplyr::mutate(summary_df, .row_id = dplyr::row_number()),
-        grp_row,
-        by = group_cols
-      )$.row_id
-      sub_df <- display_df[keep, , drop = FALSE]
-      rownames(sub_df) <- NULL
-
-      table_list[[i]] <- sub_df
-      title_list[[i]] <- paste0(
-        title_base,
-        " (",
-        group_label(grp_row, group_cols),
-        ")"
-      )
-    }
-
-    out <- do.call(
-      insight::export_table,
-      c(list(x = table_list, title = title_list), dots)
-    )
-  }
-
-  cat(out, "\n", sep = "")
-  invisible(x)
-}
+# Argument checks -------------------------------------------------------------
 
 #' Validate the `format` argument of the print methods
 #'
@@ -224,22 +188,48 @@ check_print_format <- function(format, call = rlang::caller_env()) {
   format
 }
 
-#' Label of one `.by` group (or id) for table titles
+#' Validate the `digits` argument of the print methods
 #'
-#' @param row A one-row data frame.
-#' @param cols Column names to include.
+#' @param digits User-supplied `digits`: a named vector with the elements
+#'   `estimate` and/or `percent`.
+#' @param call Environment reported as the error call.
 #'
-#' @return A string such as `"group = Waitlist, site = A"`.
+#' @return Named numeric vector with both elements, defaults filled in.
 #' @noRd
-group_label <- function(row, cols) {
-  paste(
-    vapply(
-      cols,
-      function(col) paste0(col, " = ", as.character(row[[col]][[1]])),
-      character(1)
-    ),
-    collapse = ", "
-  )
+check_digits <- function(digits, call = rlang::caller_env()) {
+  defaults <- c(estimate = 2, percent = 1)
+  nms <- names(digits)
+
+  valid <- is.numeric(digits) &&
+    length(digits) >= 1L &&
+    all(is.finite(digits)) &&
+    all(digits >= 0) &&
+    all(digits == trunc(digits)) &&
+    !is.null(nms) &&
+    all(nms %in% names(defaults)) &&
+    !anyDuplicated(nms)
+
+  if (!valid) {
+    cli::cli_abort(
+      c(
+        "x" = "Argument {.arg digits} must be a named vector of non-negative whole numbers with names {.val estimate} and/or {.val percent}.",
+        "i" = "Example: {.code digits = c(estimate = 3, percent = 0)}. Received {.val {digits}}."
+      ),
+      class = error_class("bad_digits"),
+      call = call
+    )
+  }
+
+  defaults[nms] <- digits
+  defaults
+}
+
+# Number formatting -----------------------------------------------------------
+
+#' Format numbers with a fixed number of decimals
+#' @noRd
+format_decimal <- function(x, digits) {
+  formatC(x, format = "f", digits = digits)
 }
 
 #' Format proportions as percentages with a fixed number of decimals
@@ -250,257 +240,551 @@ group_label <- function(row, cols) {
 #' @return Character vector such as `"62.3%"`.
 #' @noRd
 format_pct <- function(p, digits) {
-  sprintf(paste0("%.", digits, "f%%"), p * 100)
+  paste0(format_decimal(p * 100, digits), "%")
 }
 
-#' Print the evidence matrix of an individual or joint certainty object
+#' MID column labels
 #'
-#' One table, or one table per `.by` group.
+#' Numeric MIDs always show at least one decimal (`10` becomes `"10.0"`);
+#' labelled MIDs (asymmetric ranges, joint MIDs) are used as stored.
+#'
+#' @param mid Numeric or character MID values.
+#' @noRd
+mid_labels <- function(mid) {
+  if (is.numeric(mid)) {
+    return(vapply(mid, format_mid_value, character(1), USE.NAMES = FALSE))
+  }
+  as.character(mid)
+}
+
+#' Label of a credible interval, e.g. `"95% CrI"`
+#' @noRd
+ci_label <- function(ci) {
+  paste0(format(signif(100 * ci, 12), trim = TRUE), "% CrI")
+}
+
+#' Evidence tier without the threshold in parentheses
+#' @noRd
+short_tier <- function(tier) {
+  sub(" \\(.*\\)$", "", as.character(tier))
+}
+
+# Note line -------------------------------------------------------------------
+
+#' Polarity segments of the note: one per outcome for joint results
+#' @noRd
+polarity_segments <- function(better_is) {
+  if (length(better_is) == 1L && is.null(names(better_is))) {
+    return(paste(better_is, "is better"))
+  }
+  paste0(names(better_is), ": ", better_is, " is better")
+}
+
+#' Number of individuals, with the number of `.by` groups if any
+#' @noRd
+individuals_text <- function(n, n_groups = 0L) {
+  txt <- paste(n, if (n == 1L) "individual" else "individuals")
+  if (n_groups > 0L) {
+    txt <- paste0(txt, " in ", n_groups, if (n_groups == 1L) " group" else " groups")
+  }
+  txt
+}
+
+#' Segment announcing a partial MID selection, or nothing
+#' @noRd
+shown_text <- function(n_shown, n_total) {
+  if (n_shown < n_total) {
+    paste0(n_shown, " of ", n_total, " MIDs shown")
+  } else {
+    character(0)
+  }
+}
+
+#' Build the `Note:` lines
+#'
+#' Segments are joined with `"; "` and wrapped between segments; continuation
+#' lines are indented by six spaces.
+#'
+#' @param segments Character vector of note segments.
+#' @param width Maximum line width.
+#'
+#' @return Character vector of lines.
+#' @noRd
+note_lines <- function(segments, width = print_width) {
+  segments[length(segments)] <- paste0(segments[length(segments)], ".")
+  lines <- character(0)
+  current <- paste0("Note: ", segments[[1]])
+  for (k in seq_along(segments)[-1]) {
+    candidate <- paste0(current, "; ", segments[[k]])
+    # Reserve one character for the ";" that ends a wrapped line
+    if (nchar(candidate) + (k < length(segments)) > width) {
+      lines <- c(lines, paste0(current, ";"))
+      current <- paste0("      ", segments[[k]])
+    } else {
+      current <- candidate
+    }
+  }
+  lines <- c(lines, current)
+  unlist(lapply(lines, function(l) {
+    if (nchar(l) > width) strwrap(l, width = width, exdent = 6) else l
+  }))
+}
+
+# Titles ----------------------------------------------------------------------
+
+#' Title line with group terms, wrapped between terms
+#'
+#' @param base Title such as `"# Evidence Matrix"`.
+#' @param terms Character vector such as `c("group = A", "n = 6")`.
+#' @param width Maximum line width.
+#'
+#' @return Character vector of lines.
+#' @noRd
+title_lines <- function(base, terms = character(0), width = print_width) {
+  if (length(terms) == 0L) {
+    return(base)
+  }
+  single <- paste0(base, " (", paste(terms, collapse = ", "), ")")
+  if (nchar(single) <= width) {
+    return(single)
+  }
+
+  lines <- character(0)
+  current <- paste0(base, " (")
+  fresh <- TRUE
+  for (k in seq_along(terms)) {
+    piece <- paste0(terms[[k]], if (k < length(terms)) "," else ")")
+    candidate <- if (fresh) paste0(current, piece) else paste0(current, " ", piece)
+    if (!fresh && nchar(candidate) > width) {
+      lines <- c(lines, current)
+      current <- paste0("    ", piece)
+    } else {
+      current <- candidate
+    }
+    fresh <- FALSE
+  }
+  lines <- c(lines, current)
+  # A single term can be longer than a line: wrap the whole title between words
+  if (any(nchar(lines) > width)) {
+    return(strwrap(single, width = width, exdent = 4))
+  }
+  lines
+}
+
+#' `col = value` terms for the first row of a data frame
+#' @noRd
+group_terms <- function(row, cols) {
+  if (length(cols) == 0L) {
+    return(character(0))
+  }
+  paste0(cols, " = ", vapply(cols, function(col) as.character(row[[col]][[1]]), character(1)))
+}
+
+# Tables ----------------------------------------------------------------------
+
+#' Maximum line width of all printed output
+#'
+#' Fixed so that output fits a PDF page, independent of `options(width)`.
+#' @noRd
+print_width <- 80L
+
+#' Render a data frame as table lines with `insight::export_table()`
+#'
+#' @param df Data frame of character columns.
+#' @param ... Passed to [insight::export_table()]; `table_width` defaults to
+#'   `Inf` so that blocks are never re-split.
+#'
+#' @return Character vector of lines.
+#' @noRd
+export_lines <- function(df, ...) {
+  args <- list(...)
+  if (is.null(args$table_width)) {
+    args$table_width <- Inf
+  }
+  out <- do.call(insight::export_table, c(list(x = df), args))
+  strsplit(out, "\n", fixed = TRUE)[[1]]
+}
+
+#' Pack columns into blocks of at most `width` characters
+#'
+#' @param widths Integer vector of the MID column widths.
+#' @param w_label Width of the row-label column.
+#' @param width Maximum line width.
+#'
+#' @return List of integer vectors (column indices per block).
+#' @noRd
+pack_columns <- function(widths, w_label, width) {
+  blocks <- list()
+  current <- integer(0)
+  used <- w_label
+  for (j in seq_along(widths)) {
+    if (length(current) > 0L && used + 3L + widths[[j]] > width) {
+      blocks <- c(blocks, list(current))
+      current <- integer(0)
+      used <- w_label
+    }
+    current <- c(current, j)
+    used <- used + 3L + widths[[j]]
+  }
+  c(blocks, list(current))
+}
+
+#' Split the MID columns of group tables into blocks of at most 80 characters
+#'
+#' The first column holds the row labels, all other columns the MIDs; all
+#' tables (one per `.by` group) share the same column names. Three layouts, in
+#' order of preference:
+#'
+#' 1. All MID columns get the same width, in all blocks and groups, unless that
+#'    needs more blocks than the natural widths would.
+#' 2. Natural column widths, packed greedily per table.
+#' 3. If even the widest MID column does not fit next to the row labels, every
+#'    MID is printed in its own two-column block under a heading with the MID
+#'    label (long layout).
+#'
+#' @param tables List of data frames.
+#' @param width Maximum line width.
+#' @param ... Passed to `export_lines()`.
+#'
+#' @return A list (one element per table) of lists of character vectors; each
+#'   vector holds the lines of one block.
+#' @noRd
+table_blocks <- function(tables, width = print_width, ...) {
+  w_label <- max(nchar(c(
+    names(tables[[1]])[[1]],
+    unlist(lapply(tables, function(t) t[[1]]))
+  )))
+  col_widths <- function(t) {
+    vapply(
+      seq_along(t)[-1],
+      function(j) max(nchar(c(names(t)[[j]], t[[j]]))),
+      integer(1)
+    )
+  }
+  natural <- lapply(tables, col_widths)
+  w_common <- max(unlist(natural))
+
+  if (w_label + 3L + w_common > width) {
+    return(lapply(tables, function(t) {
+      lapply(seq_along(t)[-1], function(j) {
+        c(
+          strwrap(names(t)[[j]], width = width, exdent = 4),
+          "",
+          export_lines(
+            stats::setNames(
+              data.frame(t[[1]], t[[j]], stringsAsFactors = FALSE),
+              c(names(t)[[1]], "Value")
+            ),
+            ...
+          )
+        )
+      })
+    }))
+  }
+
+  natural_blocks <- lapply(natural, pack_columns, w_label = w_label, width = width)
+  per_block <- (width - w_label) %/% (3L + w_common)
+  common_blocks <- lapply(natural, function(w) {
+    unname(split(seq_along(w), ceiling(seq_along(w) / per_block)))
+  })
+  use_common <- all(lengths(common_blocks) <= lengths(natural_blocks))
+
+  pad <- function(x) formatC(x, width = w_common)
+  blocks <- if (use_common) common_blocks else natural_blocks
+  lapply(seq_along(tables), function(i) {
+    t <- tables[[i]]
+    lapply(blocks[[i]], function(cs) {
+      block <- t[c(1L, cs + 1L)]
+      if (use_common) {
+        block[-1] <- lapply(block[-1], pad)
+        names(block)[-1] <- pad(names(block)[-1])
+      }
+      export_lines(block, ...)
+    })
+  })
+}
+
+#' Assemble the printed lines of one result
+#'
+#' @param groups List of groups, each a list with `title` (lines), `subtitle`
+#'   (lines directly under the title, possibly empty), and `table` (data
+#'   frame).
+#' @param note Note segments, see `note_lines()`.
+#' @param ... Passed to `export_lines()`.
+#'
+#' @return Character vector of lines without a trailing blank line.
+#' @noRd
+render_print <- function(groups, note, ...) {
+  blocks <- table_blocks(lapply(groups, `[[`, "table"), ...)
+
+  lines <- character(0)
+  for (i in seq_along(groups)) {
+    lines <- c(lines, groups[[i]]$title, groups[[i]]$subtitle, "")
+    for (block in blocks[[i]]) {
+      lines <- c(lines, block, "")
+    }
+  }
+  c(lines, note_lines(note))
+}
+
+# Evidence matrix (individual and joint, several individuals) -----------------
+
+#' Cells of the Evidence Matrix in the requested format
+#' @noRd
+matrix_cells <- function(n, prop, format, digits) {
+  pct <- format_pct(prop, digits)
+  switch(
+    format,
+    both = paste0(n, " (", pct, ")"),
+    count = as.character(n),
+    prop = pct
+  )
+}
+
+#' Lines of the Evidence Matrix print
 #'
 #' @param x A `pnp_individual_certainty` or `pnp_joint_certainty` object.
 #' @param selected_mids MIDs to show as columns.
-#' @param format,digits Passed to `format_evidence_matrix_wide()`.
-#' @param title Table title (group labels are appended in parentheses).
-#' @param ... Passed to [insight::export_table()].
-#'
-#' @return `NULL`, invisibly; prints as a side effect.
+#' @param format `"both"`, `"count"`, or `"prop"`.
+#' @param digits Validated digits, see `check_digits()`.
+#' @param title Title line, e.g. `"# Evidence Matrix"`.
+#' @param ... Passed to `export_lines()`.
 #' @noRd
-print_evidence_matrix <- function(
-  x,
-  selected_mids,
-  format,
-  digits,
-  title,
-  ...
-) {
-  group_cols <- x$meta$group_cols %||% character(0)
-  filtered_long <- dplyr::filter(
-    x$evidence_matrix,
-    mid %in% selected_mids
-  )
+evidence_matrix_lines <- function(x, selected_mids, format, digits, title, ...) {
+  meta <- x$meta
+  em <- x$evidence_matrix
+  group_cols <- meta$group_cols %||% character(0)
+  mids <- meta$mid[meta$mid %in% selected_mids]
+  labels <- mid_labels(mids)
+  tiers <- levels(em$makowski_tier)
 
-  wide_df <- format_evidence_matrix_wide(
-    matrix_long = filtered_long,
-    mid_vals = selected_mids,
-    group_cols = group_cols,
-    format = format,
-    digits = digits
-  )
-
-  as_display <- function(df) {
-    df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)
-    df[[1]] <- as.character(df[[1]])
-    names(df)[1] <- "Evidence Tier"
-    rownames(df) <- NULL
-    df
+  make_table <- function(sub) {
+    tab <- data.frame(`Evidence tier` = tiers, check.names = FALSE, stringsAsFactors = FALSE)
+    for (j in seq_along(mids)) {
+      s <- sub[sub$mid == mids[[j]], , drop = FALSE]
+      s <- s[match(tiers, as.character(s$makowski_tier)), , drop = FALSE]
+      tab[[paste0("MID = ", labels[[j]])]] <- matrix_cells(
+        s$n,
+        s$prop,
+        format,
+        digits[["percent"]]
+      )
+    }
+    tab
   }
 
   if (length(group_cols) == 0L) {
-    out <- insight::export_table(
-      as_display(wide_df),
-      title = title,
-      ...
-    )
+    groups <- list(list(title = title, subtitle = character(0), table = make_table(em)))
+    n_groups <- 0L
   } else {
-    distinct_grps <- dplyr::distinct(
-      wide_df,
-      dplyr::across(dplyr::all_of(group_cols))
-    )
-    table_list <- vector("list", nrow(distinct_grps))
-    title_list <- vector("list", nrow(distinct_grps))
-
-    for (i in seq_len(nrow(distinct_grps))) {
-      grp_row <- distinct_grps[i, , drop = FALSE]
-      sub_wide <- dplyr::inner_join(wide_df, grp_row, by = group_cols) |>
-        dplyr::select(-dplyr::all_of(group_cols))
-
-      table_list[[i]] <- as_display(sub_wide)
-      title_list[[i]] <- paste0(
-        title,
-        " (",
-        group_label(grp_row, group_cols),
-        ")"
+    keys <- unique(em[group_cols])
+    groups <- lapply(seq_len(nrow(keys)), function(i) {
+      sub <- dplyr::semi_join(em, keys[i, , drop = FALSE], by = group_cols)
+      n_group <- sum(sub$n[sub$mid == mids[[1]]])
+      list(
+        title = title_lines(
+          title,
+          c(group_terms(keys[i, , drop = FALSE], group_cols), paste0("n = ", n_group))
+        ),
+        subtitle = character(0),
+        table = make_table(sub)
       )
-    }
-
-    out <- insight::export_table(
-      table_list,
-      title = title_list,
-      ...
-    )
+    })
+    n_groups <- nrow(keys)
   }
 
-  cat(out, "\n", sep = "")
-  invisible(NULL)
-}
-
-#' Pivot long evidence matrix into wide inverted matrix format
-#'
-#' Used for individual (numeric or labelled MIDs) and joint objects
-#' (labelled MIDs such as `"4.0 / 2.0"`).
-#'
-#' @param matrix_long Long evidence matrix tibble.
-#' @param mid_vals MID values or labels to show as columns.
-#' @param group_cols Character vector of additional grouping column names.
-#' @param format `"both"`, `"count"`, or `"prop"`.
-#' @param digits Number of decimal digits for percentages.
-#'
-#' @return A wide tibble with `group_cols` (if any), `makowski_tier` rows, and
-#'   `MID = ...` columns.
-#' @noRd
-format_evidence_matrix_wide <- function(
-  matrix_long,
-  mid_vals,
-  group_cols = character(0),
-  format = "both",
-  digits = 1
-) {
-  formatted_mids <- if (is.numeric(mid_vals)) {
-    format(mid_vals, trim = TRUE, nsmall = 1)
-  } else {
-    as.character(mid_vals)
-  }
-  mid_labels <- stats::setNames(
-    paste0("MID = ", formatted_mids),
-    as.character(mid_vals)
+  cells <- switch(
+    format,
+    both = "cells are n (%)",
+    count = "cells are n",
+    prop = "cells are %"
   )
-
-  cells <- if (format == "both") {
-    sprintf(paste0("%d (%.", digits, "f%%)"), matrix_long$n, matrix_long$prop * 100)
-  } else if (format == "count") {
-    as.character(matrix_long$n)
-  } else {
-    format_pct(matrix_long$prop, digits)
-  }
-
-  formatted_long <- dplyr::mutate(
-    matrix_long,
-    mid_col = unname(mid_labels[as.character(mid)]),
-    cell = cells
-  )
-
-  tidyr::pivot_wider(
-    dplyr::select(
-      formatted_long,
-      dplyr::all_of(group_cols),
-      makowski_tier,
-      mid_col,
-      cell
+  render_print(
+    groups,
+    note = c(
+      polarity_segments(meta$better_is),
+      individuals_text(meta$n_individuals, n_groups),
+      cells,
+      shown_text(length(mids), length(meta$mid))
     ),
-    names_from = mid_col,
-    values_from = cell
-  )
-}
-
-#' Title with `id` and `.by` values of a single-case summary
-#'
-#' @param base Title without suffix.
-#' @param x A certainty object.
-#' @param sub_df The filtered individual summary.
-#'
-#' @return A string.
-#' @noRd
-single_case_title <- function(base, x, sub_df) {
-  header_cols <- c(x$meta$id_col, x$meta$group_cols)
-  header_cols <- header_cols[header_cols %in% names(sub_df)]
-  if (length(header_cols) > 0L && nrow(sub_df) > 0L) {
-    base <- paste0(base, " (", group_label(sub_df[1, , drop = FALSE], header_cols), ")")
-  }
-  base
-}
-
-#' Export a single-case table with an unlimited default table width
-#' @noRd
-export_single_case <- function(display_df, title, ...) {
-  dots <- list(...)
-  if (!"table_width" %in% names(dots)) {
-    dots$table_width <- Inf
-  }
-  do.call(
-    insight::export_table,
-    c(list(x = display_df, title = title), dots)
-  )
-}
-
-#' Format compact single-case (`n_individuals == 1`) summary table for `print.pnp_individual_certainty()`
-#'
-#' @param x A `pnp_individual_certainty` object with `n_individuals == 1L`.
-#' @param selected_mids Vector of selected MID values/labels.
-#' @param digits Number of decimal digits for percentages.
-#' @param ... Additional arguments passed to `insight::export_table()`.
-#'
-#' @return Formatted string from `insight::export_table()`.
-#' @noRd
-format_single_case_summary <- function(x, selected_mids, digits = 1, ...) {
-  sub_df <- dplyr::filter(x$individual_summary, mid %in% selected_mids)
-  est_digits <- max(2L, as.integer(digits))
-  ci_pct <- round((x$meta$ci %||% 0.95) * 100)
-  ci_col_name <- paste0("Median (", ci_pct, "% CI)")
-
-  mid_display <- if (is.numeric(sub_df$mid)) {
-    format(sub_df$mid, trim = TRUE, nsmall = 1)
-  } else {
-    as.character(sub_df$mid)
-  }
-
-  display_df <- data.frame(
-    MID = mid_display,
-    stringsAsFactors = FALSE,
-    check.names = FALSE
-  )
-  display_df[[ci_col_name]] <- sprintf(
-    paste0("%.", est_digits, "f [%.", est_digits, "f, %.", est_digits, "f]"),
-    sub_df$median,
-    sub_df$ci_low,
-    sub_df$ci_high
-  )
-  display_df[["PD"]] <- format_pct(sub_df$pd, digits)
-  display_df[["Improvement"]] <- format_pct(sub_df$improvement_prob, digits)
-  display_df[["ROPE"]] <- format_pct(sub_df$rope_prob, digits)
-  display_df[["Deterioration"]] <- format_pct(sub_df$deterioration_prob, digits)
-  display_df[["Evidence Tier"]] <- as.character(sub_df$makowski_tier)
-
-  export_single_case(
-    display_df,
-    single_case_title("# Individual Clinical Significance Summary", x, sub_df),
     ...
   )
 }
 
-#' Format compact single-case summary table for `print.pnp_joint_certainty()`
+# Single case -------------------------------------------------------------------
+
+#' Lines of the print of a result for a single individual
 #'
-#' @inheritParams format_single_case_summary
+#' Median, credible interval, and PD do not depend on the MID and stand in
+#' one line under the title; the MID-dependent probabilities form the table.
+#'
+#' @inheritParams evidence_matrix_lines
 #' @noRd
-format_joint_single_case_summary <- function(x, selected_mids, digits = 1, ...) {
-  sub_df <- dplyr::filter(x$individual_summary, mid %in% selected_mids)
-  est_digits <- max(2L, as.integer(digits))
-  ci_pct <- round((x$meta$ci %||% 0.95) * 100)
+single_case_lines <- function(x, selected_mids, digits, title, ...) {
+  meta <- x$meta
+  joint <- inherits(x, "pnp_joint_certainty")
+  mids <- meta$mid[meta$mid %in% selected_mids]
+  labels <- mid_labels(mids)
+  s <- x$individual_summary
+  s <- s[match(mids, s$mid), , drop = FALSE]
 
-  display_df <- data.frame(
-    MID = as.character(sub_df$mid),
-    stringsAsFactors = FALSE,
-    check.names = FALSE
-  )
-
-  for (vn in x$meta$value_cols) {
-    col_lbl <- paste0(vn, " (", ci_pct, "% CI)")
-    display_df[[col_lbl]] <- sprintf(
-      paste0("%.", est_digits, "f [%.", est_digits, "f, %.", est_digits, "f]"),
-      sub_df[[paste0("median_", vn)]],
-      sub_df[[paste0("ci_low_", vn)]],
-      sub_df[[paste0("ci_high_", vn)]]
+  d_est <- digits[["estimate"]]
+  d_pct <- digits[["percent"]]
+  ci_lab <- ci_label(meta$ci)
+  estimate_line <- function(lead, median, lo, hi, pd) {
+    paste0(
+      lead, " = ", format_decimal(median, d_est), ", ",
+      ci_lab, " [", format_decimal(lo, d_est), ", ", format_decimal(hi, d_est), "], ",
+      "PD = ", format_pct(pd, d_pct)
     )
   }
 
-  display_df[["Joint PD"]] <- format_pct(sub_df$joint_pd, digits)
-  display_df[["Joint Improvement"]] <- format_pct(sub_df$joint_improvement_prob, digits)
-  display_df[["Joint ROPE"]] <- format_pct(sub_df$joint_rope_prob, digits)
-  display_df[["Joint Deterioration"]] <- format_pct(sub_df$joint_deterioration_prob, digits)
-  display_df[["Evidence Tier"]] <- as.character(sub_df$makowski_tier)
+  if (joint) {
+    estimates <- vapply(
+      meta$value_cols,
+      function(vn) {
+        estimate_line(
+          paste0(vn, ": median change"),
+          s[[paste0("median_", vn)]][[1]],
+          s[[paste0("ci_low_", vn)]][[1]],
+          s[[paste0("ci_high_", vn)]][[1]],
+          s[[paste0("pd_", vn)]][[1]]
+        )
+      },
+      character(1),
+      USE.NAMES = FALSE
+    )
+    estimates <- c(estimates, paste0("Joint PD = ", format_pct(s$joint_pd[[1]], d_pct)))
+    rows <- c(
+      "Joint improvement" = "joint_improvement_prob",
+      "Joint ROPE" = "joint_rope_prob",
+      "Joint deterioration" = "joint_deterioration_prob"
+    )
+  } else {
+    estimates <- estimate_line(
+      "Median change",
+      s$median[[1]],
+      s$ci_low[[1]],
+      s$ci_high[[1]],
+      s$pd[[1]]
+    )
+    rows <- c(
+      Improvement = "improvement_prob",
+      ROPE = "rope_prob",
+      Deterioration = "deterioration_prob"
+    )
+  }
+  estimates <- unlist(lapply(estimates, strwrap, width = print_width, exdent = 4))
 
-  export_single_case(
-    display_df,
-    single_case_title("# Joint Individual Clinical Significance Summary", x, sub_df),
+  tab <- data.frame(
+    Probability = c(names(rows), "Evidence tier"),
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  for (j in seq_along(mids)) {
+    tab[[paste0("MID = ", labels[[j]])]] <- c(
+      vapply(rows, function(col) format_pct(s[[col]][[j]], d_pct), character(1), USE.NAMES = FALSE),
+      short_tier(s$makowski_tier[[j]])
+    )
+  }
+
+  header_cols <- c(meta$id_col, meta$group_cols)
+  header_cols <- header_cols[header_cols %in% names(s)]
+  groups <- list(list(
+    title = title_lines(title, group_terms(s, header_cols)),
+    subtitle = estimates,
+    table = tab
+  ))
+  render_print(
+    groups,
+    note = c(
+      polarity_segments(meta$better_is),
+      individuals_text(1L),
+      "cells are posterior probabilities",
+      shown_text(length(mids), length(meta$mid))
+    ),
+    ...
+  )
+}
+
+# Cohort ------------------------------------------------------------------------
+
+#' Lines of the cohort print
+#'
+#' @inheritParams evidence_matrix_lines
+#' @noRd
+cohort_lines <- function(x, selected_mids, digits, title, ...) {
+  meta <- x$meta
+  cs <- x$cohort_summary
+  group_cols <- meta$group_cols %||% character(0)
+  mids <- meta$mid[meta$mid %in% selected_mids]
+  labels <- mid_labels(mids)
+  d_pct <- digits[["percent"]]
+
+  cell <- function(r, share) {
+    paste0(
+      format_decimal(100 * r[[paste0(share, "_median")]], d_pct), " [",
+      format_decimal(100 * r[[paste0(share, "_ci_low")]], d_pct), ", ",
+      format_decimal(100 * r[[paste0(share, "_ci_high")]], d_pct), "]"
+    )
+  }
+  make_table <- function(sub) {
+    tab <- data.frame(
+      Proportion = c("Improvement", "ROPE", "Deterioration"),
+      check.names = FALSE,
+      stringsAsFactors = FALSE
+    )
+    for (j in seq_along(mids)) {
+      r <- sub[sub$mid == mids[[j]], , drop = FALSE]
+      tab[[paste0("MID = ", labels[[j]])]] <- c(
+        cell(r, "improvement"),
+        cell(r, "rope"),
+        cell(r, "deterioration")
+      )
+    }
+    tab
+  }
+
+  if (length(group_cols) == 0L) {
+    groups <- list(list(title = title, subtitle = character(0), table = make_table(cs)))
+    n_groups <- 0L
+    n_individuals <- cs$n_individuals[[1]]
+  } else {
+    keys <- unique(cs[group_cols])
+    groups <- lapply(seq_len(nrow(keys)), function(i) {
+      sub <- dplyr::semi_join(cs, keys[i, , drop = FALSE], by = group_cols)
+      list(
+        title = title_lines(
+          title,
+          c(
+            group_terms(keys[i, , drop = FALSE], group_cols),
+            paste0("n = ", sub$n_individuals[[1]])
+          )
+        ),
+        subtitle = character(0),
+        table = make_table(sub)
+      )
+    })
+    n_groups <- nrow(keys)
+    n_individuals <- meta$n_individuals %||%
+      sum(unique(cs[c(group_cols, "n_individuals")])$n_individuals)
+  }
+
+  n_draws <- unique(cs$n_draws)
+  draws_text <- if (length(n_draws) == 1L) {
+    paste(n_draws, "draws")
+  } else {
+    paste(min(n_draws), "to", max(n_draws), "draws")
+  }
+  render_print(
+    groups,
+    note = c(
+      polarity_segments(meta$better_is),
+      individuals_text(n_individuals, n_groups),
+      draws_text,
+      paste0("cells are median [", ci_label(meta$ci), "], in %"),
+      shown_text(length(mids), length(meta$mid))
+    ),
     ...
   )
 }

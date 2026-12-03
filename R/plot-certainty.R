@@ -401,17 +401,19 @@ plot_individual_sensitivity <- function(
   x_lab = NULL,
   y_lab = NULL,
   facet = TRUE,
-  ...
+  ...,
+  call = rlang::caller_env()
 ) {
-  direction <- check_direction(direction)
-  check_thresholds(thresholds)
+  direction <- check_direction(direction, call = call)
+  check_thresholds(thresholds, call = call)
 
   selected_mids <- resolve_print_mids(
     available_mids = x$meta$mid,
     mid_select = mid_select,
     mid_bounds = x$meta$mid_bounds,
     single = FALSE,
-    default_all = TRUE
+    default_all = TRUE,
+    call = call
   )
 
   build_sensitivity_plot(
@@ -425,7 +427,8 @@ plot_individual_sensitivity <- function(
     y_lab = y_lab,
     facet = facet,
     label_prefix = "",
-    ...
+    ...,
+    call = call
   )
 }
 
@@ -444,16 +447,18 @@ plot_joint_sensitivity <- function(
   x_lab = NULL,
   y_lab = NULL,
   facet = TRUE,
-  ...
+  ...,
+  call = rlang::caller_env()
 ) {
-  direction <- check_direction(direction)
-  check_thresholds(thresholds)
+  direction <- check_direction(direction, call = call)
+  check_thresholds(thresholds, call = call)
 
   selected_mids <- resolve_joint_mid_select(
     meta = x$meta,
     mid_select = mid_select,
     single = FALSE,
-    default_all = TRUE
+    default_all = TRUE,
+    call = call
   )
 
   build_sensitivity_plot(
@@ -468,7 +473,8 @@ plot_joint_sensitivity <- function(
     y_lab = y_lab,
     facet = facet,
     label_prefix = "Joint ",
-    ...
+    ...,
+    call = call
   )
 }
 
@@ -495,7 +501,7 @@ check_direction <- function(direction, call = rlang::caller_env()) {
         "x" = "Argument {.arg direction} must be one of {.val both}, {.val improvement}, or {.val deterioration}.",
         "i" = "Received {.val {direction}}."
       ),
-      class = error_class("bad_outcome"),
+      class = error_class("bad_direction"),
       call = call
     )
   }
@@ -531,11 +537,13 @@ build_sensitivity_plot <- function(
   y_lab,
   facet,
   label_prefix,
-  ...
+  ...,
+  call = rlang::caller_env()
 ) {
   fill_scale <- resolve_sensitivity_fill_scale(
     color_palette = color_palette,
-    direction = direction
+    direction = direction,
+    call = call
   )
 
   if (is.null(y_lab)) {
@@ -657,8 +665,12 @@ build_sensitivity_plot <- function(
 #'
 #' @return A `ggplot2` continuous fill scale.
 #' @noRd
-resolve_sensitivity_fill_scale <- function(color_palette, direction = "both") {
-  check_color_palette(color_palette)
+resolve_sensitivity_fill_scale <- function(
+  color_palette,
+  direction = "both",
+  call = rlang::caller_env()
+) {
+  check_color_palette(color_palette, call = call)
   opts <- color_palette_options()
   carto_options <- opts$carto
   viridis_options <- opts$viridis

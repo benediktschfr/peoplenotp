@@ -425,13 +425,24 @@ compute_joint_mid_step <- function(
 #'
 #' @param data A data frame.
 #' @param cols Character vector of column names (may be empty).
+#' @param first_appearance Whether groups are numbered by first appearance in
+#'   `data` (`TRUE`) or in sorted order (`FALSE`, default).
 #'
 #' @return A list with `code` (integer vector, one entry per row) and `keys`
 #'   (tibble with one row per observed group, row `k` matching code `k`).
 #' @noRd
-group_codes <- function(data, cols) {
+group_codes <- function(data, cols, first_appearance = FALSE) {
   if (length(cols) == 0L) {
     return(list(code = rep(1L, nrow(data)), keys = tibble::tibble(.rows = 1L)))
+  }
+
+  if (isTRUE(first_appearance)) {
+    df <- tibble::as_tibble(data[cols])
+    keys <- dplyr::distinct(df)
+    keys$.pnp_code <- seq_len(nrow(keys))
+    code <- dplyr::left_join(df, keys, by = cols)$.pnp_code
+    keys$.pnp_code <- NULL
+    return(list(code = code, keys = keys))
   }
 
   grouped <- dplyr::group_by(

@@ -24,8 +24,8 @@ color_palette_options <- function() {
 #'
 #' @return Character vector of `n` colours.
 #' @noRd
-palette_ramp <- function(color_palette, n) {
-  check_color_palette(color_palette)
+palette_ramp <- function(color_palette, n, call = rlang::caller_env()) {
+  check_color_palette(color_palette, call = call)
   opts <- color_palette_options()
 
   if (color_palette %in% opts$carto) {

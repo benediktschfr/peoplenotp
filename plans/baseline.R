@@ -481,3 +481,100 @@ rename_3 <- function(cases) {
     case
   })
 }
+
+# Phase 4 additions ------------------------------------------------------------
+# Name of the function a user would call in an edge-case expression
+expected_call_name <- function(expr) {
+  while (is.call(expr)) {
+    nm <- rlang::call_name(expr)
+    if (identical(nm, "capture.output")) {
+      expr <- expr[[2]]
+      next
+    }
+    return(nm)
+  }
+  NA_character_
+}
+
+# Compare edge cases with a Phase 3 style reference: classes after the
+# intended rename, identical message, header naming the user-called function.
+compare_edges_mapped <- function(label, class_map = c(
+  peoplenotp_error_bad_outcome = "peoplenotp_error_bad_direction"
+)) {
+  pkgload::load_all(".", quiet = TRUE)
+  ref <- readRDS(file.path("plans/baseline", paste0(label, "-full.rds")))$edges
+  new <- run_edges_full()
+  cases <- edge_cases()
+  do.call(rbind, lapply(names(ref), function(nm) {
+    o <- ref[[nm]]
+    n <- new[[nm]]
+    old_class <- ifelse(o$class %in% names(class_map), class_map[o$class], o$class)
+    new_call_name <- if (is.na(n$call)) NA_character_ else rlang::call_name(str2lang(n$call))
+    data.frame(
+      case = nm,
+      status_class = identical(o$status, n$status) && identical(unname(old_class), n$class),
+      message = identical(o$message, n$message),
+      header_ok = identical(n$status, "ran") || identical(new_call_name, expected_call_name(cases[[nm]]$expr)),
+      old_call = substr(o$call, 1, 60),
+      new_call = substr(n$call, 1, 60)
+    )
+  }))
+}
+
+# Phase 4: intended changes to the data structures, applied to a Phase 3
+# reference. `.by` groups of cohort results now follow first appearance in the
+# data instead of sorted order; rows are re-ordered within each MID step.
+rename_4 <- function(cases) {
+  lv <- unique(baseline_data()$group)
+  reorder <- function(df) {
+    if (is.null(df) || !"group" %in% names(df)) {
+      return(df)
+    }
+    mid_rank <- match(df$mid, unique(df$mid))
+    df[order(mid_rank, match(df$group, lv)), , drop = FALSE]
+  }
+  lapply(cases, function(case) {
+    if ("pnp_cohort_certainty" %in% case$class) {
+      case$object["cohort_summary"] <- list(reorder(case$object$cohort_summary))
+      # `draws` is NULL when keep_draws = FALSE; keep the element
+      case$object["draws"] <- list(reorder(case$object$draws))
+      case$extractors["cohort_summary"] <- list(reorder(case$extractors$cohort_summary))
+    }
+    case
+  })
+}
+
+# Phase 4: the print layout is rewritten, so prints cannot be compared line by
+# line. Instead, every number of the old print must still be in the new one.
+# Matrices and cohort prints: as a multiset. Single cases: as a set, because
+# the old print repeated the MID-independent median on every MID row.
+print_tokens <- function(lines) {
+  txt <- paste(lines, collapse = " ")
+  regmatches(txt, gregexpr("-?[0-9]+(\\.[0-9]+)?%?", txt))[[1]]
+}
+
+compare_print_content <- function(label) {
+  pkgload::load_all(".", quiet = TRUE)
+  old <- readRDS(file.path("plans/baseline", paste0(label, "-full.rds")))$cases
+  new <- make_full_baseline()
+  do.call(rbind, lapply(names(new), function(nm) {
+    o <- print_tokens(old[[nm]]$print)
+    n <- print_tokens(new[[nm]]$print)
+    single <- identical(old[[nm]]$object$meta$n_individuals, 1L)
+    missing <- if (single) {
+      setdiff(unique(o), unique(n))
+    } else {
+      to <- table(o)
+      tn <- table(n)
+      names(to)[to > ifelse(names(to) %in% names(tn), tn[names(to)], 0L)]
+    }
+    data.frame(
+      case = nm,
+      rule = if (single) "set" else "multiset",
+      old_lines = length(old[[nm]]$print),
+      new_lines = length(new[[nm]]$print),
+      max_width_new = max(nchar(new[[nm]]$print)),
+      missing_tokens = paste(missing, collapse = " ")
+    )
+  }))
+}

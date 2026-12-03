@@ -241,7 +241,12 @@ test_that("cohort_certainty() is invariant to row order and honors custom column
 
   a <- cohort_certainty(d, mid = 3, better_is = "higher", .by = grp)
   b <- cohort_certainty(shuffled, mid = 3, better_is = "higher", .by = grp)
-  expect_equal(a$cohort_summary, b$cohort_summary)
+  # .by groups appear in order of first appearance, so the shuffled input can
+  # list them in another order; the values per group are identical
+  expect_equal(
+    dplyr::arrange(b$cohort_summary, grp),
+    dplyr::arrange(a$cohort_summary, grp)
+  )
   expect_equal(
     dplyr::arrange(b$draws, grp, .draw),
     dplyr::arrange(a$draws, grp, .draw)
@@ -429,7 +434,7 @@ test_that("print.pnp_cohort_certainty() prints a titled summary per .by group", 
 
   expect_output(
     out <- print(cohort_certainty(d, mid = c(2, 4), better_is = "higher")),
-    "Cohort Clinical Significance Summary"
+    "# Cohort Certainty"
   )
   expect_s3_class(out, "pnp_cohort_certainty")
 
@@ -438,7 +443,7 @@ test_that("print.pnp_cohort_certainty() prints a titled summary per .by group", 
     "grp = B"
   )
   expect_output(
-    print(cohort_certainty(d, mid = 2, ci = 0.9, better_is = "higher"), digits = 2),
+    print(cohort_certainty(d, mid = 2, ci = 0.9, better_is = "higher"), digits = c(percent = 2)),
     "90% CrI"
   )
   expect_error(
@@ -458,4 +463,35 @@ test_that("classify_draws() implements the shared boundary and direction rules",
   higher <- classify_draws(x, -5, 5, "higher")
   expect_equal(higher$improvement, lower$deterioration)
   expect_equal(higher$deterioration, lower$improvement)
+})
+
+test_that("cohort_certainty() lists .by groups in order of first appearance", {
+  d <- make_cohort_random()
+  d$grp <- ifelse(d$grp == "A", "Waitlist", "Intervention")
+
+  res <- cohort_certainty(d, mid = c(2, 4), better_is = "higher", .by = grp)
+  # Waitlist comes first in the data; alphabetical order would put it second
+  expect_identical(
+    unique(res$cohort_summary$grp),
+    c("Waitlist", "Intervention")
+  )
+  expect_identical(unique(res$draws$grp), c("Waitlist", "Intervention"))
+  # Within each MID step, groups follow the same order
+  expect_identical(
+    res$cohort_summary$grp,
+    rep(c("Waitlist", "Intervention"), times = 2L)
+  )
+
+  # Reversing the data reverses the group order, with identical values
+  rev_res <- cohort_certainty(
+    d[nrow(d):1, ],
+    mid = c(2, 4),
+    better_is = "higher",
+    .by = grp
+  )
+  expect_identical(unique(rev_res$cohort_summary$grp), c("Intervention", "Waitlist"))
+  expect_equal(
+    dplyr::arrange(rev_res$cohort_summary, mid, grp),
+    dplyr::arrange(res$cohort_summary, mid, grp)
+  )
 })

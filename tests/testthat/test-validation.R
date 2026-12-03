@@ -255,3 +255,95 @@ test_that("every package error carries the shared parent class", {
   )
   expect_false(inherits(cnd, "peoplenotp_error_bad_ci_width"))
 })
+
+test_that("errors name the function the user called, not an internal helper", {
+  d <- make_valid_draws()
+  ind <- individual_certainty(d, mid = c(1, 2), better_is = "lower")
+  joint <- joint_certainty(
+    d,
+    values = c(.epred, y2),
+    mid = list(c(1, 2), c(1, 2)),
+    better_is = "lower"
+  )
+  coh <- cohort_certainty(d, mid = 2, better_is = "lower")
+  lm_fit <- stats::lm(mpg ~ wt, data = datasets::mtcars)
+  dup <- dplyr::bind_rows(d, d)
+  with_na <- d
+  with_na$.epred[[3]] <- NA
+
+  # Each element: the call a user would write, named by the function whose
+  # name must appear in the error header
+  calls <- list(
+    list("individual_certainty", quote(individual_certainty(d, mid = -1, better_is = "lower"))),
+    list("individual_certainty", quote(individual_certainty(d, mid = 2))),
+    list("individual_certainty", quote(individual_certainty(d, mid = 2, better_is = "up"))),
+    list("individual_certainty", quote(individual_certainty(d, mid = 2, better_is = "lower", value = nope))),
+    list("individual_certainty", quote(individual_certainty(d, mid = 2, better_is = "lower", .by = nope))),
+    list("individual_certainty", quote(individual_certainty(dplyr::rename(d, p = id), mid = 2, better_is = "lower"))),
+    list("individual_certainty", quote(individual_certainty(with_na, mid = 2, better_is = "lower"))),
+    list("individual_certainty", quote(individual_certainty(dup, mid = 2, better_is = "lower"))),
+    list("individual_certainty", quote(individual_certainty(d, mid = 2, better_is = "lower", ci = 2))),
+    list("joint_certainty", quote(joint_certainty(d, values = c(.epred, y2), mid = c(1, 2, 3), better_is = "lower"))),
+    list("joint_certainty", quote(joint_certainty(d, values = c(.epred, y2), mid = 2))),
+    list("joint_certainty", quote(joint_certainty(d, values = c(.epred, y2), mid = 2, better_is = c("lower", "up")))),
+    list("joint_certainty", quote(joint_certainty(d, values = .epred, mid = 2, better_is = "lower"))),
+    list("joint_certainty", quote(joint_certainty(dup, values = c(.epred, y2), mid = 2, better_is = "lower"))),
+    list("cohort_certainty", quote(cohort_certainty(d, mid = 2))),
+    list("cohort_certainty", quote(cohort_certainty(with_na, mid = 2, better_is = "lower"))),
+    list("cohort_certainty", quote(cohort_certainty(d[d$id == "P1", ], mid = 2, better_is = "lower"))),
+    list("cohort_certainty", quote(cohort_certainty(d, mid = 2, better_is = "lower", keep_draws = NA))),
+    list("plot", quote(plot(ind, type = "x"))),
+    list("plot", quote(plot(ind, alpha = 2))),
+    list("plot", quote(plot(ind, mid_select = 9))),
+    list("plot", quote(plot(ind, color_by = "nope"))),
+    list("plot", quote(plot(ind, color_palette = "nope"))),
+    list("plot", quote(plot(ind, type = "sensitivity", direction = "x"))),
+    list("plot", quote(plot(ind, type = "sensitivity", thresholds = 0))),
+    list("plot", quote(plot(ind, type = "sensitivity", mid_select = 9))),
+    list("plot", quote(plot(ind, type = "sensitivity", color_palette = "nope"))),
+    list("plot", quote(plot(joint, mid_select = 9))),
+    list("plot", quote(plot(joint, type = "sensitivity", direction = "x"))),
+    list("plot", quote(plot(joint, type = "sensitivity", thresholds = 2))),
+    list("plot", quote(plot(joint, type = "sensitivity", color_palette = "nope"))),
+    list("plot", quote(plot(joint, outcomes_select = c("y2", "y2")))),
+    list("print", quote(print(ind, format = "x"))),
+    list("print", quote(print(ind, digits = 1))),
+    list("print", quote(print(ind, mid_select = 9))),
+    list("print", quote(print(joint, mid_select = 9))),
+    list("print", quote(print(coh, mid_select = 9))),
+    list("print", quote(print(coh, digits = 1))),
+    list("get_sensitivity_grid", quote(get_sensitivity_grid(ind, thresholds = 0))),
+    list("get_sensitivity_grid", quote(get_sensitivity_grid(42))),
+    list("get_evidence_matrix", quote(get_evidence_matrix(coh))),
+    list("get_cohort_summary", quote(get_cohort_summary(ind))),
+    list("geom_rope", quote(geom_rope())),
+    list("geom_rops", quote(geom_rops(x_range = c(-1, 1)))),
+    list("geom_rope_summary", quote(geom_rope_summary(filled = NA))),
+    list("plot_ppc", quote(plot_ppc("x"))),
+    list("plot_ppc", quote(plot_ppc(lm_fit, alpha = 2))),
+    list("plot_trace", quote(plot_trace("x"))),
+    list("plot_trace", quote(plot_trace(lm_fit, sigma = NA))),
+    list("plot_trace", quote(plot_trace(lm_fit, facet_ncol = 0)))
+  )
+
+  for (case in calls) {
+    cnd <- rlang::catch_cnd(eval(case[[2]]), classes = "error")
+    expect_s3_class(cnd, "peoplenotp_error")
+    expect_identical(
+      rlang::call_name(cnd$call),
+      case[[1]],
+      info = paste(deparse(case[[2]]), collapse = " ")
+    )
+  }
+})
+
+test_that("the sensitivity direction error has its own class", {
+  d <- make_valid_draws()
+  ind <- individual_certainty(d, mid = c(1, 2), better_is = "lower")
+  expect_error(
+    plot(ind, type = "sensitivity", direction = "x"),
+    class = "peoplenotp_error_bad_direction"
+  )
+  expect_false("bad_outcome" %in% names(error_types))
+  expect_true("bad_direction" %in% names(error_types))
+})

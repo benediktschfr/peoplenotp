@@ -86,7 +86,7 @@ test_that("joint_certainty() supports >= 3 outcomes, .by grouping, and single-ca
   expect_equal(res3$individual_summary$joint_rope_prob, c(1, 0))
 
   out_print <- paste(capture.output(print(res3)), collapse = "\n")
-  expect_match(out_print, "# Joint Clinical Significance Evidence Matrix")
+  expect_match(out_print, "# Joint Evidence Matrix")
   expect_match(out_print, "group = Control")
   expect_match(out_print, "group = Treatment")
 
@@ -114,10 +114,10 @@ test_that("joint_certainty() supports >= 3 outcomes, .by grouping, and single-ca
   expect_equal(res_single$individual_summary$joint_improvement_prob, 1)
 
   out_single <- paste(capture.output(print(res_single)), collapse = "\n")
-  expect_match(out_single, "# Joint Individual Clinical Significance Summary")
-  expect_match(out_single, "y1 \\(95% CI\\)")
-  expect_match(out_single, "y2 \\(95% CI\\)")
-  expect_match(out_single, "Definite Improvement \\(>99%\\)")
+  expect_match(out_single, "# Joint Individual Certainty")
+  expect_match(out_single, "y1: median change = .*95% CrI")
+  expect_match(out_single, "y2: median change = .*95% CrI")
+  expect_match(out_single, "Definite Improvement")
   expect_false(grepl("Probable Deterioration", out_single))
 })
 

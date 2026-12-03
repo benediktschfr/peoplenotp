@@ -217,14 +217,15 @@ plot_ppc <- function(
 #' @param model A fitted model object.
 #' @return A single character string, or `NULL` if no response was found.
 #' @noRd
-resolve_outcome_column <- function(model) {
+resolve_outcome_column <- function(model, call = rlang::caller_env()) {
   if (isTRUE(insight::is_multivariate(model))) {
     cli::cli_abort(
       c(
         "x" = "{.fn plot_ppc} does not support multivariate models.",
         "i" = "Fit and check each response separately."
       ),
-      class = error_class("multivariate_model")
+      class = error_class("multivariate_model"),
+      call = call
     )
   }
 

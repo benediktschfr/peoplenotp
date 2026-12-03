@@ -53,6 +53,7 @@ All changes are breaking unless marked otherwise.
 |---|---|---|---|---|
 | `x$matrix_data` (wide, formatted strings), `x$meta$matrix_long` | `x$evidence_matrix` (long: `n`, `prop`) | `\$matrix_data\b\|\$matrix_long\b` | none |  |
 | class `pnp_joint_individual_certainty` | class `c("pnp_joint_certainty", "pnp_certainty")` | `pnp_joint_individual_certainty` | none | All three result classes now also inherit from `pnp_certainty` (`pnp_individual_certainty`, `pnp_cohort_certainty` keep their names). |
+| `x$meta$value_col` (individual and cohort results) | `x$meta$value_cols` (as in joint results); cohort results also gain `x$meta$n_individuals` | `meta\$value_col\b` | none | Phase 3. Shared `$meta` fields are documented in `?individual_certainty`, section Metadata. |
 
 ## Arguments
 
@@ -75,6 +76,26 @@ All changes are breaking unless marked otherwise.
 | `NA` draws silently dropped (individual, joint); missing draw column ignored; duplicate rows per individual and draw silently pooled; unequal draw counts accepted | errors: `peoplenotp_error_missing_values`, `_missing_column`, `_duplicate_draws`, `_unequal_draws` (the policy `cohort_certainty()` already had) | n/a | n/a | Book scan: no NA draws, duplicates, or unequal draws in any reached call. One call loses `.draw` (see findings). |
 | `mid_select` could be a position (e.g. `1` for the first joint or labelled MID) | `mid_select` is the MID value (`2`, `c(-10, 5)`, one value per outcome for joint) or the printed label (`"2.0"`, `"[-10.0, 5.0]"`, `"4.0 / 2.0"`) | `\bmid_select\s*=` | none | Book does not use `mid_select`. |
 | error classes `peoplenotp_error_bad_ci_width`, `_bad_include_marginals`, `_bad_keep_outcome`, `_bad_new_levels`, `_bad_facet_ncol`, `_bad_patchwork_ncol`; unclassed errors in `geom_rope()`/`geom_rops()` | `_bad_ci`, `_bad_flag` (x3), `_bad_ncol` (x2), `_missing_range`; every error also has the parent class `peoplenotp_error` | `peoplenotp_error_` | none |  |
+| error class `peoplenotp_error_bad_outcome` (invalid sensitivity `direction`) | `peoplenotp_error_bad_direction`; new class `peoplenotp_error_bad_digits` | `bad_outcome\b` | none | Phase 4. `bad_outcomes_select` (plot `outcomes_select`) is a different class and is unchanged. |
+| error headers showed internal helpers (`Error in plot_individual_sensitivity(...)`) or nothing | every error names the function the user called (`Error in individual_certainty()`, `plot()`, `print()`) | n/a | n/a | Covered by tests for 50 calls across all exported functions. |
+
+## Printed output (Phase 4)
+
+| Old | New | Search pattern | Book hits (file: lines) | Note |
+|---|---|---|---|---|
+| title `# Clinical Significance Evidence Matrix` (individual print) | `# Evidence Matrix` | `Clinical Significance Evidence Matrix` | `04-quantifying-individual-change.qmd`: 404<br>`05-racing-against-time.qmd`: 397 | Book prose that names the printed title. With `.by`, group titles read `# Evidence Matrix (group = Waitlist, n = 6)`. |
+| `# Joint Clinical Significance Evidence Matrix` | `# Joint Evidence Matrix` | `Joint Clinical Significance Evidence Matrix` | none |  |
+| `# Individual Clinical Significance Summary` (single case) | `# Individual Certainty` | `Individual Clinical Significance Summary` | none | The id and `.by` values stay in parentheses, e.g. `(id = P03, group = Waitlist)`. |
+| `# Joint Individual Clinical Significance Summary` | `# Joint Individual Certainty` | `Joint Individual Clinical Significance Summary` | none |  |
+| `# Cohort Clinical Significance Summary` | `# Cohort Certainty` | `Cohort Clinical Significance Summary` | none |  |
+| row label `Evidence Tier` | `Evidence tier` | `Evidence Tier` | `04-quantifying-individual-change.qmd`: 202, 205 | Book hits describe the tier as "the last column" / "far right of the summary table" of the single-case print. In the new single-case print the tier is the last row of a table with the MIDs as columns, so the prose needs a manual rewrite. The column name `makowski_tier` of `$individual_summary` is unchanged. |
+| single-case table `MID \| Median (95% CI) \| PD \| Improvement \| ROPE \| Deterioration \| Evidence Tier` | one line under the title, `Median change = <x>, 95% CrI [<lo>, <hi>], PD = <p>`, then a table with rows Improvement, ROPE, Deterioration, Evidence tier and one column per MID | `Median \(95% CI\)` | none | Book prose that describes the old table (ch 4, lines 198 to 206) needs a manual rewrite. Single-case tier labels lose their threshold, e.g. `Definite Improvement` instead of `Definite Improvement (>99%)`; the evidence matrix keeps the full labels. |
+| interval label `95% CI` in print output and joint plot axes | `95% CrI` (or `<ci>% CrI`); all intervals are equal-tailed | `\b[0-9.]+% CI\b` | none | Plot axis labels follow in Phase 5. |
+| cohort print: one column per share (`Improvement (% median [95% CrI])`, ...) and one row per MID | one column per MID and rows `Improvement`, `ROPE`, `Deterioration` under the header `Proportion`; note: `cells are median [95% CrI], in %` | `% median \[` | none | The `N` column moved into the note (`12 individuals`). |
+| `print(x, digits = 1)` (a single number for percentages) | `print(x, digits = c(estimate = 2, percent = 1))`; partial vectors such as `c(percent = 0)` are allowed; an unnamed number is an error (`peoplenotp_error_bad_digits`) | `print\([^)]*digits\s*=` | none | No book print call uses `digits`. (`digits = 1` in ch 13, line 1143, is an argument of the book's own helper.) |
+| cohort print always showed every MID | first, middle, and last MID by default (note: `3 of 10 MIDs shown`); new argument `print(x, mid_select = )` with the same rules as for individual results | `mid_select\s*=` | none | Book cohort calls use 1 to 3 MIDs, so their prints are not shortened. |
+| cohort `.by` groups sorted alphabetically (`$cohort_summary`, `$draws`, print) | groups in order of first appearance in `data`, as for individual and joint results | n/a | n/a | No book cohort call uses `.by`. |
+| MID labels of integer input: `[-10, 5]`, `MID = 10` | always one decimal at least: `[-10.0, 5.0]`, `MID = 10.0` | `MID = [0-9]+(?![0-9.])` | `12-writing-it-up.qmd`: 294<br>`13-putting-it-all-together.qmd`: 716 | Also changes `x$meta$mid` and `mid_bounds$mid_label` for integer list input. Both book hits (`MID = 15` in ch 12:294, `MID = 3 to 8 pts` in ch 13:716) are prose and may stay. |
 
 ## Book scan findings (Phase 2b)
 
