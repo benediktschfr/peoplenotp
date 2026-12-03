@@ -9,8 +9,8 @@
 #'
 #' Computes outcome-specific posterior medians, credible intervals, and
 #' marginal Probabilities of Direction (`pd_<outcome>`), alongside joint
-#' posterior probabilities (`joint_pd`, `joint_rope_pct`,
-#' `joint_improvement_pct`, `joint_deterioration_pct`), `directed_certainty`,
+#' posterior probabilities (`joint_pd`, `joint_rope_prob`,
+#' `joint_improvement_prob`, `joint_deterioration_prob`), `directed_certainty`,
 #' `signed_certainty`, ordered Makowski evidence tiers (`makowski_tier`), and an
 #' inverted Joint Clinical Significance Evidence Matrix (optionally stratified
 #' by `.by` grouping variables).
@@ -24,11 +24,11 @@
 #'
 #' | Condition | Tier |
 #' |:----------|:-----|
-#' | `joint_deterioration_pct > 0.99` | Definite Deterioration (>99%) |
-#' | `joint_deterioration_pct > 0.975` | Probable Deterioration (>97.5%) |
-#' | `joint_rope_pct > 0.975` | Practically Equivalent (>97.5% ROPE) |
-#' | `joint_improvement_pct > 0.99` | Definite Improvement (>99%) |
-#' | `joint_improvement_pct > 0.975` | Probable Improvement (>97.5%) |
+#' | `joint_deterioration_prob > 0.99` | Definite Deterioration (>99%) |
+#' | `joint_deterioration_prob > 0.975` | Probable Deterioration (>97.5%) |
+#' | `joint_rope_prob > 0.975` | Practically Equivalent (>97.5% ROPE) |
+#' | `joint_improvement_prob > 0.99` | Definite Improvement (>99%) |
+#' | `joint_improvement_prob > 0.975` | Probable Improvement (>97.5%) |
 #' | otherwise | Undecided |
 #'
 #' The guidelines' "negligible" (>99% in ROPE) and "probably negligible"
@@ -70,7 +70,7 @@
 #'     Outcomes with 1 step are recycled to $M$.
 #' @param .by <[`tidy-select`][dplyr::dplyr_tidy_select]> Optional additional
 #'   grouping column(s) such as therapy condition (e.g., `.by = group`). When
-#'   provided, `$individual_summary`, `$matrix_data`, `print()`, and `plot()`
+#'   provided, `$individual_summary`, `$evidence_matrix`, `print()`, and `plot()`
 #'   are stratified across these groups. Pre-existing [dplyr::group_by()]
 #'   attributes on `data` are ignored unless explicitly supplied via `.by`.
 #'   Defaults to `NULL`.
@@ -78,16 +78,16 @@
 #'   all outcomes) or character vector of length $K$ (e.g.,
 #'   `c("higher", "lower")`, optionally named by outcome) indicating clinical
 #'   polarity for each outcome. Defaults to `"lower"`.
-#' @param draw_col <[`data-masking`][rlang::args_data_masking]> Unquoted column
+#' @param draw <[`data-masking`][rlang::args_data_masking]> Unquoted column
 #'   name identifying the MCMC draw index (default `.draw`).
 #' @param ci Credible interval width for individual outcome summaries (default
 #'   `0.95`).
 #' @param include_marginals Logical flag (`FALSE` by default). When `TRUE`,
 #'   also includes outcome-specific marginal ROPE probabilities
-#'   (`rope_pct_<outcome>`, `improvement_pct_<outcome>`,
-#'   `deterioration_pct_<outcome>`) in `$individual_summary`.
+#'   (`rope_prob_<outcome>`, `improvement_prob_<outcome>`,
+#'   `deterioration_prob_<outcome>`) in `$individual_summary`.
 #'
-#' @return An S3 list object of class `"pnp_joint_individual_certainty"`
+#' @return An S3 list object of class `"pnp_joint_certainty"`
 #'   containing:
 #'   * `$individual_summary`: A [tibble::tibble()] with one row per individual
 #'     and joint `mid` step containing `<id>`, any `.by` grouping columns,
@@ -95,16 +95,16 @@
 #'     `rope_low_<outcome>`, `rope_high_<outcome>` columns,
 #'     `median_<outcome>`, `ci_low_<outcome>`, `ci_high_<outcome>`, and
 #'     `pd_<outcome>` for each outcome (plus marginal ROPE columns when
-#'     `include_marginals = TRUE`), followed by `joint_pd`, `joint_rope_pct`,
-#'     `joint_improvement_pct`, `joint_deterioration_pct`, `directed_certainty`,
+#'     `include_marginals = TRUE`), followed by `joint_pd`, `joint_rope_prob`,
+#'     `joint_improvement_prob`, `joint_deterioration_prob`, `directed_certainty`,
 #'     `signed_certainty`, and `makowski_tier` (an ordered factor).
-#'   * `$matrix_data`: A [tibble::tibble()] representing the inverted Makowski
-#'     Evidence Matrix crossing `makowski_tier` (rows) by joint `mid` steps
-#'     (columns), stratified by `.by` if supplied.
+#'   * `$evidence_matrix`: A [tibble::tibble()] in long format with one row per
+#'     `.by` group (if supplied), `makowski_tier`, and joint `mid` step,
+#'     containing the number (`n`) and proportion (`prop`, between 0 and 1) of
+#'     individuals. See [get_evidence_matrix()].
 #'   * `$meta`: A list of metadata (`mid`, `mid_grid`, `rope_low_grid`,
 #'     `rope_high_grid`, `better_is`, `ci`, `id_col`, `group_cols`,
-#'     `value_cols`, `draw_col`, `include_marginals`, `n_individuals`, and
-#'     `matrix_long`).
+#'     `value_cols`, `draw_col`, `include_marginals`, and `n_individuals`).
 #'
 #' @examples
 #' set.seed(123)
@@ -124,7 +124,7 @@
 #'   )
 #' )
 #'
-#' res <- joint_individual_certainty(
+#' res <- joint_certainty(
 #'   data = draws_df,
 #'   id = id,
 #'   values = c(strength, anxiety),
@@ -135,17 +135,17 @@
 #'
 #' print(res)
 #' plot(res)
-#' plot(res, type = "sensitivity", outcome = "improvement")
+#' plot(res, type = "sensitivity", direction = "improvement")
 #'
 #' @export
-joint_individual_certainty <- function(
+joint_certainty <- function(
   data,
-  id = id,
   values,
   mid,
-  .by = NULL,
   better_is = "lower",
-  draw_col = .draw,
+  id = id,
+  draw = .draw,
+  .by = NULL,
   ci = 0.95,
   include_marginals = FALSE
 ) {
@@ -197,7 +197,7 @@ joint_individual_certainty <- function(
   id_quo <- rlang::enquo(id)
   values_quo <- rlang::enquo(values)
   by_quo <- rlang::enquo(.by)
-  draw_quo <- rlang::enquo(draw_col)
+  draw_quo <- rlang::enquo(draw)
 
   if (missing(values) || rlang::quo_is_null(values_quo)) {
     cli::cli_abort(
@@ -246,7 +246,7 @@ joint_individual_certainty <- function(
   )
   group_cols <- setdiff(group_cols, value_names)
 
-  if (!missing(draw_col)) {
+  if (!missing(draw)) {
     draw_name <- resolve_column_name(ungrouped_data, draw_quo)
   } else {
     draw_label <- rlang::as_label(draw_quo)
@@ -307,7 +307,7 @@ joint_individual_certainty <- function(
         if (isTRUE(include_marginals)) {
           cols <- c(
             cols,
-            paste0(c("rope_pct_", "improvement_pct_", "deterioration_pct_"), vn)
+            paste0(c("rope_prob_", "improvement_prob_", "deterioration_prob_"), vn)
           )
         }
         cols
@@ -322,9 +322,9 @@ joint_individual_certainty <- function(
       dplyr::all_of(mid_col_names),
       dplyr::all_of(base_col_names),
       joint_pd,
-      joint_rope_pct,
-      joint_improvement_pct,
-      joint_deterioration_pct,
+      joint_rope_prob,
+      joint_improvement_prob,
+      joint_deterioration_prob,
       directed_certainty,
       signed_certainty,
       makowski_tier
@@ -334,20 +334,11 @@ joint_individual_certainty <- function(
   individual_summary <- tibble::as_tibble(dplyr::bind_rows(mid_summaries))
   n_individuals <- nrow(base_summary)
 
-  matrix_long <- build_evidence_matrix_long(
+  evidence_matrix <- build_evidence_matrix_long(
     individual_summary = individual_summary,
     mid_vals = mid_labels,
     group_cols = group_cols
   )
-
-  matrix_data <- format_joint_evidence_matrix_wide(
-    matrix_long = matrix_long,
-    mid_labels = mid_labels,
-    group_cols = group_cols,
-    format = "both",
-    digits = 1
-  )
-  attr(matrix_data, "long") <- matrix_long
 
   meta <- list(
     mid = mid_labels,
@@ -361,23 +352,22 @@ joint_individual_certainty <- function(
     value_cols = value_names,
     draw_col = draw_name,
     include_marginals = include_marginals,
-    n_individuals = n_individuals,
-    matrix_long = matrix_long
+    n_individuals = n_individuals
   )
 
   structure(
     list(
       individual_summary = individual_summary,
-      matrix_data = matrix_data,
+      evidence_matrix = evidence_matrix,
       meta = meta
     ),
-    class = "pnp_joint_individual_certainty"
+    class = c("pnp_joint_certainty", "pnp_certainty")
   )
 }
 
-#' Print method for `pnp_joint_individual_certainty` objects
+#' Print method for `pnp_joint_certainty` objects
 #'
-#' @param x An object of class `"pnp_joint_individual_certainty"`.
+#' @param x An object of class `"pnp_joint_certainty"`.
 #' @param format Character string specifying cell format: `"both"` (default,
 #'   `n (%)`), `"count"` (`n`), or `"prop"` (`%`).
 #' @param digits Number of decimal places for percentages (default `1`).
@@ -390,7 +380,7 @@ joint_individual_certainty <- function(
 #'
 #' @return Invisibly returns `x`.
 #' @export
-print.pnp_joint_individual_certainty <- function(
+print.pnp_joint_certainty <- function(
   x,
   format = c("both", "count", "prop"),
   digits = 1,
@@ -436,7 +426,7 @@ print.pnp_joint_individual_certainty <- function(
 
   group_cols <- x$meta$group_cols %||% character(0)
   filtered_long <- dplyr::filter(
-    x$meta$matrix_long,
+    x$evidence_matrix,
     mid %in% selected_mids
   )
 
@@ -512,40 +502,11 @@ print.pnp_joint_individual_certainty <- function(
   invisible(x)
 }
 
-#' Summary method for `pnp_joint_individual_certainty` objects
-#'
-#' @param object An object of class `"pnp_joint_individual_certainty"`.
-#' @param format Character string passed to
-#'   [print.pnp_joint_individual_certainty()].
-#' @param digits Integer passed to [print.pnp_joint_individual_certainty()].
-#' @param mid_select Optional selector passed to
-#'   [print.pnp_joint_individual_certainty()].
-#' @param ... Additional arguments passed to
-#'   [print.pnp_joint_individual_certainty()].
-#'
-#' @return Invisibly returns `object`.
-#' @export
-summary.pnp_joint_individual_certainty <- function(
-  object,
-  format = c("both", "count", "prop"),
-  digits = 1,
-  mid_select = NULL,
-  ...
-) {
-  print.pnp_joint_individual_certainty(
-    object,
-    format = format,
-    digits = digits,
-    mid_select = mid_select,
-    ...
-  )
-}
-
-#' Plot a 2D Joint Clinical Certainty or Sensitivity Plot for `pnp_joint_individual_certainty` objects
+#' Plot a 2D Joint Clinical Certainty or Sensitivity Plot for `pnp_joint_certainty` objects
 #'
 #' @description
 #' Visualizes joint individual-level Bayesian clinical certainty as either:
-#' * **`type = "joint"` (default):** A 2D joint clinical scatter plot displaying
+#' * **`type = "scatter"` (default):** A 2D joint clinical scatter plot displaying
 #'   posterior medians and credible intervals for two outcomes on the x- and
 #'   y-axes, overlaid with a 2D ROPE rectangle via [geom_rope()] and an optional
 #'   2D Region of Practical Significance target quadrant via [geom_rops()].
@@ -554,41 +515,41 @@ summary.pnp_joint_individual_certainty <- function(
 #'   `thresholds` on the y-axis, where tile fill represents the proportion of
 #'   individuals meeting joint clinical certainty.
 #'
-#' @param x An object of class `"pnp_joint_individual_certainty"`.
-#' @param type Character string selecting the visualization type: `"joint"`
+#' @param x An object of class `"pnp_joint_certainty"`.
+#' @param type Character string selecting the visualization type: `"scatter"`
 #'   (default) or `"sensitivity"`.
 #' @param mid_select Optional selector choosing which joint `mid` step(s) from
 #'   `x$meta$mid` to plot. Can be a character label (e.g., `"5.0 / 2.0"`), an
 #'   integer step index (e.g., `1`), or a numeric vector of length $K$ matching
-#'   a row of `x$meta$mid_grid`. For `type = "joint"`, must select a single step
+#'   a row of `x$meta$mid_grid`. For `type = "scatter"`, must select a single step
 #'   (defaults to the first step). For `type = "sensitivity"`, can select
 #'   multiple steps (defaults to all steps).
 #' @param outcomes_select Optional character or integer vector of length 2
 #'   selecting which two outcomes from `x$meta$value_cols` to display on the x-
-#'   and y-axes when `type = "joint"` and more than two outcomes were analyzed.
+#'   and y-axes when `type = "scatter"` and more than two outcomes were analyzed.
 #'   Defaults to the first two outcomes in `x$meta$value_cols`.
 #' @param color_by Variable used to color points and error bars when
-#'   `type = "joint"`. Can be supplied as a character string or unquoted name.
+#'   `type = "scatter"`. Can be supplied as a character string or unquoted name.
 #'   Must be one of `"signed_certainty"` (default), `"joint_pd"` (or `"pd"`),
-#'   `"makowski_tier"`, `"joint_rope_pct"` (or `"rope_pct"`),
-#'   `"joint_improvement_pct"` (or `"improvement_pct"`),
-#'   `"joint_deterioration_pct"` (or `"deterioration_pct"`), or
+#'   `"makowski_tier"`, `"joint_rope_prob"` (or `"rope_prob"`),
+#'   `"joint_improvement_prob"` (or `"improvement_prob"`),
+#'   `"joint_deterioration_prob"` (or `"deterioration_prob"`), or
 #'   `"directed_certainty"`.
 #' @param thresholds Numeric vector of probability thresholds in `(0, 1]` mapped
 #'   to the y-axis when `type = "sensitivity"`. Defaults to
 #'   `seq(0.50, 0.99, by = 0.01)`.
-#' @param outcome Character string specifying which clinical direction(s) to
+#' @param direction Character string specifying which clinical direction(s) to
 #'   display when `type = "sensitivity"`: `"both"` (default, mirrored butterfly
 #'   heatmap), `"improvement"`, or `"deterioration"`.
 #' @param color_palette Character string specifying the fill palette when
 #'   `type = "sensitivity"`. Defaults to `"Temps"`.
-#' @param show_ci Logical flag (`TRUE` by default). For `type = "joint"`, draws
+#' @param show_ci Logical flag (`TRUE` by default). For `type = "scatter"`, draws
 #'   horizontal and vertical credible interval error bars when `TRUE`.
-#' @param show_rops Logical flag (`TRUE` by default). For `type = "joint"`,
+#' @param show_rops Logical flag (`TRUE` by default). For `type = "scatter"`,
 #'   highlights the 2D target quadrant of joint improvement via [geom_rops()].
 #' @param point_size Numeric controlling point size in the joint plot (default
 #'   `2`).
-#' @param point_alpha Numeric in `[0, 1]` controlling point/tile opacity
+#' @param alpha Numeric in `[0, 1]` controlling point/tile opacity
 #'   (default `1`).
 #' @param interval_alpha Numeric in `[0, 1]` controlling error bar opacity in
 #'   the joint plot (default `0.4`).
@@ -598,50 +559,50 @@ summary.pnp_joint_individual_certainty <- function(
 #'   `.by` grouping columns in `x$meta$group_cols`, facets the plot via
 #'   [ggplot2::facet_wrap()].
 #' @param ... Additional arguments passed to [ggplot2::geom_point()] (for
-#'   `type = "joint"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`).
+#'   `type = "scatter"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`).
 #'
 #' @return A [ggplot2::ggplot()] object.
 #' @export
-plot.pnp_joint_individual_certainty <- function(
+plot.pnp_joint_certainty <- function(
   x,
-  type = c("joint", "sensitivity"),
+  type = c("scatter", "sensitivity"),
   mid_select = NULL,
   outcomes_select = NULL,
   color_by = c(
     "signed_certainty",
     "joint_pd",
     "makowski_tier",
-    "joint_rope_pct",
-    "joint_improvement_pct",
-    "joint_deterioration_pct",
+    "joint_rope_prob",
+    "joint_improvement_prob",
+    "joint_deterioration_prob",
     "directed_certainty"
   ),
   thresholds = seq(0.50, 0.99, by = 0.01),
-  outcome = c("both", "improvement", "deterioration"),
+  direction = c("both", "improvement", "deterioration"),
   color_palette = "Temps",
   show_ci = TRUE,
   show_rops = TRUE,
   point_size = 2,
-  point_alpha = 1,
+  alpha = 1,
   interval_alpha = 0.4,
   x_lab = NULL,
   y_lab = NULL,
   facet = TRUE,
   ...
 ) {
-  if (identical(type, c("joint", "sensitivity"))) {
-    type <- "joint"
+  if (identical(type, c("scatter", "sensitivity"))) {
+    type <- "scatter"
   }
 
   if (
     !is.character(type) ||
       length(type) != 1L ||
       is.na(type) ||
-      !type %in% c("joint", "sensitivity")
+      !type %in% c("scatter", "sensitivity")
   ) {
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg type} must be either {.val joint} or {.val sensitivity}.",
+        "x" = "Argument {.arg type} must be either {.val scatter} or {.val sensitivity}.",
         "i" = "Received {.val {type}}."
       ),
       class = "peoplenotp_error_bad_type"
@@ -649,16 +610,16 @@ plot.pnp_joint_individual_certainty <- function(
   }
 
   if (
-    !is.numeric(point_alpha) ||
-      length(point_alpha) != 1L ||
-      is.na(point_alpha) ||
-      point_alpha < 0 ||
-      point_alpha > 1
+    !is.numeric(alpha) ||
+      length(alpha) != 1L ||
+      is.na(alpha) ||
+      alpha < 0 ||
+      alpha > 1
   ) {
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg point_alpha} must be a single numeric value between 0 and 1.",
-        "i" = "Received {.val {point_alpha}}."
+        "x" = "Argument {.arg alpha} must be a single numeric value between 0 and 1.",
+        "i" = "Received {.val {alpha}}."
       ),
       class = "peoplenotp_error_bad_alpha"
     )
@@ -670,9 +631,9 @@ plot.pnp_joint_individual_certainty <- function(
         x = x,
         mid_select = mid_select,
         thresholds = thresholds,
-        outcome = outcome,
+        direction = direction,
         color_palette = color_palette,
-        point_alpha = point_alpha,
+        alpha = alpha,
         x_lab = x_lab,
         y_lab = y_lab,
         facet = facet,
@@ -686,12 +647,12 @@ plot.pnp_joint_individual_certainty <- function(
     "joint_pd",
     "pd",
     "makowski_tier",
-    "joint_rope_pct",
-    "rope_pct",
-    "joint_improvement_pct",
-    "improvement_pct",
-    "joint_deterioration_pct",
-    "deterioration_pct",
+    "joint_rope_prob",
+    "rope_prob",
+    "joint_improvement_prob",
+    "improvement_prob",
+    "joint_deterioration_prob",
+    "deterioration_prob",
     "directed_certainty"
   )
 
@@ -726,9 +687,9 @@ plot.pnp_joint_individual_certainty <- function(
 
   alias_map <- c(
     pd = "joint_pd",
-    rope_pct = "joint_rope_pct",
-    improvement_pct = "joint_improvement_pct",
-    deterioration_pct = "joint_deterioration_pct"
+    rope_prob = "joint_rope_prob",
+    improvement_prob = "joint_improvement_prob",
+    deterioration_prob = "joint_deterioration_prob"
   )
   if (color_col %in% names(alias_map)) {
     color_col <- unname(alias_map[[color_col]])
@@ -827,9 +788,9 @@ plot.pnp_joint_individual_certainty <- function(
     signed_certainty = "Signed Certainty",
     joint_pd = "Joint PD",
     makowski_tier = "Evidence Tier",
-    joint_rope_pct = "Joint % in ROPE",
-    joint_improvement_pct = "Joint % Improvement",
-    joint_deterioration_pct = "Joint % Deterioration",
+    joint_rope_prob = "Joint % in ROPE",
+    joint_improvement_prob = "Joint % Improvement",
+    joint_deterioration_prob = "Joint % Deterioration",
     directed_certainty = "Directed Certainty"
   )
 
@@ -898,7 +859,7 @@ plot.pnp_joint_individual_certainty <- function(
   p <- p +
     ggplot2::geom_point(
       size = point_size,
-      alpha = point_alpha,
+      alpha = alpha,
       ...
     ) +
     color_scale +
@@ -1252,9 +1213,9 @@ compute_joint_mid_step <- function(
     all_det <- all_det & det_mask
 
     if (isTRUE(include_marginals)) {
-      out_list[[paste0("rope_pct_", vn)]] <- mean(rope_mask, na.rm = TRUE)
-      out_list[[paste0("improvement_pct_", vn)]] <- mean(imp_mask, na.rm = TRUE)
-      out_list[[paste0("deterioration_pct_", vn)]] <- mean(
+      out_list[[paste0("rope_prob_", vn)]] <- mean(rope_mask, na.rm = TRUE)
+      out_list[[paste0("improvement_prob_", vn)]] <- mean(imp_mask, na.rm = TRUE)
+      out_list[[paste0("deterioration_prob_", vn)]] <- mean(
         det_mask,
         na.rm = TRUE
       )
@@ -1262,23 +1223,23 @@ compute_joint_mid_step <- function(
   }
 
   joint_pd <- mean(all_pd_dom, na.rm = TRUE)
-  joint_rope_pct <- mean(all_rope, na.rm = TRUE)
-  joint_imp_pct <- mean(all_imp, na.rm = TRUE)
-  joint_det_pct <- mean(all_det, na.rm = TRUE)
+  joint_rope_prob <- mean(all_rope, na.rm = TRUE)
+  joint_imp_prob <- mean(all_imp, na.rm = TRUE)
+  joint_det_prob <- mean(all_det, na.rm = TRUE)
 
-  dir_cert <- pmax(joint_imp_pct, joint_det_pct)
-  signed_cert <- joint_imp_pct - joint_det_pct
+  dir_cert <- pmax(joint_imp_prob, joint_det_prob)
+  signed_cert <- joint_imp_prob - joint_det_prob
 
   out_list$joint_pd <- joint_pd
-  out_list$joint_rope_pct <- joint_rope_pct
-  out_list$joint_improvement_pct <- joint_imp_pct
-  out_list$joint_deterioration_pct <- joint_det_pct
+  out_list$joint_rope_prob <- joint_rope_prob
+  out_list$joint_improvement_prob <- joint_imp_prob
+  out_list$joint_deterioration_prob <- joint_det_prob
   out_list$directed_certainty <- dir_cert
   out_list$signed_certainty <- signed_cert
   out_list$makowski_tier <- assign_makowski_tier(
-    joint_rope_pct,
-    joint_imp_pct,
-    joint_det_pct
+    joint_rope_prob,
+    joint_imp_prob,
+    joint_det_prob
   )
 
   tibble::as_tibble(out_list)
@@ -1297,11 +1258,11 @@ format_joint_evidence_matrix_wide <- function(
   )
 
   cells <- if (format == "both") {
-    sprintf(paste0("%d (%.", digits, "f%%)"), matrix_long$n, matrix_long$pct)
+    sprintf(paste0("%d (%.", digits, "f%%)"), matrix_long$n, matrix_long$prop * 100)
   } else if (format == "count") {
     as.character(matrix_long$n)
   } else {
-    sprintf(paste0("%.", digits, "f%%"), matrix_long$pct)
+    sprintf(paste0("%.", digits, "f%%"), matrix_long$prop * 100)
   }
 
   formatted_long <- dplyr::mutate(
@@ -1350,15 +1311,15 @@ format_joint_single_case_summary <- function(x, selected_mids, digits = 1, ...) 
   )
   display_df[["Joint Improvement"]] <- sprintf(
     paste0("%.", digits, "f%%"),
-    sub_df$joint_improvement_pct * 100
+    sub_df$joint_improvement_prob * 100
   )
   display_df[["Joint ROPE"]] <- sprintf(
     paste0("%.", digits, "f%%"),
-    sub_df$joint_rope_pct * 100
+    sub_df$joint_rope_prob * 100
   )
   display_df[["Joint Deterioration"]] <- sprintf(
     paste0("%.", digits, "f%%"),
-    sub_df$joint_deterioration_pct * 100
+    sub_df$joint_deterioration_prob * 100
   )
   display_df[["Evidence Tier"]] <- as.character(sub_df$makowski_tier)
 
@@ -1492,28 +1453,28 @@ plot_joint_sensitivity <- function(
   x,
   mid_select = NULL,
   thresholds = seq(0.50, 0.99, by = 0.01),
-  outcome = c("both", "improvement", "deterioration"),
+  direction = c("both", "improvement", "deterioration"),
   color_palette = "Temps",
-  point_alpha = 1,
+  alpha = 1,
   x_lab = NULL,
   y_lab = NULL,
   facet = TRUE,
   ...
 ) {
-  if (identical(outcome, c("both", "improvement", "deterioration"))) {
-    outcome <- "both"
+  if (identical(direction, c("both", "improvement", "deterioration"))) {
+    direction <- "both"
   }
 
   if (
-    !is.character(outcome) ||
-      length(outcome) != 1L ||
-      is.na(outcome) ||
-      !outcome %in% c("both", "improvement", "deterioration")
+    !is.character(direction) ||
+      length(direction) != 1L ||
+      is.na(direction) ||
+      !direction %in% c("both", "improvement", "deterioration")
   ) {
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg outcome} must be one of {.val both}, {.val improvement}, or {.val deterioration}.",
-        "i" = "Received {.val {outcome}}."
+        "x" = "Argument {.arg direction} must be one of {.val both}, {.val improvement}, or {.val deterioration}.",
+        "i" = "Received {.val {direction}}."
       ),
       class = "peoplenotp_error_bad_outcome"
     )
@@ -1544,7 +1505,7 @@ plot_joint_sensitivity <- function(
 
   fill_scale <- resolve_sensitivity_fill_scale(
     color_palette = color_palette,
-    outcome = outcome
+    direction = direction
   )
 
   if (is.null(x_lab)) {
@@ -1566,8 +1527,8 @@ plot_joint_sensitivity <- function(
 
   adapted_summary <- dplyr::mutate(
     x$individual_summary,
-    improvement_pct = joint_improvement_pct,
-    deterioration_pct = joint_deterioration_pct
+    improvement_prob = joint_improvement_prob,
+    deterioration_prob = joint_deterioration_prob
   )
 
   grid_df <- build_sensitivity_grid(
@@ -1575,13 +1536,13 @@ plot_joint_sensitivity <- function(
     selected_mids = selected_mids,
     thresholds = thresh_vals,
     group_cols = group_cols,
-    outcome = outcome,
+    direction = direction,
     t_base = t_base,
     t_step = t_step
   )
   grid_df$mid <- factor(grid_df$mid, levels = selected_mids)
 
-  if (outcome == "both") {
+  if (direction == "both") {
     x_annot <- (length(selected_mids) + 1) / 2
     y_annot <- t_span * 1.12
     y_lim <- t_span * 1.24
@@ -1597,7 +1558,7 @@ plot_joint_sensitivity <- function(
     ) +
       ggplot2::geom_tile(
         ggplot2::aes(height = tile_height),
-        alpha = point_alpha,
+        alpha = alpha,
         ...
       ) +
       ggplot2::geom_hline(
@@ -1643,7 +1604,7 @@ plot_joint_sensitivity <- function(
     ) +
       ggplot2::geom_tile(
         ggplot2::aes(height = tile_height),
-        alpha = point_alpha,
+        alpha = alpha,
         ...
       ) +
       ggplot2::scale_y_continuous(

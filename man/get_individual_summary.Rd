@@ -8,7 +8,7 @@ get_individual_summary(x)
 }
 \arguments{
 \item{x}{An object of class \code{"pnp_individual_certainty"} or
-\code{"pnp_joint_individual_certainty"}.}
+\code{"pnp_joint_certainty"}.}
 }
 \value{
 A \code{\link[tibble:tibble]{tibble::tibble()}} containing one row per individual and \code{mid}
@@ -17,7 +17,7 @@ tier classifications.
 }
 \description{
 Extracts the raw \verb{$individual_summary} tibble from a
-\code{"pnp_individual_certainty"} or \code{"pnp_joint_individual_certainty"} object for
+\code{"pnp_individual_certainty"} or \code{"pnp_joint_certainty"} object for
 case-by-case inspection, filtering, or custom visualization.
 }
 \details{

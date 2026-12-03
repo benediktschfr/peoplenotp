@@ -4,7 +4,7 @@
 #' Summarizes individual-level posterior draws across one or more Minimal
 #' Important Difference (`mid`) thresholds. Computes posterior medians, credible
 #' intervals, Probability of Direction (`pd`), full directional ROPE
-#' partitioning (`rope_pct`, `improvement_pct`, `deterioration_pct`),
+#' partitioning (`rope_prob`, `improvement_prob`, `deterioration_prob`),
 #' `directed_certainty`, `signed_certainty`, and ordered Makowski evidence tiers
 #' (`makowski_tier`), and tabulates an inverted Clinical Significance Evidence
 #' Matrix (optionally stratified by `.by` grouping variables such as therapy
@@ -20,11 +20,11 @@
 #'
 #' | Condition | Tier |
 #' |:----------|:-----|
-#' | `deterioration_pct > 0.99` | Definite Deterioration (>99%) |
-#' | `deterioration_pct > 0.975` | Probable Deterioration (>97.5%) |
-#' | `rope_pct > 0.975` | Practically Equivalent (>97.5% ROPE) |
-#' | `improvement_pct > 0.99` | Definite Improvement (>99%) |
-#' | `improvement_pct > 0.975` | Probable Improvement (>97.5%) |
+#' | `deterioration_prob > 0.99` | Definite Deterioration (>99%) |
+#' | `deterioration_prob > 0.975` | Probable Deterioration (>97.5%) |
+#' | `rope_prob > 0.975` | Practically Equivalent (>97.5% ROPE) |
+#' | `improvement_prob > 0.99` | Definite Improvement (>99%) |
+#' | `improvement_prob > 0.975` | Probable Improvement (>97.5%) |
 #' | otherwise | Undecided |
 #'
 #' The guidelines' "negligible" (>99% in ROPE) and "probably negligible"
@@ -38,7 +38,7 @@
 #'
 #' Makowski et al. recommend reporting the percentages as a **continuous
 #' index** of evidence rather than as an all-or-nothing criterion. Prefer
-#' `improvement_pct`, `rope_pct`, and `deterioration_pct` over the tier labels
+#' `improvement_prob`, `rope_prob`, and `deterioration_prob` over the tier labels
 #' where possible; the tiers are a convenience summary.
 #'
 #' @param data A tidy data frame or tibble containing posterior draws per
@@ -63,27 +63,27 @@
 #' @param .by <[`tidy-select`][dplyr::dplyr_tidy_select]> Optional additional
 #'   grouping column(s) such as therapy condition (e.g., `.by = group` or
 #'   `.by = c(group, site)`). When provided, `$individual_summary`,
-#'   `$matrix_data`, `print()`, and `plot()` are stratified across these
+#'   `$evidence_matrix`, `print()`, and `plot()` are stratified across these
 #'   groups. Pre-existing [dplyr::group_by()] attributes on `data` are ignored
 #'   unless explicitly supplied via `.by`. Defaults to `NULL`.
 #' @param better_is Character string indicating clinical polarity (`"lower"` or
 #'   `"higher"`). Defaults to `"lower"`.
-#' @param draw_col <[`data-masking`][rlang::args_data_masking]> Unquoted column
+#' @param draw <[`data-masking`][rlang::args_data_masking]> Unquoted column
 #'   name identifying the MCMC draw index (default `.draw`).
 #' @param ci Credible interval width for individual summaries (default `0.95`).
 #'
 #' @return An S3 list object of class `"pnp_individual_certainty"` containing:
 #'   * `$individual_summary`: A [tibble::tibble()] with one row per individual
 #'     and `mid` step containing `<id>`, any `.by` grouping columns, `mid`,
-#'     `rope_low`, `rope_high`, `median`, `ci_low`, `ci_high`, `pd`, `rope_pct`,
-#'     `improvement_pct`, `deterioration_pct`, `directed_certainty`,
+#'     `rope_low`, `rope_high`, `median`, `ci_low`, `ci_high`, `pd`, `rope_prob`,
+#'     `improvement_prob`, `deterioration_prob`, `directed_certainty`,
 #'     `signed_certainty`, and `makowski_tier` (an ordered factor).
-#'   * `$matrix_data`: A [tibble::tibble()] representing the inverted Makowski
-#'     Evidence Matrix crossing `makowski_tier` (rows) by `mid` thresholds
-#'     (columns), stratified by `.by` if supplied.
+#'   * `$evidence_matrix`: A [tibble::tibble()] in long format with one row per
+#'     `.by` group (if supplied), `makowski_tier`, and `mid`, containing the
+#'     number (`n`) and proportion (`prop`, between 0 and 1) of individuals.
+#'     See [get_evidence_matrix()].
 #'   * `$meta`: A list of metadata (`mid`, `mid_bounds`, `better_is`, `ci`,
-#'     `id_col`, `group_cols`, `value_col`, `draw_col`, `n_individuals`, and
-#'     `matrix_long`).
+#'     `id_col`, `group_cols`, `value_col`, `draw_col`, and `n_individuals`).
 #'
 #' @examples
 #' set.seed(123)
@@ -109,12 +109,12 @@
 #' @export
 individual_certainty <- function(
   data,
+  mid,
+  better_is = c("lower", "higher"),
   id = id,
   value = .epred,
-  mid,
+  draw = .draw,
   .by = NULL,
-  better_is = c("lower", "higher"),
-  draw_col = .draw,
   ci = 0.95
 ) {
   if (!is.data.frame(data)) {
@@ -171,7 +171,7 @@ individual_certainty <- function(
   id_quo <- rlang::enquo(id)
   value_quo <- rlang::enquo(value)
   by_quo <- rlang::enquo(.by)
-  draw_quo <- rlang::enquo(draw_col)
+  draw_quo <- rlang::enquo(draw)
 
   id_name <- resolve_id_column(
     data = ungrouped_data,
@@ -187,7 +187,7 @@ individual_certainty <- function(
     id_name = id_name
   )
 
-  if (!missing(draw_col)) {
+  if (!missing(draw)) {
     draw_name <- resolve_column_name(ungrouped_data, draw_quo)
   } else {
     draw_label <- rlang::as_label(draw_quo)
@@ -248,9 +248,9 @@ individual_certainty <- function(
       ci_low,
       ci_high,
       pd,
-      rope_pct,
-      improvement_pct,
-      deterioration_pct,
+      rope_prob,
+      improvement_prob,
+      deterioration_prob,
       directed_certainty,
       signed_certainty,
       makowski_tier
@@ -260,20 +260,11 @@ individual_certainty <- function(
   individual_summary <- tibble::as_tibble(dplyr::bind_rows(mid_summaries))
   n_individuals <- nrow(base_summary)
 
-  matrix_long <- build_evidence_matrix_long(
+  evidence_matrix <- build_evidence_matrix_long(
     individual_summary = individual_summary,
     mid_vals = mid_vals,
     group_cols = group_cols
   )
-
-  matrix_data <- format_evidence_matrix_wide(
-    matrix_long = matrix_long,
-    mid_vals = mid_vals,
-    group_cols = group_cols,
-    format = "both",
-    digits = 1
-  )
-  attr(matrix_data, "long") <- matrix_long
 
   meta <- list(
     mid = mid_vals,
@@ -284,17 +275,16 @@ individual_certainty <- function(
     group_cols = group_cols,
     value_col = value_name,
     draw_col = draw_name,
-    n_individuals = n_individuals,
-    matrix_long = matrix_long
+    n_individuals = n_individuals
   )
 
   structure(
     list(
       individual_summary = individual_summary,
-      matrix_data = matrix_data,
+      evidence_matrix = evidence_matrix,
       meta = meta
     ),
-    class = "pnp_individual_certainty"
+    class = c("pnp_individual_certainty", "pnp_certainty")
   )
 }
 
@@ -359,7 +349,7 @@ print.pnp_individual_certainty <- function(
 
   group_cols <- x$meta$group_cols %||% character(0)
   filtered_long <- dplyr::filter(
-    x$meta$matrix_long,
+    x$evidence_matrix,
     mid %in% selected_mids
   )
 
@@ -435,33 +425,6 @@ print.pnp_individual_certainty <- function(
   invisible(x)
 }
 
-#' Summary method for `pnp_individual_certainty` objects
-#'
-#' @param object An object of class `"pnp_individual_certainty"`.
-#' @param format Character string passed to [print.pnp_individual_certainty()].
-#' @param digits Integer passed to [print.pnp_individual_certainty()].
-#' @param mid_select Optional numeric scalar or vector passed to
-#'   [print.pnp_individual_certainty()].
-#' @param ... Additional arguments passed to [print.pnp_individual_certainty()].
-#'
-#' @return Invisibly returns `object`.
-#' @export
-summary.pnp_individual_certainty <- function(
-  object,
-  format = c("both", "count", "prop"),
-  digits = 1,
-  mid_select = NULL,
-  ...
-) {
-  print.pnp_individual_certainty(
-    object,
-    format = format,
-    digits = digits,
-    mid_select = mid_select,
-    ...
-  )
-}
-
 #' Plot a Bayesian Clinical Volcano or Sensitivity Plot for `pnp_individual_certainty` objects
 #'
 #' @description
@@ -474,10 +437,10 @@ summary.pnp_individual_certainty <- function(
 #'   (`geom_tile()`) across `mid` values on the x-axis and a fine sequence of
 #'   probability `thresholds` on the y-axis, where tile fill represents the
 #'   proportion of individuals meeting clinical certainty. By default
-#'   (`outcome = "both"`), renders a mirrored butterfly heatmap with
+#'   (`direction = "both"`), renders a mirrored butterfly heatmap with
 #'   improvement thresholds extending upward (`50%` to `100%`) and deterioration
 #'   thresholds extending downward (`50%` to `100%`), or a single-sided heatmap
-#'   when `outcome = "improvement"` or `"deterioration"`.
+#'   when `direction = "improvement"` or `"deterioration"`.
 #'
 #' When `.by` grouping variables were supplied to [individual_certainty()], both
 #' plot types are automatically faceted across those groups (unless
@@ -495,12 +458,12 @@ summary.pnp_individual_certainty <- function(
 #'   `type = "volcano"`. Can be supplied as a character string or unquoted name.
 #'   Must be one of `"signed_certainty"` (default, ranging from `-1` for 100%
 #'   deterioration to `+1` for 100% improvement), `"pd"`, `"makowski_tier"`,
-#'   `"rope_pct"`, `"improvement_pct"`, `"deterioration_pct"`, or
+#'   `"rope_prob"`, `"improvement_prob"`, `"deterioration_prob"`, or
 #'   `"directed_certainty"`.
 #' @param thresholds Numeric vector of probability thresholds in `(0, 1]` mapped
 #'   to the y-axis when `type = "sensitivity"`. Defaults to
 #'   `seq(0.50, 0.99, by = 0.01)`.
-#' @param outcome Character string specifying which clinical direction(s) to
+#' @param direction Character string specifying which clinical direction(s) to
 #'   display when `type = "sensitivity"`: `"both"` (default, mirrored butterfly
 #'   heatmap with improvement above the center line and deterioration below),
 #'   `"improvement"`, or `"deterioration"`.
@@ -518,7 +481,7 @@ summary.pnp_individual_certainty <- function(
 #'   sets symmetric x-axis limits centered around `0` when `TRUE`.
 #' @param point_size Numeric controlling point size in the volcano plot (default
 #'   `2`).
-#' @param point_alpha Numeric in `[0, 1]` controlling point/tile opacity
+#' @param alpha Numeric in `[0, 1]` controlling point/tile opacity
 #'   (default `1`).
 #' @param interval_alpha Numeric in `[0, 1]` controlling horizontal error bar
 #'   opacity in the volcano plot (default `0.5`).
@@ -534,8 +497,8 @@ summary.pnp_individual_certainty <- function(
 #'   [ggplot2::facet_wrap()].
 #' @param include_summary Logical flag (`FALSE` by default). For
 #'   `type = "volcano"`, adds thin marginal boxes at the right edge of each
-#'   panel summarizing the distribution of `improvement_pct` and
-#'   `deterioration_pct` across individuals via [geom_rope_summary()]
+#'   panel summarizing the distribution of `improvement_prob` and
+#'   `deterioration_prob` across individuals
 #'   (box = IQR, line = median, outer lines = 10th/90th percentiles).
 #' @param summary_outer Logical flag (`TRUE` by default). When
 #'   `include_summary = TRUE`, draws the outer quantile lines (10th and 90th
@@ -557,18 +520,18 @@ plot.pnp_individual_certainty <- function(
     "signed_certainty",
     "pd",
     "makowski_tier",
-    "rope_pct",
-    "improvement_pct",
-    "deterioration_pct",
+    "rope_prob",
+    "improvement_prob",
+    "deterioration_prob",
     "directed_certainty"
   ),
   thresholds = seq(0.50, 0.99, by = 0.01),
-  outcome = c("both", "improvement", "deterioration"),
+  direction = c("both", "improvement", "deterioration"),
   color_palette = "Temps",
   show_ci = TRUE,
   symmetric = FALSE,
   point_size = 2,
-  point_alpha = 1,
+  alpha = 1,
   interval_alpha = 0.5,
   x_lab = NULL,
   y_lab = NULL,
@@ -598,16 +561,16 @@ plot.pnp_individual_certainty <- function(
   }
 
   if (
-    !is.numeric(point_alpha) ||
-      length(point_alpha) != 1L ||
-      is.na(point_alpha) ||
-      point_alpha < 0 ||
-      point_alpha > 1
+    !is.numeric(alpha) ||
+      length(alpha) != 1L ||
+      is.na(alpha) ||
+      alpha < 0 ||
+      alpha > 1
   ) {
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg point_alpha} must be a single numeric value between 0 and 1.",
-        "i" = "Received {.val {point_alpha}}."
+        "x" = "Argument {.arg alpha} must be a single numeric value between 0 and 1.",
+        "i" = "Received {.val {alpha}}."
       ),
       class = "peoplenotp_error_bad_alpha"
     )
@@ -624,10 +587,10 @@ plot.pnp_individual_certainty <- function(
         x = x,
         mid_select = mid_select,
         thresholds = thresholds,
-        outcome = outcome,
+        direction = direction,
         color_palette = color_palette,
         point_size = point_size,
-        point_alpha = point_alpha,
+        alpha = alpha,
         x_lab = x_lab,
         y_lab = y_lab,
         facet = facet,
@@ -640,9 +603,9 @@ plot.pnp_individual_certainty <- function(
     "signed_certainty",
     "pd",
     "makowski_tier",
-    "rope_pct",
-    "improvement_pct",
-    "deterioration_pct",
+    "rope_prob",
+    "improvement_prob",
+    "deterioration_prob",
     "directed_certainty"
   )
 
@@ -758,9 +721,9 @@ plot.pnp_individual_certainty <- function(
     signed_certainty = "Signed Certainty",
     pd = "PD",
     makowski_tier = "Evidence Tier",
-    rope_pct = "% in ROPE",
-    improvement_pct = "% Improvement",
-    deterioration_pct = "% Deterioration",
+    rope_prob = "% in ROPE",
+    improvement_prob = "% Improvement",
+    deterioration_prob = "% Deterioration",
     directed_certainty = "Directed Certainty"
   )
 
@@ -824,7 +787,7 @@ plot.pnp_individual_certainty <- function(
   p <- p +
     ggplot2::geom_point(
       size = point_size,
-      alpha = point_alpha,
+      alpha = alpha,
       ...
     ) +
     ggplot2::annotate(
@@ -1122,10 +1085,10 @@ resolve_print_mids <- function(
 #' @param x A `pnp_individual_certainty` object.
 #' @param mid_select Optional subset of `x$meta$mid`.
 #' @param thresholds Numeric vector of probability thresholds in `(0, 1]`.
-#' @param outcome `"both"`, `"improvement"`, or `"deterioration"`.
+#' @param direction `"both"`, `"improvement"`, or `"deterioration"`.
 #' @param color_palette Fill palette name.
 #' @param point_size Unused for tile plot (kept for internal signature consistency).
-#' @param point_alpha Tile opacity in `[0, 1]`.
+#' @param alpha Tile opacity in `[0, 1]`.
 #' @param x_lab X-axis label.
 #' @param y_lab Y-axis label.
 #' @param facet Logical flag for `.by` group faceting.
@@ -1137,29 +1100,29 @@ plot_individual_sensitivity <- function(
   x,
   mid_select = NULL,
   thresholds = seq(0.50, 0.99, by = 0.01),
-  outcome = c("both", "improvement", "deterioration"),
+  direction = c("both", "improvement", "deterioration"),
   color_palette = "Temps",
   point_size = 2,
-  point_alpha = 1,
+  alpha = 1,
   x_lab = NULL,
   y_lab = NULL,
   facet = TRUE,
   ...
 ) {
-  if (identical(outcome, c("both", "improvement", "deterioration"))) {
-    outcome <- "both"
+  if (identical(direction, c("both", "improvement", "deterioration"))) {
+    direction <- "both"
   }
 
   if (
-    !is.character(outcome) ||
-      length(outcome) != 1L ||
-      is.na(outcome) ||
-      !outcome %in% c("both", "improvement", "deterioration")
+    !is.character(direction) ||
+      length(direction) != 1L ||
+      is.na(direction) ||
+      !direction %in% c("both", "improvement", "deterioration")
   ) {
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg outcome} must be one of {.val both}, {.val improvement}, or {.val deterioration}.",
-        "i" = "Received {.val {outcome}}."
+        "x" = "Argument {.arg direction} must be one of {.val both}, {.val improvement}, or {.val deterioration}.",
+        "i" = "Received {.val {direction}}."
       ),
       class = "peoplenotp_error_bad_outcome"
     )
@@ -1191,7 +1154,7 @@ plot_individual_sensitivity <- function(
 
   fill_scale <- resolve_sensitivity_fill_scale(
     color_palette = color_palette,
-    outcome = outcome
+    direction = direction
   )
 
   if (is.null(x_lab)) {
@@ -1212,7 +1175,7 @@ plot_individual_sensitivity <- function(
     selected_mids = selected_mids,
     thresholds = thresh_vals,
     group_cols = group_cols,
-    outcome = outcome,
+    direction = direction,
     t_base = t_base,
     t_step = t_step
   )
@@ -1220,7 +1183,7 @@ plot_individual_sensitivity <- function(
     grid_df$mid <- factor(grid_df$mid, levels = selected_mids)
   }
 
-  if (outcome == "both") {
+  if (direction == "both") {
     x_annot <- if (is.character(selected_mids)) {
       (length(selected_mids) + 1) / 2
     } else {
@@ -1240,7 +1203,7 @@ plot_individual_sensitivity <- function(
     ) +
       ggplot2::geom_tile(
         ggplot2::aes(height = tile_height),
-        alpha = point_alpha,
+        alpha = alpha,
         ...
       ) +
       ggplot2::geom_hline(
@@ -1286,7 +1249,7 @@ plot_individual_sensitivity <- function(
     ) +
       ggplot2::geom_tile(
         ggplot2::aes(height = tile_height),
-        alpha = point_alpha,
+        alpha = alpha,
         ...
       ) +
       ggplot2::scale_y_continuous(
@@ -1314,7 +1277,7 @@ plot_individual_sensitivity <- function(
 #' @param selected_mids Numeric vector of MID values to include.
 #' @param thresholds Sorted numeric vector of probability thresholds.
 #' @param group_cols Character vector of grouping column names.
-#' @param outcome `"both"`, `"improvement"`, or `"deterioration"`.
+#' @param direction `"both"`, `"improvement"`, or `"deterioration"`.
 #' @param t_base Minimum threshold value used as mirror baseline.
 #' @param t_step Step height of each threshold tile.
 #'
@@ -1325,7 +1288,7 @@ build_sensitivity_grid <- function(
   selected_mids,
   thresholds,
   group_cols = character(0),
-  outcome = "both",
+  direction = "both",
   t_base = min(thresholds),
   t_step = 0.01
 ) {
@@ -1338,8 +1301,8 @@ build_sensitivity_grid <- function(
     agg <- dplyr::summarise(
       sub_df,
       n_total = dplyr::n(),
-      prop_imp = sum(improvement_pct >= t_val, na.rm = TRUE) / n_total,
-      prop_det = sum(deterioration_pct >= t_val, na.rm = TRUE) / n_total,
+      prop_imp = sum(improvement_prob >= t_val, na.rm = TRUE) / n_total,
+      prop_det = sum(deterioration_prob >= t_val, na.rm = TRUE) / n_total,
       .by = dplyr::all_of(summary_by)
     )
     agg$threshold <- t_val
@@ -1349,7 +1312,7 @@ build_sensitivity_grid <- function(
 
   combined <- dplyr::bind_rows(thresh_list)
 
-  if (outcome == "improvement") {
+  if (direction == "improvement") {
     return(
       dplyr::mutate(
         combined,
@@ -1361,7 +1324,7 @@ build_sensitivity_grid <- function(
     )
   }
 
-  if (outcome == "deterioration") {
+  if (direction == "deterioration") {
     return(
       dplyr::mutate(
         combined,
@@ -1465,11 +1428,11 @@ palette_ramp <- function(color_palette, n) {
 #' Resolve continuous fill scale for sensitivity heatmap tiles
 #'
 #' @param color_palette Palette name.
-#' @param outcome `"both"`, `"improvement"`, or `"deterioration"`.
+#' @param direction `"both"`, `"improvement"`, or `"deterioration"`.
 #'
 #' @return A `ggplot2` continuous fill scale.
 #' @noRd
-resolve_sensitivity_fill_scale <- function(color_palette, outcome = "both") {
+resolve_sensitivity_fill_scale <- function(color_palette, direction = "both") {
   check_color_palette(color_palette)
   opts <- color_palette_options()
   carto_options <- opts$carto
@@ -1521,19 +1484,19 @@ makowski_tier_levels <- function() {
 
 #' Classify directional and ROPE probabilities into ordered Makowski evidence tiers
 #'
-#' @param rope_pct Numeric vector of ROPE probabilities in `[0, 1]`.
-#' @param imp_pct Numeric vector of improvement probabilities in `[0, 1]`.
-#' @param det_pct Numeric vector of deterioration probabilities in `[0, 1]`.
+#' @param rope_prob Numeric vector of ROPE probabilities in `[0, 1]`.
+#' @param imp_prob Numeric vector of improvement probabilities in `[0, 1]`.
+#' @param det_prob Numeric vector of deterioration probabilities in `[0, 1]`.
 #'
 #' @return Ordered factor.
 #' @noRd
-assign_makowski_tier <- function(rope_pct, imp_pct, det_pct) {
+assign_makowski_tier <- function(rope_prob, imp_prob, det_prob) {
   tiers <- dplyr::case_when(
-    det_pct > 0.99 ~ "Definite Deterioration (>99%)",
-    det_pct > 0.975 ~ "Probable Deterioration (>97.5%)",
-    rope_pct > 0.975 ~ "Practically Equivalent (>97.5% ROPE)",
-    imp_pct > 0.99 ~ "Definite Improvement (>99%)",
-    imp_pct > 0.975 ~ "Probable Improvement (>97.5%)",
+    det_prob > 0.99 ~ "Definite Deterioration (>99%)",
+    det_prob > 0.975 ~ "Probable Deterioration (>97.5%)",
+    rope_prob > 0.975 ~ "Practically Equivalent (>97.5% ROPE)",
+    imp_prob > 0.99 ~ "Definite Improvement (>99%)",
+    imp_prob > 0.975 ~ "Probable Improvement (>97.5%)",
     TRUE ~ "Undecided"
   )
 
@@ -1675,23 +1638,23 @@ compute_individual_mid <- function(
   better_is
 ) {
   masks <- classify_draws(draws, rope_low, rope_high, better_is)
-  rope_pct <- mean(masks$rope, na.rm = TRUE)
-  imp_pct <- mean(masks$improvement, na.rm = TRUE)
-  det_pct <- mean(masks$deterioration, na.rm = TRUE)
+  rope_prob <- mean(masks$rope, na.rm = TRUE)
+  imp_prob <- mean(masks$improvement, na.rm = TRUE)
+  det_prob <- mean(masks$deterioration, na.rm = TRUE)
 
-  dir_cert <- pmax(imp_pct, det_pct)
-  signed_cert <- imp_pct - det_pct
+  dir_cert <- pmax(imp_prob, det_prob)
+  signed_cert <- imp_prob - det_prob
 
   tibble::tibble(
     mid = m,
     rope_low = rope_low,
     rope_high = rope_high,
-    rope_pct = rope_pct,
-    improvement_pct = imp_pct,
-    deterioration_pct = det_pct,
+    rope_prob = rope_prob,
+    improvement_prob = imp_prob,
+    deterioration_prob = det_prob,
     directed_certainty = dir_cert,
     signed_certainty = signed_cert,
-    makowski_tier = assign_makowski_tier(rope_pct, imp_pct, det_pct)
+    makowski_tier = assign_makowski_tier(rope_prob, imp_prob, det_prob)
   )
 }
 
@@ -1702,7 +1665,7 @@ compute_individual_mid <- function(
 #' @param group_cols Character vector of additional grouping column names.
 #'
 #' @return A tibble with `group_cols` (if any), `makowski_tier`, `mid`, `n`,
-#'   `prop`, `pct`.
+#'   `prop`.
 #' @noRd
 build_evidence_matrix_long <- function(
   individual_summary,
@@ -1735,8 +1698,7 @@ build_evidence_matrix_long <- function(
       dplyr::left_join(grid, counts, by = c("makowski_tier", "mid")) |>
         dplyr::mutate(
           n = dplyr::coalesce(n, 0L),
-          prop = if (n_individuals > 0L) n / n_individuals else 0,
-          pct = prop * 100
+          prop = if (n_individuals > 0L) n / n_individuals else 0
         )
     )
   }
@@ -1767,8 +1729,7 @@ build_evidence_matrix_long <- function(
   ) |>
     dplyr::mutate(
       n = dplyr::coalesce(n, 0L),
-      prop = ifelse(n_group > 0L, n / n_group, 0),
-      pct = prop * 100
+      prop = ifelse(n_group > 0L, n / n_group, 0)
     ) |>
     dplyr::select(-n_group)
 }
@@ -1802,11 +1763,11 @@ format_evidence_matrix_wide <- function(
   )
 
   cells <- if (format == "both") {
-    sprintf(paste0("%d (%.", digits, "f%%)"), matrix_long$n, matrix_long$pct)
+    sprintf(paste0("%d (%.", digits, "f%%)"), matrix_long$n, matrix_long$prop * 100)
   } else if (format == "count") {
     as.character(matrix_long$n)
   } else {
-    sprintf(paste0("%.", digits, "f%%"), matrix_long$pct)
+    sprintf(paste0("%.", digits, "f%%"), matrix_long$prop * 100)
   }
 
   formatted_long <- dplyr::mutate(
@@ -1863,15 +1824,15 @@ format_single_case_summary <- function(x, selected_mids, digits = 1, ...) {
   display_df[["PD"]] <- sprintf(paste0("%.", digits, "f%%"), sub_df$pd * 100)
   display_df[["Improvement"]] <- sprintf(
     paste0("%.", digits, "f%%"),
-    sub_df$improvement_pct * 100
+    sub_df$improvement_prob * 100
   )
   display_df[["ROPE"]] <- sprintf(
     paste0("%.", digits, "f%%"),
-    sub_df$rope_pct * 100
+    sub_df$rope_prob * 100
   )
   display_df[["Deterioration"]] <- sprintf(
     paste0("%.", digits, "f%%"),
-    sub_df$deterioration_pct * 100
+    sub_df$deterioration_prob * 100
   )
   display_df[["Evidence Tier"]] <- as.character(sub_df$makowski_tier)
 

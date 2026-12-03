@@ -29,7 +29,7 @@ test_that("highlight_individual() adds highlight layers and theme_peoplenotp() r
 
   p <- ggplot2::ggplot(df, ggplot2::aes(time, val, group = id)) +
     ggplot2::geom_line() +
-    highlight_individual(target_id = 2, id_col = id, geom = "both")
+    highlight_individual(target_id = 2, id = id, geom = "both")
 
   expect_s3_class(p, "ggplot")
   expect_length(p$layers, 3L)
@@ -38,12 +38,23 @@ test_that("highlight_individual() adds highlight layers and theme_peoplenotp() r
   expect_s3_class(thm, "theme")
 })
 
+test_that("use_peoplenotp_theme() returns the previous theme invisibly", {
+  before <- ggplot2::get_theme()
+  withr_restore <- function() ggplot2::set_theme(before)
+  on.exit(withr_restore(), add = TRUE)
+
+  expect_invisible(old <- use_peoplenotp_theme())
+  expect_identical(old, before)
+  ggplot2::set_theme(old)
+  expect_identical(ggplot2::get_theme(), before)
+})
+
 test_that("geom_rope_summary() computes quantiles per panel and direction", {
   d <- data.frame(
     x = 1,
     y = 0.5,
-    improvement_pct = rep(seq(0, 1, length.out = 101), 2),
-    deterioration_pct = rep(seq(0, 0.5, length.out = 101), 2),
+    improvement_prob = rep(seq(0, 1, length.out = 101), 2),
+    deterioration_prob = rep(seq(0, 0.5, length.out = 101), 2),
     grp = rep(c("A", "B"), each = 101)
   )
   p <- ggplot2::ggplot(d, ggplot2::aes(x, y)) +
@@ -82,7 +93,7 @@ test_that("plot.pnp_individual_certainty() adds summary boxes with include_summa
   )
   res <- individual_certainty(
     draws, id = id, value = chg, mid = 2, better_is = "lower",
-    draw_col = .draw, .by = grp
+    draw = .draw, .by = grp
   )
   p0 <- plot(res)
   p1 <- plot(res, include_summary = TRUE, summary_outer = FALSE)
@@ -98,7 +109,7 @@ test_that("summary boxes take their colours from color_palette", {
     chg = rnorm(300, rep(c(-4, -1, 0, 1, 4, -3), each = 50))
   )
   res <- individual_certainty(
-    draws, id = id, value = chg, mid = 2, better_is = "lower", draw_col = .draw
+    draws, id = id, value = chg, mid = 2, better_is = "lower", draw = .draw
   )
   fill_values <- function(p) {
     sc <- p$scales$get_scales("fill")

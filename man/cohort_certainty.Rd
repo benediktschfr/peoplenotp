@@ -6,12 +6,12 @@
 \usage{
 cohort_certainty(
   data,
-  id = id,
-  value = .epred,
   mid,
   better_is = c("lower", "higher"),
+  id = id,
+  value = .epred,
+  draw = .draw,
   .by = NULL,
-  draw_col = .draw,
   ci = 0.95,
   keep_draws = TRUE
 )
@@ -19,14 +19,6 @@ cohort_certainty(
 \arguments{
 \item{data}{A tidy data frame or tibble containing posterior draws per
 individual.}
-
-\item{id}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column name
-uniquely identifying individuals (default \code{id}), or \code{NULL} for single-case
-($N = 1$) datasets without an ID column.}
-
-\item{value}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
-name containing the individual target estimate per draw (e.g., \code{.epred},
-\code{net_change}). Defaults to \code{.epred}.}
 
 \item{mid}{Minimal Important Difference threshold(s). Can be supplied as:
 \itemize{
@@ -45,15 +37,23 @@ asymmetric).
 \item{better_is}{Character string indicating clinical polarity (\code{"lower"} or
 \code{"higher"}). Defaults to \code{"lower"}.}
 
+\item{id}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column name
+uniquely identifying individuals (default \code{id}), or \code{NULL} for single-case
+($N = 1$) datasets without an ID column.}
+
+\item{value}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
+name containing the individual target estimate per draw (e.g., \code{.epred},
+\code{net_change}). Defaults to \code{.epred}.}
+
+\item{draw}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
+name identifying the MCMC draw index (default \code{.draw}).}
+
 \item{.by}{<\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> Optional additional
 grouping column(s) such as therapy condition (e.g., \code{.by = group} or
 \code{.by = c(group, site)}). When provided, \verb{$individual_summary},
-\verb{$matrix_data}, \code{print()}, and \code{plot()} are stratified across these
+\verb{$evidence_matrix}, \code{print()}, and \code{plot()} are stratified across these
 groups. Pre-existing \code{\link[dplyr:group_by]{dplyr::group_by()}} attributes on \code{data} are ignored
 unless explicitly supplied via \code{.by}. Defaults to \code{NULL}.}
-
-\item{draw_col}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
-name identifying the MCMC draw index (default \code{.draw}).}
 
 \item{ci}{Credible interval width for the cohort shares (default \code{0.95}).}
 
@@ -101,7 +101,7 @@ summarized per-individual probabilities.
 
 \strong{Difference to \code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}.} The sensitivity grid \emph{counts}
 how many individuals exceed a certainty threshold (for example
-\code{improvement_pct >= 0.95}). \code{cohort_certainty()} has no certainty
+\code{improvement_prob >= 0.95}). \code{cohort_certainty()} has no certainty
 threshold: each individual contributes its full posterior uncertainty to
 the share.
 
@@ -110,8 +110,8 @@ identical: the ROPE is inclusive (\verb{rope_low <= x <= rope_high}), while
 improvement and deterioration are strict (\code{x < rope_low} or \code{x > rope_high},
 depending on \code{better_is}). Because the expectation is linear, the mean of
 the per-draw shares (\code{improvement_mean}, \code{rope_mean},
-\code{deterioration_mean}) equals the mean of \code{improvement_pct}, \code{rope_pct}, and
-\code{deterioration_pct} across individuals in \code{\link[=individual_certainty]{individual_certainty()}}. The
+\code{deterioration_mean}) equals the mean of \code{improvement_prob}, \code{rope_prob}, and
+\code{deterioration_prob} across individuals in \code{\link[=individual_certainty]{individual_certainty()}}. The
 three shares sum to 1 in every draw.
 
 \strong{Input requirements.} \code{data} must contain exactly one row per individual

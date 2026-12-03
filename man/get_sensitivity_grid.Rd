@@ -8,7 +8,7 @@ get_sensitivity_grid(x, thresholds = seq(0.5, 0.99, by = 0.01))
 }
 \arguments{
 \item{x}{An object of class \code{"pnp_individual_certainty"} or
-\code{"pnp_joint_individual_certainty"}.}
+\code{"pnp_joint_certainty"}.}
 
 \item{thresholds}{Numeric vector of probability thresholds strictly in
 \verb{(0, 1]}. Defaults to \code{seq(0.50, 0.99, by = 0.01)}.}

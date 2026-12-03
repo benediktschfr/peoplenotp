@@ -52,19 +52,19 @@ baseline_calls <- function() {
     ind_single = quote(individual_certainty(
       d1, id = NULL, mid = c(10, 15), better_is = "lower"
     )),
-    joint_sym = quote(joint_individual_certainty(
+    joint_sym = quote(joint_certainty(
       d, values = c(.epred, y2), mid = list(c(10, 15, 20), c(3, 4, 5)),
       better_is = c("lower", "higher")
     )),
-    joint_asym_by = quote(joint_individual_certainty(
+    joint_asym_by = quote(joint_certainty(
       d, values = c(.epred, y2), mid = list(c(-15, 15), c(-3, 4)),
       .by = group, better_is = c("lower", "higher"), include_marginals = TRUE
     )),
-    joint_list = quote(joint_individual_certainty(
+    joint_list = quote(joint_certainty(
       d, values = c(.epred, y2),
       mid = list(list(c(-15, 15), 20), 4), better_is = "lower"
     )),
-    joint_single = quote(joint_individual_certainty(
+    joint_single = quote(joint_certainty(
       d1, id = NULL, values = c(.epred, y2), mid = c(10, 3),
       better_is = c("lower", "higher")
     )),
@@ -83,7 +83,7 @@ baseline_calls <- function() {
 extractor_calls <- function() {
   list(
     individual_summary = function(x) get_individual_summary(x),
-    matrix_long = function(x) get_matrix_long(x),
+    evidence_matrix = function(x) get_evidence_matrix(x),
     sensitivity_grid = function(x) {
       get_sensitivity_grid(x, thresholds = c(0.5, 0.8, 0.95))
     },
@@ -133,4 +133,45 @@ compare_baseline <- function(label, rename = identity, parts = NULL) {
     }, character(1))
   })
   as.data.frame(do.call(rbind, out), row.names = names(new))
+}
+
+# Phase 2a: intended renames applied to a Phase 1 baseline -------------------
+rename_2a <- function(baseline) {
+  prob_names <- function(df) {
+    names(df) <- sub(
+      "(improvement|rope|deterioration)_pct",
+      "\\1_prob",
+      names(df)
+    )
+    df
+  }
+  drop_pct <- function(df) df[setdiff(names(df), "pct")]
+  lapply(baseline, function(case) {
+    obj <- case$object
+    is_cohort <- "pnp_cohort_certainty" %in% case$class
+    if (!is_cohort) {
+      evidence <- drop_pct(obj$meta$matrix_long)
+      obj$meta$matrix_long <- NULL
+      obj <- list(
+        individual_summary = prob_names(obj$individual_summary),
+        evidence_matrix = evidence,
+        meta = obj$meta
+      )
+      case$extractors$individual_summary <- prob_names(
+        case$extractors$individual_summary
+      )
+      ex <- case$extractors
+      case$extractors <- list(
+        individual_summary = ex$individual_summary,
+        evidence_matrix = drop_pct(ex$matrix_long),
+        sensitivity_grid = ex$sensitivity_grid
+      )
+    }
+    case$object <- obj
+    case$class <- c(
+      sub("pnp_joint_individual_certainty", "pnp_joint_certainty", case$class),
+      "pnp_certainty"
+    )
+    case
+  })
 }

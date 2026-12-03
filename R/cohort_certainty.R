@@ -24,7 +24,7 @@
 #'
 #' **Difference to [get_sensitivity_grid()].** The sensitivity grid *counts*
 #' how many individuals exceed a certainty threshold (for example
-#' `improvement_pct >= 0.95`). `cohort_certainty()` has no certainty
+#' `improvement_prob >= 0.95`). `cohort_certainty()` has no certainty
 #' threshold: each individual contributes its full posterior uncertainty to
 #' the share.
 #'
@@ -33,8 +33,8 @@
 #' improvement and deterioration are strict (`x < rope_low` or `x > rope_high`,
 #' depending on `better_is`). Because the expectation is linear, the mean of
 #' the per-draw shares (`improvement_mean`, `rope_mean`,
-#' `deterioration_mean`) equals the mean of `improvement_pct`, `rope_pct`, and
-#' `deterioration_pct` across individuals in [individual_certainty()]. The
+#' `deterioration_mean`) equals the mean of `improvement_prob`, `rope_prob`, and
+#' `deterioration_prob` across individuals in [individual_certainty()]. The
 #' three shares sum to 1 in every draw.
 #'
 #' **Input requirements.** `data` must contain exactly one row per individual
@@ -101,12 +101,12 @@
 #' @export
 cohort_certainty <- function(
   data,
-  id = id,
-  value = .epred,
   mid,
   better_is = c("lower", "higher"),
+  id = id,
+  value = .epred,
+  draw = .draw,
   .by = NULL,
-  draw_col = .draw,
   ci = 0.95,
   keep_draws = TRUE
 ) {
@@ -157,7 +157,7 @@ cohort_certainty <- function(
   id_quo <- rlang::enquo(id)
   value_quo <- rlang::enquo(value)
   by_quo <- rlang::enquo(.by)
-  draw_quo <- rlang::enquo(draw_col)
+  draw_quo <- rlang::enquo(draw)
 
   id_name <- resolve_id_column(
     data = ungrouped_data,
@@ -352,7 +352,7 @@ cohort_certainty <- function(
       draws = if (is.null(draws_out)) NULL else tibble::as_tibble(draws_out),
       meta = meta
     ),
-    class = "pnp_cohort_certainty"
+    class = c("pnp_cohort_certainty", "pnp_certainty")
   )
 }
 

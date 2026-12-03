@@ -7,8 +7,8 @@
 #'
 #' @param base_family Character. The font family to use. Default is `"Rubik"`.
 #' @param base_size Numeric. The base font size in pt. Default is `11`.
-#' @param continuous_scale Character vector of hex codes. The palette used for continuous data. Default is the `rcartocolor` "Geyser" palette.
-#' @param discrete_scale Character vector of hex codes. The palette used for discrete data. Default is the custom "oasis" palette.
+#' @param palette_continuous Character vector of hex codes. The palette used for continuous data. Default is the `rcartocolor` "Geyser" palette.
+#' @param palette_discrete Character vector of hex codes. The palette used for discrete data. Default is the custom "oasis" palette.
 #' @param ink Character. The default foreground color for geoms (lines, points). Default is `"grey30"`.
 #' @param ... Additional arguments passed to `ggplot2::theme_light()`.
 #'
@@ -27,14 +27,13 @@
 theme_peoplenotp <- function(
   base_family = "Rubik",
   base_size = 11,
-  continuous_scale = rev(rcartocolor::carto_pal(100, "Geyser")),
-  discrete_scale = custom_palettes[["oasis"]],
+  palette_continuous = rev(rcartocolor::carto_pal(100, "Geyser")),
+  palette_discrete = custom_palettes[["oasis"]],
   ink = "grey30",
   ...
 ) {
   systemfonts::require_font(base_family, verbose = FALSE)
-  continuous_scale <- continuous_scale
-  accent_color <- discrete_scale[[1]]
+  accent_color <- palette_discrete[[1]]
 
   ggplot2::theme_light(
     base_family = base_family,
@@ -69,10 +68,10 @@ theme_peoplenotp <- function(
       legend.box.background = ggplot2::element_blank(),
 
       # Default palettes
-      palette.colour.discrete = unname(discrete_scale),
-      palette.fill.discrete = unname(discrete_scale),
-      palette.colour.continuous = continuous_scale,
-      palette.fill.continuous = continuous_scale,
+      palette.colour.discrete = unname(palette_discrete),
+      palette.fill.discrete = unname(palette_discrete),
+      palette.colour.continuous = palette_continuous,
+      palette.fill.continuous = palette_continuous,
 
       geom = ggplot2::element_geom(
         ink = ink
@@ -86,23 +85,15 @@ theme_peoplenotp <- function(
 #' A convenience function that sets `theme_peoplenotp()` as the global default
 #' for all subsequent `ggplot2` plots in the current session.
 #'
+#' @return The previously active theme, invisibly. Pass it to
+#'   [ggplot2::set_theme()] to restore it.
+#'
 #' @export
 #'
 #' @examples
-#' use_peoplenotp_theme()
+#' old_theme <- use_peoplenotp_theme()
+#' ggplot2::set_theme(old_theme)
 use_peoplenotp_theme <- function() {
-  ggplot2::set_theme(theme_peoplenotp())
-}
-
-#' Reset the global theme to default
-#'
-#' @description
-#' Resets the global `ggplot2` theme back to the standard `theme_gray()`.
-#'
-#' @export
-#'
-#' @examples
-#' use_default_theme()
-use_default_theme <- function() {
-  ggplot2::set_theme(ggplot2::theme_gray())
+  old_theme <- ggplot2::set_theme(theme_peoplenotp())
+  invisible(old_theme)
 }

@@ -1,4 +1,4 @@
-test_that("joint_individual_certainty() computes joint summaries, Makowski tiers, and inverted evidence matrix", {
+test_that("joint_certainty() computes joint summaries, Makowski tiers, and inverted evidence matrix", {
   # 6 individuals across 200 draws each for 2 outcomes:
   # outcome 1 (strength): better_is = "higher", MID = 4.0
   # outcome 2 (anxiety): better_is = "lower", MID = 2.0
@@ -23,7 +23,7 @@ test_that("joint_individual_certainty() computes joint summaries, Makowski tiers
     )
   )
 
-  res <- joint_individual_certainty(
+  res <- joint_certainty(
     data = df_draws,
     id = id,
     values = c(strength, anxiety),
@@ -32,8 +32,9 @@ test_that("joint_individual_certainty() computes joint summaries, Makowski tiers
     include_marginals = TRUE
   )
 
-  expect_s3_class(res, "pnp_joint_individual_certainty")
-  expect_named(res, c("individual_summary", "matrix_data", "meta"))
+  expect_s3_class(res, "pnp_joint_certainty")
+  expect_s3_class(res, "pnp_certainty")
+  expect_named(res, c("individual_summary", "evidence_matrix", "meta"))
 
   ind_sum <- res$individual_summary
   expect_s3_class(ind_sum, "tbl_df")
@@ -49,16 +50,18 @@ test_that("joint_individual_certainty() computes joint summaries, Makowski tiers
   )
   sub_step2 <- ind_sum[ind_sum$mid == "4.0 / 2.0", ]
   expect_identical(as.character(sub_step2$makowski_tier), expected_levels)
-  expect_true("improvement_pct_strength" %in% names(ind_sum))
-  expect_true("improvement_pct_anxiety" %in% names(ind_sum))
+  expect_true("improvement_prob_strength" %in% names(ind_sum))
+  expect_true("improvement_prob_anxiety" %in% names(ind_sum))
 
-  mat <- res$matrix_data
-  expect_identical(nrow(mat), 6L)
-  expect_named(mat, c("makowski_tier", "MID = 3.0 / 1.5", "MID = 4.0 / 2.0"))
-  expect_identical(mat$`MID = 4.0 / 2.0`, rep("1 (16.7%)", 6))
+  mat <- res$evidence_matrix
+  expect_identical(nrow(mat), 12L)
+  expect_named(mat, c("makowski_tier", "mid", "n", "prop"))
+  mat_step2 <- mat[mat$mid == "4.0 / 2.0", ]
+  expect_identical(mat_step2$n, rep(1L, 6))
+  expect_equal(mat_step2$prop, rep(1 / 6, 6))
 })
 
-test_that("joint_individual_certainty() supports >= 3 outcomes, .by grouping, and single-case data", {
+test_that("joint_certainty() supports >= 3 outcomes, .by grouping, and single-case data", {
   df_three <- tibble::tibble(
     id = rep(c("P1", "P2"), each = 100),
     group = rep(c("Control", "Treatment"), each = 100),
@@ -68,7 +71,7 @@ test_that("joint_individual_certainty() supports >= 3 outcomes, .by grouping, an
     y3 = c(rep(0, 100), rep(5, 100))
   )
 
-  res3 <- joint_individual_certainty(
+  res3 <- joint_certainty(
     data = df_three,
     id = id,
     values = c(y1, y2, y3),
@@ -77,10 +80,10 @@ test_that("joint_individual_certainty() supports >= 3 outcomes, .by grouping, an
     better_is = c("lower", "lower", "higher")
   )
 
-  expect_s3_class(res3, "pnp_joint_individual_certainty")
+  expect_s3_class(res3, "pnp_joint_certainty")
   expect_identical(res3$meta$value_cols, c("y1", "y2", "y3"))
-  expect_equal(res3$individual_summary$joint_improvement_pct, c(0, 1))
-  expect_equal(res3$individual_summary$joint_rope_pct, c(1, 0))
+  expect_equal(res3$individual_summary$joint_improvement_prob, c(0, 1))
+  expect_equal(res3$individual_summary$joint_rope_prob, c(1, 0))
 
   out_print <- paste(capture.output(print(res3)), collapse = "\n")
   expect_match(out_print, "# Joint Clinical Significance Evidence Matrix")
@@ -99,7 +102,7 @@ test_that("joint_individual_certainty() supports >= 3 outcomes, .by grouping, an
     y1 = rep(-4, 50),
     y2 = rep(-4, 50)
   )
-  res_single <- joint_individual_certainty(
+  res_single <- joint_certainty(
     df_single,
     values = c(y1, y2),
     mid = 2,
@@ -107,7 +110,7 @@ test_that("joint_individual_certainty() supports >= 3 outcomes, .by grouping, an
   )
   expect_null(res_single$meta$id_col)
   expect_identical(nrow(res_single$individual_summary), 1L)
-  expect_equal(res_single$individual_summary$joint_improvement_pct, 1)
+  expect_equal(res_single$individual_summary$joint_improvement_prob, 1)
 
   out_single <- paste(capture.output(print(res_single)), collapse = "\n")
   expect_match(out_single, "# Joint Individual Clinical Significance Summary")
@@ -117,7 +120,7 @@ test_that("joint_individual_certainty() supports >= 3 outcomes, .by grouping, an
   expect_false(grepl("Probable Deterioration", out_single))
 })
 
-test_that("plot.pnp_joint_individual_certainty() builds 2D joint scatter and sensitivity heatmaps", {
+test_that("plot.pnp_joint_certainty() builds 2D joint scatter and sensitivity heatmaps", {
   df_draws <- tibble::tibble(
     id = rep(paste0("P", 1:4), each = 100),
     condition = rep(c("A", "A", "B", "B"), each = 100),
@@ -126,7 +129,7 @@ test_that("plot.pnp_joint_individual_certainty() builds 2D joint scatter and sen
     y2 = c(rep(-5, 100), rep(-3, 100), rep(5, 100), rep(0, 100))
   )
 
-  res <- joint_individual_certainty(
+  res <- joint_certainty(
     df_draws,
     id = id,
     values = c(y1, y2),
@@ -159,14 +162,14 @@ test_that("plot.pnp_joint_individual_certainty() builds 2D joint scatter and sen
   p_sens_imp <- plot(
     res,
     type = "sensitivity",
-    outcome = "improvement",
+    direction = "improvement",
     thresholds = c(0.5, 0.9)
   )
   expect_s3_class(p_sens_imp, "ggplot")
   expect_identical(unique(p_sens_imp$data$direction), "Improvement")
 })
 
-test_that("joint_individual_certainty() validates arguments with informative cli errors", {
+test_that("joint_certainty() validates arguments with informative cli errors", {
   df_valid <- tibble::tibble(
     id = c(1, 1),
     .draw = 1:2,
@@ -175,22 +178,22 @@ test_that("joint_individual_certainty() validates arguments with informative cli
   )
 
   expect_error(
-    joint_individual_certainty("not_a_df", values = c(y1, y2), mid = 2),
+    joint_certainty("not_a_df", values = c(y1, y2), mid = 2),
     class = "peoplenotp_error_bad_data"
   )
 
   expect_error(
-    joint_individual_certainty(df_valid, values = y1, mid = 2),
+    joint_certainty(df_valid, values = y1, mid = 2),
     class = "peoplenotp_error_bad_values"
   )
 
   expect_error(
-    joint_individual_certainty(df_valid, values = c(y1, y2), mid = c(1, 2, 3)),
+    joint_certainty(df_valid, values = c(y1, y2), mid = c(1, 2, 3)),
     class = "peoplenotp_error_bad_mid"
   )
 
   expect_error(
-    joint_individual_certainty(
+    joint_certainty(
       df_valid,
       values = c(y1, y2),
       mid = 2,
@@ -200,7 +203,7 @@ test_that("joint_individual_certainty() validates arguments with informative cli
   )
 
   expect_error(
-    joint_individual_certainty(
+    joint_certainty(
       df_valid,
       values = c(y1, y2),
       mid = 2,
@@ -210,7 +213,7 @@ test_that("joint_individual_certainty() validates arguments with informative cli
   )
 })
 
-test_that("joint_individual_certainty() supports asymmetric MID ranges per outcome and in plots", {
+test_that("joint_certainty() supports asymmetric MID ranges per outcome and in plots", {
   # P1: strength = +12 (> 10 -> imp), anxiety = -4 (< -3 -> imp) -> 100% joint imp
   # P2: strength = -3 (in [-5, 10] -> ROPE), anxiety = +1 (in [-3, 2] -> ROPE) -> 100% joint ROPE
   # P3: strength = -7 (< -5 -> det), anxiety = +4 (> 2 -> det) -> 100% joint det
@@ -221,7 +224,7 @@ test_that("joint_individual_certainty() supports asymmetric MID ranges per outco
     anxiety = c(rep(-4, 100), rep(1, 100), rep(4, 100))
   )
 
-  res_asym <- joint_individual_certainty(
+  res_asym <- joint_certainty(
     data = df_asym,
     id = id,
     values = c(strength, anxiety),
@@ -230,15 +233,15 @@ test_that("joint_individual_certainty() supports asymmetric MID ranges per outco
     include_marginals = TRUE
   )
 
-  expect_s3_class(res_asym, "pnp_joint_individual_certainty")
+  expect_s3_class(res_asym, "pnp_joint_certainty")
   expect_identical(res_asym$meta$mid, "[-5.0, 10.0] / [-3.0, 2.0]")
   expect_equal(res_asym$individual_summary$rope_low_strength, rep(-5, 3))
   expect_equal(res_asym$individual_summary$rope_high_strength, rep(10, 3))
   expect_equal(res_asym$individual_summary$rope_low_anxiety, rep(-3, 3))
   expect_equal(res_asym$individual_summary$rope_high_anxiety, rep(2, 3))
-  expect_equal(res_asym$individual_summary$joint_improvement_pct, c(1, 0, 0))
-  expect_equal(res_asym$individual_summary$joint_rope_pct, c(0, 1, 0))
-  expect_equal(res_asym$individual_summary$joint_deterioration_pct, c(0, 0, 1))
+  expect_equal(res_asym$individual_summary$joint_improvement_prob, c(1, 0, 0))
+  expect_equal(res_asym$individual_summary$joint_rope_prob, c(0, 1, 0))
+  expect_equal(res_asym$individual_summary$joint_deterioration_prob, c(0, 0, 1))
 
   out_print <- paste(capture.output(print(res_asym)), collapse = "\n")
   expect_match(out_print, "MID = \\[-5\\.0, 10\\.0\\] / \\[-3\\.0, 2\\.0\\]")
@@ -247,7 +250,7 @@ test_that("joint_individual_certainty() supports asymmetric MID ranges per outco
   expect_s3_class(p_joint, "ggplot")
 
   # Sequence of asymmetric steps for sensitivity analysis
-  res_asym_seq <- joint_individual_certainty(
+  res_asym_seq <- joint_certainty(
     data = df_asym,
     id = id,
     values = c(strength, anxiety),

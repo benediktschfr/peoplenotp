@@ -27,12 +27,13 @@ test_that("individual_certainty() computes summaries, directed Makowski tiers, a
     value = net_change,
     mid = c(2.0, 2.5, 3.0),
     better_is = "lower",
-    draw_col = .draw,
+    draw = .draw,
     ci = 0.95
   )
 
   expect_s3_class(res, "pnp_individual_certainty")
-  expect_named(res, c("individual_summary", "matrix_data", "meta"))
+  expect_s3_class(res, "pnp_certainty")
+  expect_named(res, c("individual_summary", "evidence_matrix", "meta"))
 
   # Verify $individual_summary structure and calculations
   ind_sum <- res$individual_summary
@@ -49,9 +50,9 @@ test_that("individual_certainty() computes summaries, directed Makowski tiers, a
       "ci_low",
       "ci_high",
       "pd",
-      "rope_pct",
-      "improvement_pct",
-      "deterioration_pct",
+      "rope_prob",
+      "improvement_prob",
+      "deterioration_prob",
       "directed_certainty",
       "signed_certainty",
       "makowski_tier"
@@ -60,20 +61,20 @@ test_that("individual_certainty() computes summaries, directed Makowski tiers, a
 
   # Full posterior partitioning sums to 1
   expect_equal(
-    ind_sum$rope_pct + ind_sum$improvement_pct + ind_sum$deterioration_pct,
+    ind_sum$rope_prob + ind_sum$improvement_prob + ind_sum$deterioration_prob,
     rep(1, nrow(ind_sum))
   )
 
-  # Directed certainty equals max(improvement_pct, deterioration_pct)
+  # Directed certainty equals max(improvement_prob, deterioration_prob)
   expect_equal(
     ind_sum$directed_certainty,
-    pmax(ind_sum$improvement_pct, ind_sum$deterioration_pct)
+    pmax(ind_sum$improvement_prob, ind_sum$deterioration_prob)
   )
 
-  # Signed certainty equals improvement_pct - deterioration_pct in [-1, 1]
+  # Signed certainty equals improvement_prob - deterioration_prob in [-1, 1]
   expect_equal(
     ind_sum$signed_certainty,
-    ind_sum$improvement_pct - ind_sum$deterioration_pct
+    ind_sum$improvement_prob - ind_sum$deterioration_prob
   )
 
   # Check ordered factor levels for makowski_tier at MID = 2.5
@@ -90,12 +91,14 @@ test_that("individual_certainty() computes summaries, directed Makowski tiers, a
   expect_identical(levels(sub_25$makowski_tier), expected_levels)
   expect_identical(as.character(sub_25$makowski_tier), expected_levels)
 
-  # Verify $matrix_data structure (6 rows x MID columns)
-  mat <- res$matrix_data
+  # Verify $evidence_matrix structure (6 tiers x 3 MIDs, long format)
+  mat <- res$evidence_matrix
   expect_s3_class(mat, "tbl_df")
-  expect_identical(nrow(mat), 6L)
-  expect_named(mat, c("makowski_tier", "MID = 2.0", "MID = 2.5", "MID = 3.0"))
-  expect_identical(mat$`MID = 2.5`, rep("1 (16.7%)", 6))
+  expect_identical(nrow(mat), 18L)
+  expect_named(mat, c("makowski_tier", "mid", "n", "prop"))
+  mat_25 <- mat[mat$mid == 2.5, ]
+  expect_identical(mat_25$n, rep(1L, 6))
+  expect_equal(mat_25$prop, rep(1 / 6, 6))
 })
 
 test_that("print.pnp_individual_certainty() outputs the inverted Evidence Matrix via insight::export_table()", {
@@ -184,7 +187,7 @@ test_that("individual_certainty() supports optional .by grouping and ignores pre
   expect_identical(res_by$meta$id_col, "id")
   expect_identical(res_by$meta$group_cols, "condition")
   expect_true("condition" %in% names(res_by$individual_summary))
-  expect_identical(nrow(res_by$matrix_data), 12L) # 6 tiers * 2 conditions
+  expect_identical(nrow(res_by$evidence_matrix), 24L) # 2 conditions * 6 tiers * 2 MIDs
 
   printed_by <- paste(capture.output(print(res_by)), collapse = "\n")
   expect_match(printed_by, "condition = Waitlist")
@@ -230,7 +233,7 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   p_lower <- plot(
     res_lower,
     mid_select = 2.5,
-    point_alpha = 0.8,
+    alpha = 0.8,
     interval_alpha = 0.4
   )
   expect_s3_class(p_lower, "ggplot")
@@ -240,7 +243,7 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   expect_s3_class(p_tier, "ggplot")
   expect_identical(p_tier$labels$colour, "Evidence Tier")
 
-  p_imp <- plot(res_lower, mid_select = 2.5, color_by = "improvement_pct")
+  p_imp <- plot(res_lower, mid_select = 2.5, color_by = "improvement_prob")
   expect_s3_class(p_imp, "ggplot")
   expect_identical(p_imp$labels$colour, "% Improvement")
 
@@ -337,7 +340,7 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   )
 
   expect_error(
-    plot(res_lower, point_alpha = 2),
+    plot(res_lower, alpha = 2),
     class = "peoplenotp_error_bad_alpha"
   )
 
@@ -416,11 +419,11 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
   expect_equal(grp_b_det$prop_certain, 0.5) # P3 (100%) >= 0.9 out of 2 in GroupB -> 0.5
   expect_true(grp_b_det$y_tile < 0)
 
-  # Single-sided outcome = "improvement" and outcome = "deterioration"
+  # Single-sided direction = "improvement" and direction = "deterioration"
   p_imp <- plot(
     res,
     type = "sensitivity",
-    outcome = "improvement",
+    direction = "improvement",
     color_palette = "viridis",
     facet = FALSE
   )
@@ -432,7 +435,7 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
   p_det <- plot(
     res,
     type = "sensitivity",
-    outcome = "deterioration",
+    direction = "deterioration",
     color_palette = "oasis",
     mid_select = 2.0
   )
@@ -442,7 +445,7 @@ test_that("plot.pnp_individual_certainty(type = 'sensitivity') builds mirrored a
 
   # Validation errors for sensitivity plot arguments
   expect_error(
-    plot(res, type = "sensitivity", outcome = "invalid"),
+    plot(res, type = "sensitivity", direction = "invalid"),
     class = "peoplenotp_error_bad_outcome"
   )
   expect_error(
@@ -487,7 +490,7 @@ test_that("individual_certainty() validates arguments with informative cli error
       id = id,
       value = val,
       mid = 2,
-      draw_col = missing_draw
+      draw = missing_draw
     ),
     class = "peoplenotp_error_missing_column"
   )
@@ -540,7 +543,7 @@ test_that("individual_certainty() supports single-case (N = 1) datasets and prin
   expect_null(res_single$meta$id_col)
   expect_identical(res_single$meta$n_individuals, 1L)
   expect_identical(nrow(res_single$individual_summary), 2L)
-  expect_equal(res_single$individual_summary$improvement_pct, c(1, 1))
+  expect_equal(res_single$individual_summary$improvement_prob, c(1, 1))
 
   out_single <- paste(capture.output(print(res_single)), collapse = "\n")
   expect_match(out_single, "# Individual Clinical Significance Summary")
@@ -596,10 +599,10 @@ test_that("individual_certainty() supports asymmetric MID ranges (single range a
   expect_identical(res_asym$meta$mid, "[-10.0, 5.0]")
   expect_equal(res_asym$individual_summary$rope_low, rep(-10, 3))
   expect_equal(res_asym$individual_summary$rope_high, rep(5, 3))
-  expect_equal(res_asym$individual_summary$improvement_pct, c(1, 0, 0))
-  expect_equal(res_asym$individual_summary$rope_pct, c(0, 1, 0))
-  expect_equal(res_asym$individual_summary$deterioration_pct, c(0, 0, 1))
-  expect_named(res_asym$matrix_data, c("makowski_tier", "MID = [-10.0, 5.0]"))
+  expect_equal(res_asym$individual_summary$improvement_prob, c(1, 0, 0))
+  expect_equal(res_asym$individual_summary$rope_prob, c(0, 1, 0))
+  expect_equal(res_asym$individual_summary$deterioration_prob, c(0, 0, 1))
+  expect_identical(unique(res_asym$evidence_matrix$mid), "[-10.0, 5.0]")
 
   out_print <- paste(capture.output(print(res_asym)), collapse = "\n")
   expect_match(out_print, "MID = \\[-10\\.0, 5\\.0\\]")

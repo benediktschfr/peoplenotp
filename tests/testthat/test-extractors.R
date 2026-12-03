@@ -25,21 +25,17 @@ test_that("extractor functions return raw tibbles for pnp_individual_certainty o
   expect_identical(ind_sum, res$individual_summary)
   expect_identical(nrow(ind_sum), 8L) # 4 individuals * 2 MIDs
 
-  mat_wide <- get_matrix_data(res)
-  expect_s3_class(mat_wide, "tbl_df")
-  expect_null(attr(mat_wide, "long"))
-  expect_named(mat_wide, c("group", "makowski_tier", "MID = 2.0", "MID = 3.0"))
-
-  mat_long <- get_matrix_long(res)
+  mat_long <- get_evidence_matrix(res)
   expect_s3_class(mat_long, "tbl_df")
-  expect_identical(mat_long, res$meta$matrix_long)
+  expect_identical(mat_long, res$evidence_matrix)
   expect_named(
     mat_long,
-    c("group", "makowski_tier", "mid", "n", "prop", "pct")
+    c("group", "makowski_tier", "mid", "n", "prop")
   )
+  expect_identical(nrow(mat_long), 24L) # 2 groups * 6 tiers * 2 MIDs
   expect_type(mat_long$n, "integer")
   expect_type(mat_long$prop, "double")
-  expect_type(mat_long$pct, "double")
+  expect_true(all(mat_long$prop >= 0 & mat_long$prop <= 1))
 
   sens_grid <- get_sensitivity_grid(res, thresholds = c(0.80, 0.95))
   expect_s3_class(sens_grid, "tbl_df")
@@ -86,7 +82,7 @@ test_that("extractor functions return raw tibbles for pnp_individual_certainty o
   expect_identical(nrow(df_coerced), nrow(ind_sum))
 })
 
-test_that("extractor functions return raw tibbles for pnp_joint_individual_certainty objects", {
+test_that("extractor functions return raw tibbles for pnp_joint_certainty objects", {
   df_joint <- tibble::tibble(
     id = rep(c("P1", "P2"), each = 100),
     .draw = rep(1:100, times = 2),
@@ -94,7 +90,7 @@ test_that("extractor functions return raw tibbles for pnp_joint_individual_certa
     anxiety = c(rep(0, 100), rep(-4, 100))
   )
 
-  res_joint <- joint_individual_certainty(
+  res_joint <- joint_certainty(
     data = df_joint,
     id = id,
     values = c(strength, anxiety),
@@ -106,18 +102,11 @@ test_that("extractor functions return raw tibbles for pnp_joint_individual_certa
   expect_s3_class(ind_sum, "tbl_df")
   expect_identical(ind_sum, res_joint$individual_summary)
 
-  mat_wide <- get_matrix_data(res_joint)
-  expect_s3_class(mat_wide, "tbl_df")
-  expect_null(attr(mat_wide, "long"))
-  expect_named(
-    mat_wide,
-    c("makowski_tier", "MID = 3.0 / 1.5", "MID = 4.0 / 2.0")
-  )
-
-  mat_long <- get_matrix_long(res_joint)
+  mat_long <- get_evidence_matrix(res_joint)
   expect_s3_class(mat_long, "tbl_df")
-  expect_identical(mat_long, res_joint$meta$matrix_long)
-  expect_named(mat_long, c("makowski_tier", "mid", "n", "prop", "pct"))
+  expect_identical(mat_long, res_joint$evidence_matrix)
+  expect_named(mat_long, c("makowski_tier", "mid", "n", "prop"))
+  expect_setequal(mat_long$mid, c("3.0 / 1.5", "4.0 / 2.0"))
 
   sens_grid <- get_sensitivity_grid(res_joint, thresholds = c(0.50, 0.90))
   expect_s3_class(sens_grid, "tbl_df")
@@ -146,11 +135,11 @@ test_that("extractor functions validate inputs and throw structured errors", {
     class = "peoplenotp_error_bad_object"
   )
   expect_error(
-    get_matrix_data(data.frame()),
+    get_evidence_matrix(data.frame()),
     class = "peoplenotp_error_bad_object"
   )
   expect_error(
-    get_matrix_long("not_an_object"),
+    get_evidence_matrix(structure(list(), class = "pnp_cohort_certainty")),
     class = "peoplenotp_error_bad_object"
   )
   expect_error(

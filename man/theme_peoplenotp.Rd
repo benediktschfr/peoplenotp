@@ -7,8 +7,8 @@
 theme_peoplenotp(
   base_family = "Rubik",
   base_size = 11,
-  continuous_scale = rev(rcartocolor::carto_pal(100, "Geyser")),
-  discrete_scale = custom_palettes[["oasis"]],
+  palette_continuous = rev(rcartocolor::carto_pal(100, "Geyser")),
+  palette_discrete = custom_palettes[["oasis"]],
   ink = "grey30",
   ...
 )
@@ -18,9 +18,9 @@ theme_peoplenotp(
 
 \item{base_size}{Numeric. The base font size in pt. Default is \code{11}.}
 
-\item{continuous_scale}{Character vector of hex codes. The palette used for continuous data. Default is the \code{rcartocolor} "Geyser" palette.}
+\item{palette_continuous}{Character vector of hex codes. The palette used for continuous data. Default is the \code{rcartocolor} "Geyser" palette.}
 
-\item{discrete_scale}{Character vector of hex codes. The palette used for discrete data. Default is the custom "oasis" palette.}
+\item{palette_discrete}{Character vector of hex codes. The palette used for discrete data. Default is the custom "oasis" palette.}
 
 \item{ink}{Character. The default foreground color for geoms (lines, points). Default is \code{"grey30"}.}
 

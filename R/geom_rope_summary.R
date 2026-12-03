@@ -1,7 +1,7 @@
 #' Marginal summary boxes for ROPE improvement and deterioration percentages
 #'
 #' Adds two thin box summaries to the right-hand edge of every panel: one for
-#' the distribution of `improvement_pct` and one for `deterioration_pct`. Each
+#' the distribution of `improvement_prob` and one for `deterioration_prob`. Each
 #' summary shows the interquartile range as a box, the median as a line crossing
 #' the box, and (optionally) the outer quantiles (by default the 10th and 90th
 #' percentiles) as plain lines. Because the layer is drawn per panel, it
@@ -21,7 +21,7 @@
 #' `include_summary = TRUE`.
 #'
 #' @param mapping Set of aesthetic mappings. The aesthetics `improvement` and
-#'   `deterioration` default to `improvement_pct` and `deterioration_pct`.
+#'   `deterioration` default to `improvement_prob` and `deterioration_prob`.
 #' @param data A data frame. If `NULL`, the plot data is used.
 #' @param outer Logical flag (`TRUE` by default). If `TRUE`, the outer
 #'   quantiles (`probs[1]` and `probs[5]`) are drawn as lines. If `FALSE`, only
@@ -45,15 +45,15 @@
 #' @param ... Other arguments passed on to [ggplot2::layer()].
 #'
 #' @return A ggplot2 layer.
-#' @export
+#' @noRd
 #'
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(
 #'   median = rnorm(60),
 #'   directed_certainty = runif(60),
-#'   improvement_pct = runif(60, 0, 0.8),
-#'   deterioration_pct = runif(60, 0, 0.3),
+#'   improvement_prob = runif(60, 0, 0.8),
+#'   deterioration_prob = runif(60, 0, 0.3),
 #'   grp = rep(c("A", "B"), each = 30)
 #' )
 #' ggplot2::ggplot(d, ggplot2::aes(median, directed_certainty)) +
@@ -130,8 +130,8 @@ geom_rope_summary <- function(
   }
 
   default_mapping <- ggplot2::aes(
-    improvement = improvement_pct,
-    deterioration = deterioration_pct
+    improvement = improvement_prob,
+    deterioration = deterioration_prob
   )
   if (is.null(mapping)) {
     mapping <- default_mapping
@@ -178,10 +178,7 @@ check_flag_arg <- function(x, name) {
   invisible(x)
 }
 
-#' @rdname geom_rope_summary
-#' @format NULL
-#' @usage NULL
-#' @export
+#' @noRd
 StatRopeSummary <- ggplot2::ggproto(
   "StatRopeSummary",
   ggplot2::Stat,
@@ -242,10 +239,7 @@ draw_key_rope_summary <- function(data, params, size) {
   )
 }
 
-#' @rdname geom_rope_summary
-#' @format NULL
-#' @usage NULL
-#' @export
+#' @noRd
 GeomRopeSummary <- ggplot2::ggproto(
   "GeomRopeSummary",
   ggplot2::Geom,

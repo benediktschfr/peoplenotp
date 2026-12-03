@@ -8,15 +8,15 @@
   x,
   type = c("volcano", "sensitivity"),
   mid_select = NULL,
-  color_by = c("signed_certainty", "pd", "makowski_tier", "rope_pct", "improvement_pct",
-    "deterioration_pct", "directed_certainty"),
+  color_by = c("signed_certainty", "pd", "makowski_tier", "rope_prob",
+    "improvement_prob", "deterioration_prob", "directed_certainty"),
   thresholds = seq(0.5, 0.99, by = 0.01),
-  outcome = c("both", "improvement", "deterioration"),
+  direction = c("both", "improvement", "deterioration"),
   color_palette = "Temps",
   show_ci = TRUE,
   symmetric = FALSE,
   point_size = 2,
-  point_alpha = 1,
+  alpha = 1,
   interval_alpha = 0.5,
   x_lab = NULL,
   y_lab = NULL,
@@ -43,14 +43,14 @@ sequence (defaults to \code{NULL}, using all \code{x$meta$mid} values).}
 \code{type = "volcano"}. Can be supplied as a character string or unquoted name.
 Must be one of \code{"signed_certainty"} (default, ranging from \code{-1} for 100\%
 deterioration to \code{+1} for 100\% improvement), \code{"pd"}, \code{"makowski_tier"},
-\code{"rope_pct"}, \code{"improvement_pct"}, \code{"deterioration_pct"}, or
+\code{"rope_prob"}, \code{"improvement_prob"}, \code{"deterioration_prob"}, or
 \code{"directed_certainty"}.}
 
 \item{thresholds}{Numeric vector of probability thresholds in \verb{(0, 1]} mapped
 to the y-axis when \code{type = "sensitivity"}. Defaults to
 \code{seq(0.50, 0.99, by = 0.01)}.}
 
-\item{outcome}{Character string specifying which clinical direction(s) to
+\item{direction}{Character string specifying which clinical direction(s) to
 display when \code{type = "sensitivity"}: \code{"both"} (default, mirrored butterfly
 heatmap with improvement above the center line and deterioration below),
 \code{"improvement"}, or \code{"deterioration"}.}
@@ -73,7 +73,7 @@ sets symmetric x-axis limits centered around \code{0} when \code{TRUE}.}
 \item{point_size}{Numeric controlling point size in the volcano plot (default
 \code{2}).}
 
-\item{point_alpha}{Numeric in \verb{[0, 1]} controlling point/tile opacity
+\item{alpha}{Numeric in \verb{[0, 1]} controlling point/tile opacity
 (default \code{1}).}
 
 \item{interval_alpha}{Numeric in \verb{[0, 1]} controlling horizontal error bar
@@ -94,8 +94,8 @@ opacity in the volcano plot (default \code{0.5}).}
 
 \item{include_summary}{Logical flag (\code{FALSE} by default). For
 \code{type = "volcano"}, adds thin marginal boxes at the right edge of each
-panel summarizing the distribution of \code{improvement_pct} and
-\code{deterioration_pct} across individuals via \code{\link[=geom_rope_summary]{geom_rope_summary()}}
+panel summarizing the distribution of \code{improvement_prob} and
+\code{deterioration_prob} across individuals
 (box = IQR, line = median, outer lines = 10th/90th percentiles).}
 
 \item{summary_outer}{Logical flag (\code{TRUE} by default). When
@@ -124,10 +124,10 @@ directional annotations derived from \code{x$meta$better_is}.
 (\code{geom_tile()}) across \code{mid} values on the x-axis and a fine sequence of
 probability \code{thresholds} on the y-axis, where tile fill represents the
 proportion of individuals meeting clinical certainty. By default
-(\code{outcome = "both"}), renders a mirrored butterfly heatmap with
+(\code{direction = "both"}), renders a mirrored butterfly heatmap with
 improvement thresholds extending upward (\verb{50\%} to \verb{100\%}) and deterioration
 thresholds extending downward (\verb{50\%} to \verb{100\%}), or a single-sided heatmap
-when \code{outcome = "improvement"} or \code{"deterioration"}.
+when \code{direction = "improvement"} or \code{"deterioration"}.
 }
 
 When \code{.by} grouping variables were supplied to \code{\link[=individual_certainty]{individual_certainty()}}, both

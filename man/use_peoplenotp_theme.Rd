@@ -6,10 +6,15 @@
 \usage{
 use_peoplenotp_theme()
 }
+\value{
+The previously active theme, invisibly. Pass it to
+\code{\link[ggplot2:set_theme]{ggplot2::set_theme()}} to restore it.
+}
 \description{
 A convenience function that sets \code{theme_peoplenotp()} as the global default
 for all subsequent \code{ggplot2} plots in the current session.
 }
 \examples{
-use_peoplenotp_theme()
+old_theme <- use_peoplenotp_theme()
+ggplot2::set_theme(old_theme)
 }

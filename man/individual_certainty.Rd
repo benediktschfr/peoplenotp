@@ -6,26 +6,18 @@
 \usage{
 individual_certainty(
   data,
+  mid,
+  better_is = c("lower", "higher"),
   id = id,
   value = .epred,
-  mid,
+  draw = .draw,
   .by = NULL,
-  better_is = c("lower", "higher"),
-  draw_col = .draw,
   ci = 0.95
 )
 }
 \arguments{
 \item{data}{A tidy data frame or tibble containing posterior draws per
 individual.}
-
-\item{id}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column name
-uniquely identifying individuals (default \code{id}), or \code{NULL} for single-case
-($N = 1$) datasets without an ID column.}
-
-\item{value}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
-name containing the individual target estimate per draw (e.g., \code{.epred},
-\code{net_change}). Defaults to \code{.epred}.}
 
 \item{mid}{Minimal Important Difference threshold(s). Can be supplied as:
 \itemize{
@@ -41,18 +33,26 @@ element is either a positive scalar or a numeric vector of length 2 with
 asymmetric).
 }}
 
-\item{.by}{<\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> Optional additional
-grouping column(s) such as therapy condition (e.g., \code{.by = group} or
-\code{.by = c(group, site)}). When provided, \verb{$individual_summary},
-\verb{$matrix_data}, \code{print()}, and \code{plot()} are stratified across these
-groups. Pre-existing \code{\link[dplyr:group_by]{dplyr::group_by()}} attributes on \code{data} are ignored
-unless explicitly supplied via \code{.by}. Defaults to \code{NULL}.}
-
 \item{better_is}{Character string indicating clinical polarity (\code{"lower"} or
 \code{"higher"}). Defaults to \code{"lower"}.}
 
-\item{draw_col}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
+\item{id}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column name
+uniquely identifying individuals (default \code{id}), or \code{NULL} for single-case
+($N = 1$) datasets without an ID column.}
+
+\item{value}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
+name containing the individual target estimate per draw (e.g., \code{.epred},
+\code{net_change}). Defaults to \code{.epred}.}
+
+\item{draw}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
 name identifying the MCMC draw index (default \code{.draw}).}
+
+\item{.by}{<\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> Optional additional
+grouping column(s) such as therapy condition (e.g., \code{.by = group} or
+\code{.by = c(group, site)}). When provided, \verb{$individual_summary},
+\verb{$evidence_matrix}, \code{print()}, and \code{plot()} are stratified across these
+groups. Pre-existing \code{\link[dplyr:group_by]{dplyr::group_by()}} attributes on \code{data} are ignored
+unless explicitly supplied via \code{.by}. Defaults to \code{NULL}.}
 
 \item{ci}{Credible interval width for individual summaries (default \code{0.95}).}
 }
@@ -61,22 +61,22 @@ An S3 list object of class \code{"pnp_individual_certainty"} containing:
 \itemize{
 \item \verb{$individual_summary}: A \code{\link[tibble:tibble]{tibble::tibble()}} with one row per individual
 and \code{mid} step containing \verb{<id>}, any \code{.by} grouping columns, \code{mid},
-\code{rope_low}, \code{rope_high}, \code{median}, \code{ci_low}, \code{ci_high}, \code{pd}, \code{rope_pct},
-\code{improvement_pct}, \code{deterioration_pct}, \code{directed_certainty},
+\code{rope_low}, \code{rope_high}, \code{median}, \code{ci_low}, \code{ci_high}, \code{pd}, \code{rope_prob},
+\code{improvement_prob}, \code{deterioration_prob}, \code{directed_certainty},
 \code{signed_certainty}, and \code{makowski_tier} (an ordered factor).
-\item \verb{$matrix_data}: A \code{\link[tibble:tibble]{tibble::tibble()}} representing the inverted Makowski
-Evidence Matrix crossing \code{makowski_tier} (rows) by \code{mid} thresholds
-(columns), stratified by \code{.by} if supplied.
+\item \verb{$evidence_matrix}: A \code{\link[tibble:tibble]{tibble::tibble()}} in long format with one row per
+\code{.by} group (if supplied), \code{makowski_tier}, and \code{mid}, containing the
+number (\code{n}) and proportion (\code{prop}, between 0 and 1) of individuals.
+See \code{\link[=get_evidence_matrix]{get_evidence_matrix()}}.
 \item \verb{$meta}: A list of metadata (\code{mid}, \code{mid_bounds}, \code{better_is}, \code{ci},
-\code{id_col}, \code{group_cols}, \code{value_col}, \code{draw_col}, \code{n_individuals}, and
-\code{matrix_long}).
+\code{id_col}, \code{group_cols}, \code{value_col}, \code{draw_col}, and \code{n_individuals}).
 }
 }
 \description{
 Summarizes individual-level posterior draws across one or more Minimal
 Important Difference (\code{mid}) thresholds. Computes posterior medians, credible
 intervals, Probability of Direction (\code{pd}), full directional ROPE
-partitioning (\code{rope_pct}, \code{improvement_pct}, \code{deterioration_pct}),
+partitioning (\code{rope_prob}, \code{improvement_prob}, \code{deterioration_prob}),
 \code{directed_certainty}, \code{signed_certainty}, and ordered Makowski evidence tiers
 (\code{makowski_tier}), and tabulates an inverted Clinical Significance Evidence
 Matrix (optionally stratified by \code{.by} grouping variables such as therapy
@@ -90,11 +90,11 @@ Makowski et al., 2019) and applies them \emph{direction-specifically}
 (improvement and deterioration separately). The conditions are evaluated in
 this order:\tabular{ll}{
    Condition \tab Tier \cr
-   \code{deterioration_pct > 0.99} \tab Definite Deterioration (>99\%) \cr
-   \code{deterioration_pct > 0.975} \tab Probable Deterioration (>97.5\%) \cr
-   \code{rope_pct > 0.975} \tab Practically Equivalent (>97.5\% ROPE) \cr
-   \code{improvement_pct > 0.99} \tab Definite Improvement (>99\%) \cr
-   \code{improvement_pct > 0.975} \tab Probable Improvement (>97.5\%) \cr
+   \code{deterioration_prob > 0.99} \tab Definite Deterioration (>99\%) \cr
+   \code{deterioration_prob > 0.975} \tab Probable Deterioration (>97.5\%) \cr
+   \code{rope_prob > 0.975} \tab Practically Equivalent (>97.5\% ROPE) \cr
+   \code{improvement_prob > 0.99} \tab Definite Improvement (>99\%) \cr
+   \code{improvement_prob > 0.975} \tab Probable Improvement (>97.5\%) \cr
    otherwise \tab Undecided \cr
 }
 
@@ -110,7 +110,7 @@ truncated interval.
 
 Makowski et al. recommend reporting the percentages as a \strong{continuous
 index} of evidence rather than as an all-or-nothing criterion. Prefer
-\code{improvement_pct}, \code{rope_pct}, and \code{deterioration_pct} over the tier labels
+\code{improvement_prob}, \code{rope_prob}, and \code{deterioration_prob} over the tier labels
 where possible; the tiers are a convenience summary.
 }
 \examples{

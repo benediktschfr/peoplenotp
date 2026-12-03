@@ -6,7 +6,7 @@
 \usage{
 highlight_individual(
   target_id,
-  id_col = id,
+  id = id,
   geom = c("point", "line", "both"),
   highlight_col = peoplenotp::custom_palettes$oasis[[2]],
   base_col = "grey30",
@@ -18,7 +18,7 @@ highlight_individual(
 \arguments{
 \item{target_id}{Vector of IDs to highlight.}
 
-\item{id_col}{The column identifying individuals. Can be a bare name (e.g., \code{id})
+\item{id}{The column identifying individuals. Can be a bare name (e.g., \code{id})
 or a string (\code{"id"}). Defaults to \code{id}.}
 
 \item{geom}{Character. One of \code{"point"}, \code{"line"}, or \code{"both"}. Defaults to \code{"point"}.}
@@ -55,18 +55,18 @@ df <- data.frame(
   value = as.vector(replicate(4, cumsum(rnorm(10))))
 )
 
-# Example 1: Use a bare name for id_col and default points
+# Example 1: Use a bare name for id and default points
 ggplot(df, aes(x = time, y = value)) +
   geom_point(color = "grey70") +
-  highlight_individual(target_id = 2, id_col = proband_nr)
+  highlight_individual(target_id = 2, id = proband_nr)
 
-# Example 2: Use a string for id_col, highlight multiple IDs, and draw both
+# Example 2: Use a string for id, highlight multiple IDs, and draw both
 # Note: Remember to include group = proband_nr in the main ggplot call for lines!
 ggplot(df, aes(x = time, y = value, group = proband_nr)) +
   geom_line(color = "grey70") +
   highlight_individual(
     target_id = c(1, 3),
-    id_col = "proband_nr",
+    id = "proband_nr",
     geom = "both",
     highlight_col = "blue"
   )
@@ -76,7 +76,7 @@ ggplot(df, aes(x = time, y = value)) +
   geom_point(color = "grey70") +
   highlight_individual(
     target_id = 4,
-    id_col = proband_nr,
+    id = proband_nr,
     geom = "point",
     alpha = 0.8,
     position = position_jitter(width = 0.2, height = 0)

@@ -111,9 +111,9 @@ test_that("cohort_certainty() means equal the means of individual_certainty() pr
       .by = grp
     )$individual_summary |>
       dplyr::summarise(
-        improvement_mean = mean(improvement_pct),
-        rope_mean = mean(rope_pct),
-        deterioration_mean = mean(deterioration_pct),
+        improvement_mean = mean(improvement_prob),
+        rope_mean = mean(rope_prob),
+        deterioration_mean = mean(deterioration_prob),
         .by = c(grp, mid)
       )
 
@@ -139,15 +139,15 @@ test_that("cohort_certainty() matches individual_certainty() on ROPE boundaries 
     expect_equal(cohort$cohort_summary$rope_high, 5)
     expect_equal(
       cohort$cohort_summary$improvement_mean,
-      mean(indiv$individual_summary$improvement_pct)
+      mean(indiv$individual_summary$improvement_prob)
     )
     expect_equal(
       cohort$cohort_summary$rope_mean,
-      mean(indiv$individual_summary$rope_pct)
+      mean(indiv$individual_summary$rope_prob)
     )
     expect_equal(
       cohort$cohort_summary$deterioration_mean,
-      mean(indiv$individual_summary$deterioration_pct)
+      mean(indiv$individual_summary$deterioration_prob)
     )
   }
 
@@ -252,7 +252,7 @@ test_that("cohort_certainty() is invariant to row order and honors custom column
     renamed,
     id = subject,
     value = change,
-    draw_col = iter,
+    draw = iter,
     mid = 3,
     better_is = "higher",
     .by = grp
@@ -321,7 +321,7 @@ test_that("cohort_certainty() validates inputs with informative cli errors", {
     class = "peoplenotp_error_missing_column"
   )
   expect_error(
-    cohort_certainty(d, mid = 3, draw_col = nope),
+    cohort_certainty(d, mid = 3, draw = nope),
     class = "peoplenotp_error_missing_column"
   )
   expect_error(

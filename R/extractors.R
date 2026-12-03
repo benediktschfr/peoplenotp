@@ -2,7 +2,7 @@
 #'
 #' @description
 #' Extracts the raw `$individual_summary` tibble from a
-#' `"pnp_individual_certainty"` or `"pnp_joint_individual_certainty"` object for
+#' `"pnp_individual_certainty"` or `"pnp_joint_certainty"` object for
 #' case-by-case inspection, filtering, or custom visualization.
 #'
 #' @details
@@ -20,7 +20,7 @@
 #' all-or-nothing criterion.
 #'
 #' @param x An object of class `"pnp_individual_certainty"` or
-#'   `"pnp_joint_individual_certainty"`.
+#'   `"pnp_joint_certainty"`.
 #'
 #' @return A [tibble::tibble()] containing one row per individual and `mid`
 #'   threshold with unformatted posterior summary metrics and Makowski evidence
@@ -50,60 +50,20 @@ get_individual_summary <- function(x) {
   tibble::as_tibble(x$individual_summary)
 }
 
-#' Extract the wide evidence matrix tibble from a certainty object
+#' Extract the evidence matrix from a certainty object
 #'
 #' @description
-#' Extracts the wide inverted Clinical Significance Evidence Matrix
-#' (`$matrix_data`) from a `"pnp_individual_certainty"` or
-#' `"pnp_joint_individual_certainty"` object as a clean tibble for direct use in
-#' table generators (e.g., `gt`, `tinytable`, `knitr::kable`).
+#' Extracts the Clinical Significance Evidence Matrix from a
+#' `"pnp_individual_certainty"` or `"pnp_joint_certainty"` object in long
+#' format, for custom tables, plots, or further processing. The formatted,
+#' wide matrix is only produced by `print()`.
 #'
 #' @param x An object of class `"pnp_individual_certainty"` or
-#'   `"pnp_joint_individual_certainty"`.
-#'
-#' @return A [tibble::tibble()] with `makowski_tier` rows (plus any `.by`
-#'   grouping columns) and one column per evaluated `mid` threshold.
-#'
-#' @examples
-#' set.seed(123)
-#' draws_df <- tibble::tibble(
-#'   id = rep(paste0("P", 1:6), each = 100),
-#'   .draw = rep(1:100, times = 6),
-#'   net_change = stats::rnorm(600, mean = rep(seq(-4, 2, length.out = 6), each = 100))
-#' )
-#'
-#' res <- individual_certainty(
-#'   data = draws_df,
-#'   id = id,
-#'   value = net_change,
-#'   mid = c(2.0, 2.5),
-#'   better_is = "lower"
-#' )
-#'
-#' get_matrix_data(res)
-#'
-#' @export
-get_matrix_data <- function(x) {
-  validate_certainty_object(x)
-  out <- x$matrix_data
-  attr(out, "long") <- NULL
-  tibble::as_tibble(out)
-}
-
-#' Extract the long-format evidence matrix tibble from a certainty object
-#'
-#' @description
-#' Extracts the raw, unformatted long-format Clinical Significance Evidence
-#' Matrix (`$meta$matrix_long`) from a `"pnp_individual_certainty"` or
-#' `"pnp_joint_individual_certainty"` object for custom plotting or further
-#' tabular processing.
-#'
-#' @param x An object of class `"pnp_individual_certainty"` or
-#'   `"pnp_joint_individual_certainty"`.
+#'   `"pnp_joint_certainty"`.
 #'
 #' @return A [tibble::tibble()] containing any `.by` grouping columns,
-#'   `makowski_tier`, `mid`, integer counts (`n`), raw proportions (`prop` in
-#'   `[0, 1]`), and percentages (`pct` in `[0, 100]`).
+#'   `makowski_tier`, `mid`, the number of individuals (`n`, integer), and
+#'   their proportion (`prop`, between 0 and 1).
 #'
 #' @examples
 #' set.seed(123)
@@ -121,13 +81,12 @@ get_matrix_data <- function(x) {
 #'   better_is = "lower"
 #' )
 #'
-#' get_matrix_long(res)
+#' get_evidence_matrix(res)
 #'
 #' @export
-get_matrix_long <- function(x) {
+get_evidence_matrix <- function(x) {
   validate_certainty_object(x)
-  out <- x$meta$matrix_long %||% attr(x$matrix_data, "long")
-  tibble::as_tibble(out)
+  tibble::as_tibble(x$evidence_matrix)
 }
 
 #' Extract the raw clinical certainty sensitivity grid from a certainty object
@@ -139,7 +98,7 @@ get_matrix_long <- function(x) {
 #' both clinical improvement and deterioration without plot-layout transformations.
 #'
 #' @param x An object of class `"pnp_individual_certainty"` or
-#'   `"pnp_joint_individual_certainty"`.
+#'   `"pnp_joint_certainty"`.
 #' @param thresholds Numeric vector of probability thresholds strictly in
 #'   `(0, 1]`. Defaults to `seq(0.50, 0.99, by = 0.01)`.
 #'
@@ -190,11 +149,11 @@ get_sensitivity_grid <- function(
   group_cols <- x$meta$group_cols %||% character(0)
   thresh_vals <- sort(unique(thresholds))
 
-  ind_sum <- if (inherits(x, "pnp_joint_individual_certainty")) {
+  ind_sum <- if (inherits(x, "pnp_joint_certainty")) {
     dplyr::mutate(
       x$individual_summary,
-      improvement_pct = joint_improvement_pct,
-      deterioration_pct = joint_deterioration_pct
+      improvement_prob = joint_improvement_prob,
+      deterioration_prob = joint_deterioration_prob
     )
   } else {
     x$individual_summary
@@ -206,8 +165,8 @@ get_sensitivity_grid <- function(
     agg <- dplyr::summarise(
       ind_sum,
       n_total = dplyr::n(),
-      n_imp = sum(improvement_pct >= t_val, na.rm = TRUE),
-      n_det = sum(deterioration_pct >= t_val, na.rm = TRUE),
+      n_imp = sum(improvement_prob >= t_val, na.rm = TRUE),
+      n_det = sum(deterioration_prob >= t_val, na.rm = TRUE),
       prop_imp = n_imp / n_total,
       prop_det = n_det / n_total,
       .by = dplyr::all_of(summary_by)
@@ -264,11 +223,11 @@ get_cohort_summary <- function(x) {
 #' @description
 #' S3 methods for [tibble::as_tibble()] and [base::as.data.frame()] that extract
 #' the raw `$individual_summary` table from a `"pnp_individual_certainty"` or
-#' `"pnp_joint_individual_certainty"` object, or the `$cohort_summary` table
+#' `"pnp_joint_certainty"` object, or the `$cohort_summary` table
 #' from a `"pnp_cohort_certainty"` object.
 #'
 #' @param x An object of class `"pnp_individual_certainty"`,
-#'   `"pnp_joint_individual_certainty"`, or `"pnp_cohort_certainty"`.
+#'   `"pnp_joint_certainty"`, or `"pnp_cohort_certainty"`.
 #' @param row.names `NULL` or a character vector giving the row names for the
 #'   data frame (passed to [base::as.data.frame()]).
 #' @param optional Logical. If `TRUE`, setting row names and converting column
@@ -288,7 +247,7 @@ as_tibble.pnp_individual_certainty <- function(x, ...) {
 
 #' @rdname as_tibble.pnp_individual_certainty
 #' @export
-as_tibble.pnp_joint_individual_certainty <- function(x, ...) {
+as_tibble.pnp_joint_certainty <- function(x, ...) {
   get_individual_summary(x)
 }
 
@@ -332,7 +291,7 @@ as.data.frame.pnp_individual_certainty <- function(
 
 #' @rdname as_tibble.pnp_individual_certainty
 #' @export
-as.data.frame.pnp_joint_individual_certainty <- function(
+as.data.frame.pnp_joint_certainty <- function(
   x,
   row.names = NULL,
   optional = FALSE,
@@ -357,12 +316,12 @@ validate_certainty_object <- function(x) {
   if (
     !inherits(
       x,
-      c("pnp_individual_certainty", "pnp_joint_individual_certainty")
+      c("pnp_individual_certainty", "pnp_joint_certainty")
     )
   ) {
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg x} must be a {.cls pnp_individual_certainty} or {.cls pnp_joint_individual_certainty} object.",
+        "x" = "Argument {.arg x} must be a {.cls pnp_individual_certainty} or {.cls pnp_joint_certainty} object.",
         "i" = "Received an object of class {.cls {class(x)}}."
       ),
       class = "peoplenotp_error_bad_object"
