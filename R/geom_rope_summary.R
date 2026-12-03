@@ -96,7 +96,7 @@ geom_rope_summary <- function(
         "x" = "Argument {.arg probs} must be five strictly increasing probabilities in (0, 1).",
         "i" = "Received {.val {probs}}."
       ),
-      class = "peoplenotp_error_bad_probs"
+      class = error_class("bad_probs")
     )
   }
 
@@ -108,7 +108,7 @@ geom_rope_summary <- function(
           "x" = "Argument {.arg {nm}} must be a single non-negative number.",
           "i" = "Received {.val {val}}."
         ),
-        class = "peoplenotp_error_bad_size"
+        class = error_class("bad_size")
       )
     }
   }
@@ -125,7 +125,7 @@ geom_rope_summary <- function(
         "x" = "Argument {.arg alpha} must be a single numeric value between 0 and 1.",
         "i" = "Received {.val {alpha}}."
       ),
-      class = "peoplenotp_error_bad_alpha"
+      class = error_class("bad_alpha")
     )
   }
 
@@ -172,7 +172,7 @@ check_flag_arg <- function(x, name) {
         "x" = "Argument {.arg {name}} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {x}}."
       ),
-      class = "peoplenotp_error_bad_flag"
+      class = error_class("bad_flag")
     )
   }
   invisible(x)

@@ -206,8 +206,8 @@ test_that("cohort_certainty() resolves vector and list MIDs like individual_cert
   expect_equal(lst$cohort_summary$mid, c("[-3.0, 5.0]", "4.0"))
   expect_equal(lst$cohort_summary$rope_high, c(5, 4))
 
-  expect_error(cohort_certainty(d, mid = -1), class = "peoplenotp_error_bad_mid")
-  expect_error(cohort_certainty(d), class = "peoplenotp_error_bad_mid")
+  expect_error(cohort_certainty(d, mid = -1, better_is = "higher"), class = "peoplenotp_error_bad_mid")
+  expect_error(cohort_certainty(d, better_is = "higher"), class = "peoplenotp_error_bad_mid")
 })
 
 test_that("cohort_certainty() supports .by and ignores pre-existing group_by()", {
@@ -273,7 +273,7 @@ test_that("cohort_certainty(keep_draws = FALSE) omits $draws and keeps the summa
   expect_false(slim$meta$keep_draws)
   expect_equal(slim$cohort_summary, full$cohort_summary)
   expect_error(
-    cohort_certainty(d, mid = 3, keep_draws = NA),
+    cohort_certainty(d, mid = 3, keep_draws = NA, better_is = "higher"),
     class = "peoplenotp_error_bad_flag"
   )
 })
@@ -305,7 +305,7 @@ test_that("cohort_certainty() validates inputs with informative cli errors", {
   d <- make_cohort_random()
 
   expect_error(
-    cohort_certainty(list(), mid = 3),
+    cohort_certainty(list(), mid = 3, better_is = "higher"),
     class = "peoplenotp_error_bad_data"
   )
   expect_error(
@@ -313,31 +313,31 @@ test_that("cohort_certainty() validates inputs with informative cli errors", {
     class = "peoplenotp_error_bad_better_is"
   )
   expect_error(
-    cohort_certainty(d, mid = 3, ci = 1.2),
+    cohort_certainty(d, mid = 3, ci = 1.2, better_is = "higher"),
     class = "peoplenotp_error_bad_ci"
   )
   expect_error(
-    cohort_certainty(d, mid = 3, value = nope),
+    cohort_certainty(d, mid = 3, value = nope, better_is = "higher"),
     class = "peoplenotp_error_missing_column"
   )
   expect_error(
-    cohort_certainty(d, mid = 3, draw = nope),
+    cohort_certainty(d, mid = 3, draw = nope, better_is = "higher"),
     class = "peoplenotp_error_missing_column"
   )
   expect_error(
-    cohort_certainty(dplyr::select(d, -.draw), mid = 3),
+    cohort_certainty(dplyr::select(d, -.draw), mid = 3, better_is = "higher"),
     class = "peoplenotp_error_missing_column"
   )
   expect_error(
-    cohort_certainty(dplyr::select(d, -id), mid = 3),
+    cohort_certainty(dplyr::select(d, -id), mid = 3, better_is = "higher"),
     class = "peoplenotp_error_missing_column"
   )
   expect_error(
-    cohort_certainty(d, mid = 3, .by = nope),
+    cohort_certainty(d, mid = 3, .by = nope, better_is = "higher"),
     class = "peoplenotp_error_missing_column"
   )
   expect_error(
-    cohort_certainty(dplyr::mutate(d, .epred = as.character(.epred)), mid = 3),
+    cohort_certainty(dplyr::mutate(d, .epred = as.character(.epred)), mid = 3, better_is = "higher"),
     class = "peoplenotp_error_bad_column_type"
   )
 })
@@ -347,7 +347,7 @@ test_that("cohort_certainty() aborts on duplicated rows per individual and draw"
   duplicated_rows <- dplyr::bind_rows(d, d[1:3, ])
 
   expect_error(
-    cohort_certainty(duplicated_rows, mid = 3),
+    cohort_certainty(duplicated_rows, mid = 3, better_is = "higher"),
     class = "peoplenotp_error_duplicate_draws"
   )
 
@@ -357,11 +357,11 @@ test_that("cohort_certainty() aborts on duplicated rows per individual and draw"
     dplyr::mutate(d, time = "post")
   )
   expect_error(
-    cohort_certainty(two_times, mid = 3),
+    cohort_certainty(two_times, mid = 3, better_is = "higher"),
     class = "peoplenotp_error_duplicate_draws"
   )
   # ...but stratifying by time is a valid, explicit choice
-  res <- cohort_certainty(two_times, mid = 3, .by = time)
+  res <- cohort_certainty(two_times, mid = 3, .by = time, better_is = "higher")
   expect_equal(nrow(res$cohort_summary), 2L)
 })
 
@@ -370,7 +370,7 @@ test_that("cohort_certainty() aborts when individuals do not share the same draw
 
   missing_draw <- dplyr::filter(d, !(id == 3 & .draw == 7))
   expect_error(
-    cohort_certainty(missing_draw, mid = 3),
+    cohort_certainty(missing_draw, mid = 3, better_is = "higher"),
     class = "peoplenotp_error_unequal_draws"
   )
 
@@ -378,7 +378,7 @@ test_that("cohort_certainty() aborts when individuals do not share the same draw
   shifted <- d
   shifted$.draw[shifted$id == 2] <- shifted$.draw[shifted$id == 2] + 1000L
   expect_error(
-    cohort_certainty(shifted, mid = 3),
+    cohort_certainty(shifted, mid = 3, better_is = "higher"),
     class = "peoplenotp_error_unequal_draws"
   )
 })
@@ -389,24 +389,24 @@ test_that("cohort_certainty() aborts on missing values and single individuals", 
   with_na <- d
   with_na$.epred[5] <- NA_real_
   expect_error(
-    cohort_certainty(with_na, mid = 3),
+    cohort_certainty(with_na, mid = 3, better_is = "higher"),
     class = "peoplenotp_error_missing_values"
   )
 
   expect_error(
-    cohort_certainty(dplyr::filter(d, id == 1), mid = 3),
+    cohort_certainty(dplyr::filter(d, id == 1), mid = 3, better_is = "higher"),
     class = "peoplenotp_error_single_individual"
   )
 
   one_in_group <- dplyr::filter(d, !(grp == "B" & id > 7))
   expect_error(
-    cohort_certainty(one_in_group, mid = 3, .by = grp),
+    cohort_certainty(one_in_group, mid = 3, .by = grp, better_is = "higher"),
     class = "peoplenotp_error_single_individual"
   )
 })
 
 test_that("cohort extractors and coercion methods return the summary", {
-  res <- cohort_certainty(make_cohort_random(), mid = c(2, 4), .by = grp)
+  res <- cohort_certainty(make_cohort_random(), mid = c(2, 4), .by = grp, better_is = "higher")
 
   expect_identical(get_cohort_summary(res), res$cohort_summary)
   expect_identical(tibble::as_tibble(res), res$cohort_summary)
@@ -415,7 +415,7 @@ test_that("cohort extractors and coercion methods return the summary", {
 
   expect_error(get_cohort_summary(list()), class = "peoplenotp_error_bad_object")
   expect_error(
-    get_cohort_summary(individual_certainty(make_cohort_random(), mid = 2)),
+    get_cohort_summary(individual_certainty(make_cohort_random(), mid = 2, better_is = "higher")),
     class = "peoplenotp_error_bad_object"
   )
   expect_error(
@@ -438,7 +438,7 @@ test_that("print.pnp_cohort_certainty() prints a titled summary per .by group", 
     "grp = B"
   )
   expect_output(
-    print(cohort_certainty(d, mid = 2, ci = 0.9), digits = 2),
+    print(cohort_certainty(d, mid = 2, ci = 0.9, better_is = "higher"), digits = 2),
     "90% CrI"
   )
   expect_error(

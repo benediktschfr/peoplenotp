@@ -89,7 +89,7 @@ plot_ppc <- function(
         "x" = "Argument {.arg model} must be a valid fitted model object supported by {.pkg insight}.",
         "i" = "Received an object of class {.cls {class(model)}}."
       ),
-      class = "peoplenotp_error_bad_model"
+      class = error_class("bad_model")
     )
   }
 
@@ -107,7 +107,7 @@ plot_ppc <- function(
         "x" = "Argument {.arg ndraws} must be a single positive integer or {.code NULL}.",
         "i" = "Received {.val {ndraws}}."
       ),
-      class = "peoplenotp_error_bad_ndraws"
+      class = error_class("bad_ndraws")
     )
   }
 
@@ -123,7 +123,7 @@ plot_ppc <- function(
         "x" = "Argument {.arg alpha} must be a single numeric value between 0 and 1.",
         "i" = "Received {.val {alpha}}."
       ),
-      class = "peoplenotp_error_bad_alpha"
+      class = error_class("bad_alpha")
     )
   }
 
@@ -138,7 +138,7 @@ plot_ppc <- function(
         "x" = "Argument {.arg accent_color} must be a single non-empty character string.",
         "i" = "Received {.val {accent_color}}."
       ),
-      class = "peoplenotp_error_bad_accent_color"
+      class = error_class("bad_accent_color")
     )
   }
 
@@ -154,7 +154,7 @@ plot_ppc <- function(
         "x" = "Argument {.arg linewidth} must be a single positive numeric value.",
         "i" = "Received {.val {linewidth}}."
       ),
-      class = "peoplenotp_error_bad_linewidth"
+      class = error_class("bad_linewidth")
     )
   }
 
@@ -168,7 +168,7 @@ plot_ppc <- function(
         "x" = "Argument {.arg keep_outcome} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {keep_outcome}}."
       ),
-      class = "peoplenotp_error_bad_keep_outcome"
+      class = error_class("bad_flag")
     )
   }
 
@@ -178,7 +178,7 @@ plot_ppc <- function(
         "x" = "Argument {.arg new_levels} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {new_levels}}."
       ),
-      class = "peoplenotp_error_bad_new_levels"
+      class = error_class("bad_flag")
     )
   }
 
@@ -194,7 +194,7 @@ plot_ppc <- function(
       c(
         "x" = "Could not extract the outcome variable or data from {.arg model}."
       ),
-      class = "peoplenotp_error_missing_outcome"
+      class = error_class("missing_outcome")
     )
   }
 
@@ -223,7 +223,7 @@ plot_ppc <- function(
           "x" = "{.code new_levels = TRUE} requires a model with at least one group-level grouping variable.",
           "i" = "No grouping variable such as {.code (1 | id)} was found in {.arg model}."
         ),
-        class = "peoplenotp_error_no_grouping_variable"
+        class = error_class("no_grouping_variable")
       )
     }
 
@@ -272,7 +272,7 @@ resolve_outcome_column <- function(model) {
         "x" = "{.fn plot_ppc} does not support multivariate models.",
         "i" = "Fit and check each response separately."
       ),
-      class = "peoplenotp_error_multivariate_model"
+      class = error_class("multivariate_model")
     )
   }
 

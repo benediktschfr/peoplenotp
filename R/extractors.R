@@ -142,7 +142,7 @@ get_sensitivity_grid <- function(
         "x" = "Argument {.arg thresholds} must be a numeric vector with values strictly between 0 and 1 (`(0, 1]`).",
         "i" = "Received {.val {thresholds}}."
       ),
-      class = "peoplenotp_error_bad_thresholds"
+      class = error_class("bad_thresholds")
     )
   }
 
@@ -324,7 +324,7 @@ validate_certainty_object <- function(x) {
         "x" = "Argument {.arg x} must be a {.cls pnp_individual_certainty} or {.cls pnp_joint_certainty} object.",
         "i" = "Received an object of class {.cls {class(x)}}."
       ),
-      class = "peoplenotp_error_bad_object"
+      class = error_class("bad_object")
     )
   }
   invisible(TRUE)

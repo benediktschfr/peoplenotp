@@ -142,7 +142,7 @@ joint_certainty <- function(
   data,
   values,
   mid,
-  better_is = "lower",
+  better_is,
   id = id,
   draw = .draw,
   .by = NULL,
@@ -155,8 +155,12 @@ joint_certainty <- function(
         "x" = "Argument {.arg data} must be a data frame or tibble.",
         "i" = "Received an object of class {.cls {class(data)}}."
       ),
-      class = "peoplenotp_error_bad_data"
+      class = error_class("bad_data")
     )
+  }
+
+  if (missing(better_is)) {
+    abort_missing_better_is("joint_certainty")
   }
 
   if (
@@ -171,7 +175,7 @@ joint_certainty <- function(
         "x" = "Argument {.arg ci} must be a single numeric value strictly between 0 and 1.",
         "i" = "Received {.val {ci}}."
       ),
-      class = c("peoplenotp_error_bad_ci", "peoplenotp_error_bad_ci_width")
+      class = error_class("bad_ci")
     )
   }
 
@@ -185,10 +189,7 @@ joint_certainty <- function(
         "x" = "Argument {.arg include_marginals} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {include_marginals}}."
       ),
-      class = c(
-        "peoplenotp_error_bad_include_marginals",
-        "peoplenotp_error_bad_flag"
-      )
+      class = error_class("bad_flag")
     )
   }
 
@@ -205,7 +206,7 @@ joint_certainty <- function(
         "x" = "Argument {.arg values} must select at least two numeric outcome columns.",
         "i" = "Example: {.code values = c(outcome_1, outcome_2)}."
       ),
-      class = "peoplenotp_error_bad_values"
+      class = error_class("bad_values")
     )
   }
 
@@ -226,7 +227,7 @@ joint_certainty <- function(
           "x" = "Column {.code {v_name}} must be numeric.",
           "i" = "Column has class {.cls {class(val_vec)}}."
         ),
-        class = "peoplenotp_error_bad_column_type"
+        class = error_class("bad_column_type")
       )
     }
   }
@@ -246,12 +247,16 @@ joint_certainty <- function(
   )
   group_cols <- setdiff(group_cols, value_names)
 
-  if (!missing(draw)) {
-    draw_name <- resolve_column_name(ungrouped_data, draw_quo)
-  } else {
-    draw_label <- rlang::as_label(draw_quo)
-    draw_name <- if (draw_label %in% names(ungrouped_data)) draw_label else NULL
-  }
+  draw_name <- resolve_column_name(ungrouped_data, draw_quo)
+
+  check_draw_structure(
+    data = ungrouped_data,
+    value_cols = value_names,
+    id_col = id_name,
+    draw_col = draw_name,
+    group_cols = group_cols,
+    fn = "joint_certainty"
+  )
 
   summary_by <- c(id_name, group_cols)
 
@@ -402,7 +407,7 @@ print.pnp_joint_certainty <- function(
         "x" = "Argument {.arg format} must be one of {.val both}, {.val count}, or {.val prop}.",
         "i" = "Received {.val {format}}."
       ),
-      class = "peoplenotp_error_bad_format"
+      class = error_class("bad_format")
     )
   }
 
@@ -605,7 +610,7 @@ plot.pnp_joint_certainty <- function(
         "x" = "Argument {.arg type} must be either {.val scatter} or {.val sensitivity}.",
         "i" = "Received {.val {type}}."
       ),
-      class = "peoplenotp_error_bad_type"
+      class = error_class("bad_type")
     )
   }
 
@@ -621,7 +626,7 @@ plot.pnp_joint_certainty <- function(
         "x" = "Argument {.arg alpha} must be a single numeric value between 0 and 1.",
         "i" = "Received {.val {alpha}}."
       ),
-      class = "peoplenotp_error_bad_alpha"
+      class = error_class("bad_alpha")
     )
   }
 
@@ -681,7 +686,7 @@ plot.pnp_joint_certainty <- function(
         "x" = "Argument {.arg color_by} must be one of {.or {.val {unique(allowed_colors)}}}.",
         "i" = "Received {.val {rlang::as_label(color_quo)}}."
       ),
-      class = "peoplenotp_error_bad_color_by"
+      class = error_class("bad_color_by")
     )
   }
 
@@ -701,7 +706,7 @@ plot.pnp_joint_certainty <- function(
         "x" = "Argument {.arg show_ci} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {show_ci}}."
       ),
-      class = "peoplenotp_error_bad_flag"
+      class = error_class("bad_flag")
     )
   }
 
@@ -711,7 +716,7 @@ plot.pnp_joint_certainty <- function(
         "x" = "Argument {.arg show_rops} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {show_rops}}."
       ),
-      class = "peoplenotp_error_bad_flag"
+      class = error_class("bad_flag")
     )
   }
 
@@ -727,7 +732,7 @@ plot.pnp_joint_certainty <- function(
         "x" = "Argument {.arg interval_alpha} must be a single numeric value between 0 and 1.",
         "i" = "Received {.val {interval_alpha}}."
       ),
-      class = "peoplenotp_error_bad_alpha"
+      class = error_class("bad_alpha")
     )
   }
 
@@ -886,7 +891,7 @@ resolve_value_columns <- function(ungrouped_data, values_quo) {
           "x" = "Outcome column(s) {.code {rlang::as_label(values_quo)}} not found in {.arg data}.",
           "i" = "Available columns: {.val {names(ungrouped_data)}}."
         ),
-        class = "peoplenotp_error_missing_column",
+        class = error_class("missing_column"),
         parent = cnd
       )
     }
@@ -898,7 +903,7 @@ resolve_value_columns <- function(ungrouped_data, values_quo) {
         "x" = "Argument {.arg values} must select at least 2 outcome columns (selected {length(selected)}).",
         "i" = "Use {.fn individual_certainty} for single-outcome analyses."
       ),
-      class = "peoplenotp_error_bad_values"
+      class = error_class("bad_values")
     )
   }
 
@@ -918,7 +923,7 @@ resolve_joint_better_is <- function(better_is, value_names) {
         "x" = "Argument {.arg better_is} must be {.val lower} or {.val higher} (length 1 or length {k} matching {.arg values}).",
         "i" = "Received {.val {better_is}}."
       ),
-      class = "peoplenotp_error_bad_better_is"
+      class = error_class("bad_better_is")
     )
   }
 
@@ -954,7 +959,7 @@ resolve_joint_mid <- function(mid, value_names) {
         "i" = info %||%
           "Received {.val {if (missing(mid)) NULL else mid}}."
       ),
-      class = "peoplenotp_error_bad_mid"
+      class = error_class("bad_mid")
     )
   }
 
@@ -1384,31 +1389,29 @@ resolve_joint_mid_select <- function(
       !any(is.na(mid_select)) &&
       length(mid_select) >= 1L
   ) {
+    # A numeric vector of length K is one MID tuple (one value per outcome)
     if (length(mid_select) == k) {
       candidate_label <- paste(
-        format(as.numeric(mid_select), trim = TRUE, nsmall = 1),
+        vapply(
+          as.numeric(mid_select),
+          function(m) format(m, trim = TRUE, nsmall = 1),
+          character(1)
+        ),
         collapse = " / "
       )
       if (candidate_label %in% available_mids) {
         resolved <- candidate_label
       }
     }
-    if (
-      is.null(resolved) &&
-        all(mid_select == trunc(mid_select)) &&
-        all(mid_select >= 1L & mid_select <= n_mids)
-    ) {
-      resolved <- unique(available_mids[as.integer(mid_select)])
-    }
   }
 
   if (is.null(resolved) || (isTRUE(single) && length(resolved) != 1L)) {
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg mid_select} must select {if (single) 'a single value' else 'value(s)'} present in `x$meta$mid` ({.val {available_mids}}).",
-        "i" = "Received {.val {mid_select}}."
+        "x" = "Argument {.arg mid_select} must {if (single) 'be a single joint MID' else 'contain joint MIDs'} as shown in the output: {.val {available_mids}}.",
+        "i" = "Received {.val {mid_select}}. Use the label or one value per outcome (length {k}), not a position."
       ),
-      class = "peoplenotp_error_bad_mid_select"
+      class = error_class("bad_mid_select")
     )
   }
 
@@ -1445,7 +1448,7 @@ resolve_outcomes_select <- function(value_cols, outcomes_select = NULL) {
       "x" = "Argument {.arg outcomes_select} must specify 2 distinct outcomes from {.val {value_cols}}.",
       "i" = "Received {.val {outcomes_select}}."
     ),
-    class = "peoplenotp_error_bad_outcomes_select"
+    class = error_class("bad_outcomes_select")
   )
 }
 
@@ -1476,7 +1479,7 @@ plot_joint_sensitivity <- function(
         "x" = "Argument {.arg direction} must be one of {.val both}, {.val improvement}, or {.val deterioration}.",
         "i" = "Received {.val {direction}}."
       ),
-      class = "peoplenotp_error_bad_outcome"
+      class = error_class("bad_outcome")
     )
   }
 
@@ -1492,7 +1495,7 @@ plot_joint_sensitivity <- function(
         "x" = "Argument {.arg thresholds} must be a numeric vector with values strictly between 0 and 1 (`(0, 1]`).",
         "i" = "Received {.val {thresholds}}."
       ),
-      class = "peoplenotp_error_bad_thresholds"
+      class = error_class("bad_thresholds")
     )
   }
 

@@ -102,7 +102,7 @@
 cohort_certainty <- function(
   data,
   mid,
-  better_is = c("lower", "higher"),
+  better_is,
   id = id,
   value = .epred,
   draw = .draw,
@@ -116,7 +116,7 @@ cohort_certainty <- function(
         "x" = "Argument {.arg data} must be a data frame or tibble.",
         "i" = "Received an object of class {.cls {class(data)}}."
       ),
-      class = "peoplenotp_error_bad_data"
+      class = error_class("bad_data")
     )
   }
 
@@ -124,6 +124,9 @@ cohort_certainty <- function(
   mid_vals <- mid_info$mid_vals
   mid_bounds <- mid_info$mid_bounds
 
+  if (missing(better_is)) {
+    abort_missing_better_is("cohort_certainty")
+  }
   better_is <- check_single_better_is(better_is)
 
   if (
@@ -138,7 +141,7 @@ cohort_certainty <- function(
         "x" = "Argument {.arg ci} must be a single numeric value strictly between 0 and 1.",
         "i" = "Received {.val {ci}}."
       ),
-      class = c("peoplenotp_error_bad_ci", "peoplenotp_error_bad_ci_width")
+      class = error_class("bad_ci")
     )
   }
 
@@ -148,7 +151,7 @@ cohort_certainty <- function(
         "x" = "Argument {.arg keep_draws} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {keep_draws}}."
       ),
-      class = "peoplenotp_error_bad_flag"
+      class = error_class("bad_flag")
     )
   }
 
@@ -170,7 +173,7 @@ cohort_certainty <- function(
         "x" = "{.fn cohort_certainty} requires an individual identifier column.",
         "i" = "Supply it via {.arg id}, or use {.fn individual_certainty} for single-case data."
       ),
-      class = "peoplenotp_error_missing_column"
+      class = error_class("missing_column")
     )
   }
   value_name <- resolve_column_name(ungrouped_data, value_quo)
@@ -191,71 +194,29 @@ cohort_certainty <- function(
         "x" = "Column {.code {value_name}} must be numeric.",
         "i" = "Column has class {.cls {class(value_vec)}}."
       ),
-      class = "peoplenotp_error_bad_column_type"
+      class = error_class("bad_column_type")
     )
   }
 
-  check_cols <- c(value_name, id_name, draw_name, group_cols)
-  na_cols <- check_cols[vapply(
-    check_cols,
-    function(col) anyNA(ungrouped_data[[col]]),
-    logical(1)
-  )]
-  if (length(na_cols) > 0L) {
-    cli::cli_abort(
-      c(
-        "x" = "Missing values found in column(s) {.code {na_cols}}.",
-        "i" = "The per-draw cohort share is undefined with missing values; remove or impute them first."
-      ),
-      class = "peoplenotp_error_missing_values"
-    )
-  }
-
-  grp <- group_codes(ungrouped_data, group_cols)
-  ids <- group_codes(ungrouped_data, id_name)
-  drw <- group_codes(ungrouped_data, draw_name)
-  n_grp <- nrow(grp$keys)
-  n_id <- nrow(ids$keys)
-  n_drw <- nrow(drw$keys)
-
-  row_key <- (as.numeric(grp$code) - 1) * n_id + (ids$code - 1)
-  row_key <- row_key * n_drw + drw$code
-  dup_rows <- which(duplicated(row_key))
-  if (length(dup_rows) > 0L) {
-    first <- dup_rows[[1]]
-    cli::cli_abort(
-      c(
-        "x" = "Found {length(dup_rows)} duplicated row{?s} per individual and draw.",
-        "i" = "Example: {.code {id_name}} = {.val {ungrouped_data[[id_name]][[first]]}}, {.code {draw_name}} = {.val {ungrouped_data[[draw_name]][[first]]}}.",
-        "i" = "{.fn cohort_certainty} needs exactly one row per individual and draw (within {.arg .by}). Reduce multiple time points to one value per draw first, or add the time variable to {.arg .by}."
-      ),
-      class = "peoplenotp_error_duplicate_draws"
-    )
-  }
-
-  pair_id <- (as.numeric(grp$code) - 1) * n_id + ids$code
-  draws_per_pair <- tabulate(pair_id, nbins = n_grp * n_id)
-  pair_present <- which(draws_per_pair > 0)
-  pair_grp <- (pair_present - 1) %/% n_id + 1
+  s <- check_draw_structure(
+    data = ungrouped_data,
+    value_cols = value_name,
+    id_col = id_name,
+    draw_col = draw_name,
+    group_cols = group_cols,
+    fn = "cohort_certainty"
+  )
+  grp <- s$grp
+  drw <- s$drw
+  n_grp <- s$n_grp
+  n_drw <- s$n_drw
+  n_ind_grp <- s$n_ind_grp
 
   bin_key <- (as.numeric(grp$code) - 1) * n_drw + drw$code
   bins <- sort(unique(bin_key))
   bin_grp <- (bins - 1) %/% n_drw + 1
   bin_draw <- (bins - 1) %% n_drw + 1
   n_draws_grp <- tabulate(bin_grp, nbins = n_grp)
-  n_ind_grp <- tabulate(pair_grp, nbins = n_grp)
-
-  unequal <- draws_per_pair[pair_present] != n_draws_grp[pair_grp]
-  if (any(unequal)) {
-    bad_ids <- ids$keys[[id_name]][(pair_present[unequal] - 1) %% n_id + 1]
-    cli::cli_abort(
-      c(
-        "x" = "All individuals must have the same set of draws (within {.arg .by}).",
-        "i" = "{length(bad_ids)} individual{?s} with a different number of draws, e.g. {.val {utils::head(bad_ids, 5)}}."
-      ),
-      class = "peoplenotp_error_unequal_draws"
-    )
-  }
 
   if (any(n_ind_grp < 2L)) {
     cli::cli_abort(
@@ -263,7 +224,7 @@ cohort_certainty <- function(
         "x" = "{.fn cohort_certainty} needs at least two individuals{if (length(group_cols) > 0L) ' per {.arg .by} group'}.",
         "i" = "For a single individual, use {.fn individual_certainty}."
       ),
-      class = "peoplenotp_error_single_individual"
+      class = error_class("single_individual")
     )
   }
 
@@ -448,35 +409,6 @@ print.pnp_cohort_certainty <- function(x, digits = 1, ...) {
   invisible(x)
 }
 
-#' Resolve and validate a scalar `better_is` argument
-#'
-#' @param better_is User-supplied `better_is` argument.
-#'
-#' @return `"lower"` or `"higher"`.
-#' @noRd
-check_single_better_is <- function(better_is) {
-  if (identical(better_is, c("lower", "higher"))) {
-    better_is <- "lower"
-  }
-
-  if (
-    !is.character(better_is) ||
-      length(better_is) != 1L ||
-      is.na(better_is) ||
-      !better_is %in% c("lower", "higher")
-  ) {
-    cli::cli_abort(
-      c(
-        "x" = "Argument {.arg better_is} must be either {.val lower} or {.val higher}.",
-        "i" = "Received {.val {better_is}}."
-      ),
-      class = "peoplenotp_error_bad_better_is"
-    )
-  }
-
-  better_is
-}
-
 #' Integer group codes and the matching key table
 #'
 #' @param data A data frame.
@@ -531,7 +463,7 @@ validate_cohort_object <- function(x) {
         "x" = "Argument {.arg x} must be a {.cls pnp_cohort_certainty} object.",
         "i" = "Received an object of class {.cls {class(x)}}."
       ),
-      class = "peoplenotp_error_bad_object"
+      class = error_class("bad_object")
     )
   }
   invisible(TRUE)

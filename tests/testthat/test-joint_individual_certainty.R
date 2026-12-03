@@ -104,6 +104,7 @@ test_that("joint_certainty() supports >= 3 outcomes, .by grouping, and single-ca
   )
   res_single <- joint_certainty(
     df_single,
+    id = NULL,
     values = c(y1, y2),
     mid = 2,
     better_is = "lower"
@@ -138,7 +139,7 @@ test_that("plot.pnp_joint_certainty() builds 2D joint scatter and sensitivity he
     better_is = "lower"
   )
 
-  p_joint <- plot(res, mid_select = 1)
+  p_joint <- plot(res, mid_select = "2.0 / 2.0")
   expect_s3_class(p_joint, "ggplot")
   expect_s3_class(p_joint$facet, "FacetWrap")
   expect_identical(p_joint$labels$colour, "Signed Certainty")
@@ -178,17 +179,17 @@ test_that("joint_certainty() validates arguments with informative cli errors", {
   )
 
   expect_error(
-    joint_certainty("not_a_df", values = c(y1, y2), mid = 2),
+    joint_certainty("not_a_df", values = c(y1, y2), mid = 2, better_is = "lower"),
     class = "peoplenotp_error_bad_data"
   )
 
   expect_error(
-    joint_certainty(df_valid, values = y1, mid = 2),
+    joint_certainty(df_valid, values = y1, mid = 2, better_is = "lower"),
     class = "peoplenotp_error_bad_values"
   )
 
   expect_error(
-    joint_certainty(df_valid, values = c(y1, y2), mid = c(1, 2, 3)),
+    joint_certainty(df_valid, values = c(y1, y2), mid = c(1, 2, 3), better_is = "lower"),
     class = "peoplenotp_error_bad_mid"
   )
 
@@ -207,9 +208,10 @@ test_that("joint_certainty() validates arguments with informative cli errors", {
       df_valid,
       values = c(y1, y2),
       mid = 2,
-      include_marginals = NA
+      include_marginals = NA,
+      better_is = "lower"
     ),
-    class = "peoplenotp_error_bad_include_marginals"
+    class = "peoplenotp_error_bad_flag"
   )
 })
 

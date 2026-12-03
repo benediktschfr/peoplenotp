@@ -470,17 +470,17 @@ test_that("individual_certainty() validates arguments with informative cli error
   df_valid <- tibble::tibble(id = c(1, 1), .draw = 1:2, val = c(-1, 2))
 
   expect_error(
-    individual_certainty("not_a_df", id = id, value = val, mid = 2),
+    individual_certainty("not_a_df", id = id, value = val, mid = 2, better_is = "lower"),
     class = "peoplenotp_error_bad_data"
   )
 
   expect_error(
-    individual_certainty(df_valid, id = missing_id, value = val, mid = 2),
+    individual_certainty(df_valid, id = missing_id, value = val, mid = 2, better_is = "lower"),
     class = "peoplenotp_error_missing_column"
   )
 
   expect_error(
-    individual_certainty(df_valid, id = id, value = missing_val, mid = 2),
+    individual_certainty(df_valid, id = id, value = missing_val, mid = 2, better_is = "lower"),
     class = "peoplenotp_error_missing_column"
   )
 
@@ -490,7 +490,8 @@ test_that("individual_certainty() validates arguments with informative cli error
       id = id,
       value = val,
       mid = 2,
-      draw = missing_draw
+      draw = missing_draw,
+      better_is = "lower"
     ),
     class = "peoplenotp_error_missing_column"
   )
@@ -500,13 +501,14 @@ test_that("individual_certainty() validates arguments with informative cli error
       tibble::tibble(id = 1, .draw = 1, val = "a"),
       id = id,
       value = val,
-      mid = 2
+      mid = 2,
+      better_is = "lower"
     ),
     class = "peoplenotp_error_bad_column_type"
   )
 
   expect_error(
-    individual_certainty(df_valid, id = id, value = val, mid = -1),
+    individual_certainty(df_valid, id = id, value = val, mid = -1, better_is = "lower"),
     class = "peoplenotp_error_bad_mid"
   )
 
@@ -522,7 +524,7 @@ test_that("individual_certainty() validates arguments with informative cli error
   )
 
   expect_error(
-    individual_certainty(df_valid, id = id, value = val, mid = 2, ci = 0),
+    individual_certainty(df_valid, id = id, value = val, mid = 2, ci = 0, better_is = "lower"),
     class = "peoplenotp_error_bad_ci"
   )
 })
@@ -535,6 +537,7 @@ test_that("individual_certainty() supports single-case (N = 1) datasets and prin
 
   res_single <- individual_certainty(
     data = df_single,
+    id = NULL,
     mid = c(2.0, 3.0),
     better_is = "lower"
   )

@@ -7,7 +7,7 @@
 geom_rops(
   x_range = NULL,
   y_range = NULL,
-  better_is = c("higher", "higher"),
+  better_is,
   alpha = 0.2,
   fill = "#a6d96a",
   ...
@@ -18,7 +18,7 @@ geom_rops(
 
 \item{y_range}{Numeric vector of length 2. Boundaries of the ROPE on the y-axis.}
 
-\item{better_is}{Character vector indicating the desired direction of the effect for the x and y axes. Allowed values are \code{"higher"} or \code{"lower"}. Default is \code{c("higher", "higher")}. If a single value is provided, it is applied to the available axis.}
+\item{better_is}{Required character vector giving the desired direction of the effect for the x and y axes (\code{"higher"} or \code{"lower"}). A single value is applied to the available axis.}
 
 \item{alpha}{Numeric. Transparency of the fill color (0 to 1). Default is \code{0.2}.}
 

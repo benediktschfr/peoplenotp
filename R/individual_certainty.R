@@ -110,7 +110,7 @@
 individual_certainty <- function(
   data,
   mid,
-  better_is = c("lower", "higher"),
+  better_is,
   id = id,
   value = .epred,
   draw = .draw,
@@ -123,7 +123,7 @@ individual_certainty <- function(
         "x" = "Argument {.arg data} must be a data frame or tibble.",
         "i" = "Received an object of class {.cls {class(data)}}."
       ),
-      class = "peoplenotp_error_bad_data"
+      class = error_class("bad_data")
     )
   }
 
@@ -131,24 +131,10 @@ individual_certainty <- function(
   mid_vals <- mid_info$mid_vals
   mid_bounds <- mid_info$mid_bounds
 
-  if (identical(better_is, c("lower", "higher"))) {
-    better_is <- "lower"
+  if (missing(better_is)) {
+    abort_missing_better_is("individual_certainty")
   }
-
-  if (
-    !is.character(better_is) ||
-      length(better_is) != 1L ||
-      is.na(better_is) ||
-      !better_is %in% c("lower", "higher")
-  ) {
-    cli::cli_abort(
-      c(
-        "x" = "Argument {.arg better_is} must be either {.val lower} or {.val higher}.",
-        "i" = "Received {.val {better_is}}."
-      ),
-      class = "peoplenotp_error_bad_better_is"
-    )
-  }
+  better_is <- check_single_better_is(better_is)
 
   if (
     !is.numeric(ci) ||
@@ -162,7 +148,7 @@ individual_certainty <- function(
         "x" = "Argument {.arg ci} must be a single numeric value strictly between 0 and 1.",
         "i" = "Received {.val {ci}}."
       ),
-      class = c("peoplenotp_error_bad_ci", "peoplenotp_error_bad_ci_width")
+      class = error_class("bad_ci")
     )
   }
 
@@ -187,12 +173,7 @@ individual_certainty <- function(
     id_name = id_name
   )
 
-  if (!missing(draw)) {
-    draw_name <- resolve_column_name(ungrouped_data, draw_quo)
-  } else {
-    draw_label <- rlang::as_label(draw_quo)
-    draw_name <- if (draw_label %in% names(ungrouped_data)) draw_label else NULL
-  }
+  draw_name <- resolve_column_name(ungrouped_data, draw_quo)
 
   val_vec <- ungrouped_data[[value_name]]
   if (!is.numeric(val_vec)) {
@@ -201,9 +182,18 @@ individual_certainty <- function(
         "x" = "Column {.code {value_name}} must be numeric.",
         "i" = "Column has class {.cls {class(val_vec)}}."
       ),
-      class = "peoplenotp_error_bad_column_type"
+      class = error_class("bad_column_type")
     )
   }
+
+  check_draw_structure(
+    data = ungrouped_data,
+    value_cols = value_name,
+    id_col = id_name,
+    draw_col = draw_name,
+    group_cols = group_cols,
+    fn = "individual_certainty"
+  )
 
   summary_by <- c(id_name, group_cols)
 
@@ -326,7 +316,7 @@ print.pnp_individual_certainty <- function(
         "x" = "Argument {.arg format} must be one of {.val both}, {.val count}, or {.val prop}.",
         "i" = "Received {.val {format}}."
       ),
-      class = "peoplenotp_error_bad_format"
+      class = error_class("bad_format")
     )
   }
 
@@ -556,7 +546,7 @@ plot.pnp_individual_certainty <- function(
         "x" = "Argument {.arg type} must be either {.val volcano} or {.val sensitivity}.",
         "i" = "Received {.val {type}}."
       ),
-      class = "peoplenotp_error_bad_type"
+      class = error_class("bad_type")
     )
   }
 
@@ -572,7 +562,7 @@ plot.pnp_individual_certainty <- function(
         "x" = "Argument {.arg alpha} must be a single numeric value between 0 and 1.",
         "i" = "Received {.val {alpha}}."
       ),
-      class = "peoplenotp_error_bad_alpha"
+      class = error_class("bad_alpha")
     )
   }
 
@@ -637,7 +627,7 @@ plot.pnp_individual_certainty <- function(
         "x" = "Argument {.arg color_by} must be one of {.or {.val {allowed_colors}}}.",
         "i" = "Received {.val {rlang::as_label(color_quo)}}."
       ),
-      class = "peoplenotp_error_bad_color_by"
+      class = error_class("bad_color_by")
     )
   }
 
@@ -647,7 +637,7 @@ plot.pnp_individual_certainty <- function(
         "x" = "Argument {.arg show_ci} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {show_ci}}."
       ),
-      class = "peoplenotp_error_bad_flag"
+      class = error_class("bad_flag")
     )
   }
 
@@ -657,7 +647,7 @@ plot.pnp_individual_certainty <- function(
         "x" = "Argument {.arg symmetric} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {symmetric}}."
       ),
-      class = "peoplenotp_error_bad_flag"
+      class = error_class("bad_flag")
     )
   }
 
@@ -673,7 +663,7 @@ plot.pnp_individual_certainty <- function(
         "x" = "Argument {.arg interval_alpha} must be a single numeric value between 0 and 1.",
         "i" = "Received {.val {interval_alpha}}."
       ),
-      class = "peoplenotp_error_bad_alpha"
+      class = error_class("bad_alpha")
     )
   }
 
@@ -861,7 +851,7 @@ resolve_individual_mid <- function(mid) {
         "x" = "Argument {.arg mid} must be a positive numeric scalar/vector, an asymmetric range `c(low, high)` with `low < 0 < high`, or a list of such thresholds.",
         "i" = "Received {.val {val}}."
       ),
-      class = "peoplenotp_error_bad_mid"
+      class = error_class("bad_mid")
     )
   }
 
@@ -1057,23 +1047,34 @@ resolve_print_mids <- function(
       resolved <- unique(available_mids[matched_idx])
     }
   } else if (
-    is.character(available_mids) &&
-      is.numeric(mid_select) &&
+    !is.null(mid_bounds) &&
+      (is.numeric(mid_select) || is.character(mid_select)) &&
       length(mid_select) >= 1L &&
-      !any(is.na(mid_select)) &&
-      all(mid_select == trunc(mid_select)) &&
-      all(mid_select >= 1L & mid_select <= n_mids)
+      !any(is.na(mid_select))
   ) {
-    resolved <- unique(available_mids[as.integer(mid_select)])
+    # Symmetric MID values among labelled (mixed) MIDs, or printed labels
+    # such as "2.0" for numeric MIDs. Never positions.
+    idx <- if (is.numeric(mid_select)) {
+      match(
+        paste(-mid_select, mid_select),
+        paste(mid_bounds$rope_low, mid_bounds$rope_high)
+      )
+    } else {
+      match(mid_select, mid_bounds$mid_label)
+    }
+    if (!anyNA(idx)) {
+      resolved <- unique(available_mids[idx])
+    }
   }
 
   if (is.null(resolved) || (isTRUE(single) && length(resolved) != 1L)) {
+    labels <- if (is.null(mid_bounds)) available_mids else mid_bounds$mid_label
     cli::cli_abort(
       c(
-        "x" = "Argument {.arg mid_select} must {if (single) 'be a single value' else 'contain values'} present in `x$meta$mid` ({.val {available_mids}}).",
-        "i" = "Received {.val {mid_select}}."
+        "x" = "Argument {.arg mid_select} must {if (single) 'be a single MID' else 'contain MIDs'} as shown in the output: {.val {labels}}.",
+        "i" = "Received {.val {mid_select}}. MIDs are selected by value or label, not by position."
       ),
-      class = "peoplenotp_error_bad_mid_select"
+      class = error_class("bad_mid_select")
     )
   }
 
@@ -1124,7 +1125,7 @@ plot_individual_sensitivity <- function(
         "x" = "Argument {.arg direction} must be one of {.val both}, {.val improvement}, or {.val deterioration}.",
         "i" = "Received {.val {direction}}."
       ),
-      class = "peoplenotp_error_bad_outcome"
+      class = error_class("bad_outcome")
     )
   }
 
@@ -1140,7 +1141,7 @@ plot_individual_sensitivity <- function(
         "x" = "Argument {.arg thresholds} must be a numeric vector with values strictly between 0 and 1 (`(0, 1]`).",
         "i" = "Received {.val {thresholds}}."
       ),
-      class = "peoplenotp_error_bad_thresholds"
+      class = error_class("bad_thresholds")
     )
   }
 
@@ -1387,7 +1388,7 @@ check_color_palette <- function(color_palette) {
         "x" = "Argument {.arg color_palette} must be a valid {.pkg rcartocolor} palette, {.pkg viridisLite} option, or a palette in {.code custom_palettes}.",
         "i" = "Received {.val {color_palette}}."
       ),
-      class = "peoplenotp_error_bad_color_palette"
+      class = error_class("bad_color_palette")
     )
   }
   invisible(color_palette)
@@ -1515,7 +1516,15 @@ resolve_id_column <- function(data, id_quo, id_missing = FALSE) {
     return(NULL)
   }
   if (id_missing && !"id" %in% names(data)) {
-    return(NULL)
+    cli::cli_abort(
+      c(
+        "x" = "No {.arg id} was supplied and {.arg data} has no column named {.code id}.",
+        "i" = "Supply the individual identifier, e.g. {.code id = patient}.",
+        "i" = "For single-case data (one individual), use {.code id = NULL}."
+      ),
+      class = error_class("missing_column"),
+      call = NULL
+    )
   }
   resolve_column_name(data, id_quo)
 }
@@ -1536,7 +1545,7 @@ resolve_column_name <- function(data, col_quo) {
         "x" = "Column {.code {col_name}} was not found in {.arg data}.",
         "i" = "Available columns: {.val {names(data)}}."
       ),
-      class = "peoplenotp_error_missing_column"
+      class = error_class("missing_column")
     )
   }
 
@@ -1562,7 +1571,7 @@ resolve_group_columns <- function(data, ungrouped_data, by_quo, id_name) {
             "x" = "Grouping column(s) {.code {rlang::as_label(by_quo)}} not found in {.arg data}.",
             "i" = "Available columns: {.val {names(ungrouped_data)}}."
           ),
-          class = "peoplenotp_error_missing_column",
+          class = error_class("missing_column"),
           parent = cnd
         )
       }

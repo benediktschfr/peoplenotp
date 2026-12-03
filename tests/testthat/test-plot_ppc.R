@@ -133,17 +133,17 @@ test_that("plot_ppc() validates arguments with informative cli errors", {
 
   expect_error(
     plot_ppc(valid_model, keep_outcome = NA),
-    class = "peoplenotp_error_bad_keep_outcome"
+    class = "peoplenotp_error_bad_flag"
   )
 
   expect_error(
     plot_ppc(valid_model, new_levels = NA),
-    class = "peoplenotp_error_bad_new_levels"
+    class = "peoplenotp_error_bad_flag"
   )
 
   expect_error(
     plot_ppc(valid_model, new_levels = "yes"),
-    class = "peoplenotp_error_bad_new_levels"
+    class = "peoplenotp_error_bad_flag"
   )
 })
 

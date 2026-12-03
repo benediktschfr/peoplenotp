@@ -8,7 +8,7 @@
 #'
 #' @param x_range Numeric vector of length 2. Boundaries of the ROPE on the x-axis.
 #' @param y_range Numeric vector of length 2. Boundaries of the ROPE on the y-axis.
-#' @param better_is Character vector indicating the desired direction of the effect for the x and y axes. Allowed values are `"higher"` or `"lower"`. Default is `c("higher", "higher")`. If a single value is provided, it is applied to the available axis.
+#' @param better_is Required character vector giving the desired direction of the effect for the x and y axes (`"higher"` or `"lower"`). A single value is applied to the available axis.
 #' @param alpha Numeric. Transparency of the fill color (0 to 1). Default is `0.2`.
 #' @param fill Character. Fill color of the rectangle. Default is `"#a6d96a"` (light green).
 #' @param ... Additional arguments passed to `ggplot2::annotate()` (e.g., `color = NA`).
@@ -36,25 +36,39 @@
 geom_rops <- function(
   x_range = NULL,
   y_range = NULL,
-  better_is = c("higher", "higher"),
+  better_is,
   alpha = 0.2,
   fill = "#a6d96a",
   ...
 ) {
   # 1. Error handling for missing ranges
   if (is.null(x_range) && is.null(y_range)) {
-    cli::cli_abort(c(
-      "x" = "Neither {.arg x_range} nor {.arg y_range} was supplied.",
-      "i" = "Please provide at least one of the two ranges to calculate the ROPS."
-    ))
+    cli::cli_abort(
+      c(
+        "x" = "Neither {.arg x_range} nor {.arg y_range} was supplied.",
+        "i" = "Please provide at least one of the two ranges to calculate the ROPS."
+      ),
+      class = error_class("missing_range")
+    )
   }
 
   # 2. Error handling for better_is input
-  if (!all(better_is %in% c("higher", "lower"))) {
-    cli::cli_abort(c(
-      "x" = "{.arg better_is} contains invalid values.",
-      "i" = "Only {.val higher} or {.val lower} are allowed."
-    ))
+  if (missing(better_is)) {
+    abort_missing_better_is("geom_rops")
+  }
+  if (
+    !is.character(better_is) ||
+      !length(better_is) %in% c(1L, 2L) ||
+      anyNA(better_is) ||
+      !all(better_is %in% c("higher", "lower"))
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = "{.arg better_is} must be {.val higher} or {.val lower} (length 1, or length 2 for the x and y axes).",
+        "i" = "Received {.val {better_is}}."
+      ),
+      class = error_class("bad_better_is")
+    )
   }
 
   # 3. Set default boundaries to "infinity"

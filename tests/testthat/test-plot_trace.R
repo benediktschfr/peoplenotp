@@ -163,12 +163,12 @@ test_that("plot_trace() validates arguments and throws informative cli errors", 
 
   expect_error(
     plot_trace(valid_model, facet_ncol = 0),
-    class = "peoplenotp_error_bad_facet_ncol"
+    class = "peoplenotp_error_bad_ncol"
   )
 
   expect_error(
     plot_trace(valid_model, patchwork_ncol = 1.5),
-    class = "peoplenotp_error_bad_patchwork_ncol"
+    class = "peoplenotp_error_bad_ncol"
   )
 
   expect_error(

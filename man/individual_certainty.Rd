@@ -7,7 +7,7 @@
 individual_certainty(
   data,
   mid,
-  better_is = c("lower", "higher"),
+  better_is,
   id = id,
   value = .epred,
   draw = .draw,

@@ -8,7 +8,7 @@ joint_certainty(
   data,
   values,
   mid,
-  better_is = "lower",
+  better_is,
   id = id,
   draw = .draw,
   .by = NULL,

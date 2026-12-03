@@ -175,3 +175,81 @@ rename_2a <- function(baseline) {
     case
   })
 }
+
+# Edge cases: inputs whose handling changes on purpose in Phase 2b ------------
+edge_cases <- function() {
+  set.seed(4127)
+  base <- tibble::tibble(
+    id = rep(c("P1", "P2", "P3"), each = 50),
+    .draw = rep(1:50, 3),
+    .epred = stats::rnorm(150, rep(c(-5, 0, 5), each = 50)),
+    y2 = stats::rnorm(150)
+  )
+  with_na <- base
+  with_na$.epred[c(3, 77)] <- NA
+  patient <- dplyr::rename(base, patient = id)
+  two_times <- dplyr::bind_rows(base, base)
+  no_draw <- dplyr::select(base, -.draw)
+  unequal <- base[-(1:5), ]
+  asym <- individual_certainty(
+    base, mid = list(c(-2, 2), c(-3, 1)), better_is = "lower"
+  )
+  joint <- joint_certainty(
+    base, values = c(.epred, y2), mid = list(c(1, 2), c(1, 2)),
+    better_is = "lower"
+  )
+  list(
+    ind_no_better_is = quote(individual_certainty(base, mid = 2)),
+    joint_no_better_is = quote(joint_certainty(base, values = c(.epred, y2), mid = 2)),
+    cohort_no_better_is = quote(cohort_certainty(base, mid = 2)),
+    ind_no_id_col = quote(individual_certainty(patient, mid = 2, better_is = "lower")),
+    joint_no_id_col = quote(joint_certainty(patient, values = c(.epred, y2), mid = 2, better_is = "lower")),
+    ind_na = quote(individual_certainty(with_na, mid = 2, better_is = "lower")),
+    joint_na = quote(joint_certainty(with_na, values = c(.epred, y2), mid = 2, better_is = "lower")),
+    cohort_na = quote(cohort_certainty(with_na, mid = 2, better_is = "lower")),
+    ind_duplicates = quote(individual_certainty(two_times, mid = 2, better_is = "lower")),
+    joint_duplicates = quote(joint_certainty(two_times, values = c(.epred, y2), mid = 2, better_is = "lower")),
+    ind_no_draw = quote(individual_certainty(no_draw, mid = 2, better_is = "lower")),
+    joint_no_draw = quote(joint_certainty(no_draw, values = c(.epred, y2), mid = 2, better_is = "lower")),
+    ind_unequal = quote(individual_certainty(unequal, mid = 2, better_is = "lower")),
+    ind_mid_select_index = quote(utils::capture.output(print(asym, mid_select = 2))),
+    joint_mid_select_index = quote(plot(joint, mid_select = 1)),
+    geom_rops_no_better_is = quote(geom_rops(x_range = c(-1, 1))),
+    geom_rope_no_range = quote(geom_rope()),
+    ind_bad_data = quote(individual_certainty("x", mid = 2, better_is = "lower")),
+    ind_bad_ci = quote(individual_certainty(base, mid = 2, better_is = "lower", ci = 2)),
+    joint_bad_flag = quote(joint_certainty(base, values = c(.epred, y2), mid = 2, better_is = "lower", include_marginals = NA))
+  ) |>
+    lapply(function(e) list(expr = e, env = environment()))
+}
+
+run_edges <- function() {
+  lapply(edge_cases(), function(case) {
+    tryCatch(
+      {
+        res <- eval(case$expr, envir = case$env)
+        list(status = "ran", class = class(res)[[1]])
+      },
+      error = function(e) list(status = "error", class = setdiff(class(e), c("rlang_error", "error", "condition")))
+    )
+  })
+}
+
+save_edges <- function(label) {
+  pkgload::load_all(".", quiet = TRUE)
+  path <- file.path("plans/baseline", paste0(label, "-edges.rds"))
+  saveRDS(run_edges(), path)
+  invisible(path)
+}
+
+compare_edges <- function(label) {
+  pkgload::load_all(".", quiet = TRUE)
+  old <- readRDS(file.path("plans/baseline", paste0(label, "-edges.rds")))
+  new <- run_edges()
+  fmt <- function(x) paste0(x$status, ": ", paste(x$class, collapse = ", "))
+  data.frame(
+    before = vapply(old, fmt, character(1)),
+    after = vapply(new[names(old)], fmt, character(1)),
+    changed = !mapply(identical, old, new[names(old)])
+  )
+}

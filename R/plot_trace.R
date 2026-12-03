@@ -92,7 +92,7 @@ plot_trace <- function(
         "x" = "Argument {.arg model} must be a valid fitted model object supported by {.pkg insight}.",
         "i" = "Received an object of class {.cls {class(model)}}."
       ),
-      class = "peoplenotp_error_bad_model"
+      class = error_class("bad_model")
     )
   }
 
@@ -113,7 +113,7 @@ plot_trace <- function(
         "x" = "Argument {.arg regex} must be a single non-empty character string or {.code NULL}.",
         "i" = "Received {.val {regex}}."
       ),
-      class = "peoplenotp_error_bad_regex"
+      class = error_class("bad_regex")
     )
   }
 
@@ -129,7 +129,7 @@ plot_trace <- function(
         "x" = "Argument {.arg alpha} must be a single numeric value between 0 and 1.",
         "i" = "Received {.val {alpha}}."
       ),
-      class = "peoplenotp_error_bad_alpha"
+      class = error_class("bad_alpha")
     )
   }
 
@@ -145,7 +145,7 @@ plot_trace <- function(
         "x" = "Argument {.arg linewidth} must be a single positive numeric value.",
         "i" = "Received {.val {linewidth}}."
       ),
-      class = "peoplenotp_error_bad_linewidth"
+      class = error_class("bad_linewidth")
     )
   }
 
@@ -161,7 +161,7 @@ plot_trace <- function(
         "x" = "Argument {.arg scales} must be one of {.or {.val {allowed_scales}}}.",
         "i" = "Received {.val {scales}}."
       ),
-      class = "peoplenotp_error_bad_scales"
+      class = error_class("bad_scales")
     )
   }
 
@@ -174,7 +174,7 @@ plot_trace <- function(
         "x" = "At least one parameter group ({.arg fixed}, {.arg sd}, {.arg sigma}, or {.arg ar}) must be {.code TRUE} when {.arg regex} is {.code NULL}.",
         "i" = "Enable at least one parameter flag or provide a custom {.arg regex}."
       ),
-      class = "peoplenotp_error_no_parameter_groups"
+      class = error_class("no_parameter_groups")
     )
   }
 
@@ -212,7 +212,7 @@ plot_trace <- function(
         "x" = "No variables in {.arg model} matched the requested parameter selection ({.val {unname(active_patterns)}}).",
         "i" = "Available variables include: {.val {utils::head(all_vars, 10)}}."
       ),
-      class = "peoplenotp_error_no_matching_variables"
+      class = error_class("no_matching_variables")
     )
   }
 
@@ -292,7 +292,7 @@ validate_logical_flag <- function(x, arg_name) {
         "x" = "Argument {.arg {arg_name}} must be a single non-missing logical value (`TRUE` or `FALSE`).",
         "i" = "Received {.val {x}}."
       ),
-      class = "peoplenotp_error_bad_flag"
+      class = error_class("bad_flag")
     )
   }
 }
@@ -317,7 +317,7 @@ validate_positive_int_or_null <- function(x, arg_name) {
         "x" = "Argument {.arg {arg_name}} must be a single positive integer or {.code NULL}.",
         "i" = "Received {.val {x}}."
       ),
-      class = paste0("peoplenotp_error_bad_", arg_name)
+      class = error_class("bad_ncol")
     )
   }
 }

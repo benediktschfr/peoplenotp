@@ -248,6 +248,78 @@ entries <- list(
   )
 )
 
+entries <- c(entries, list(
+  list(
+    section = "Behavior changes (Phase 2b)",
+    old = "`better_is` defaulted to `\"lower\"` (individual, joint, cohort) and `c(\"higher\", \"higher\")` (`geom_rops()`)",
+    new = "required; omitting it is an error (`peoplenotp_error_bad_better_is`)",
+    pattern = "\\bgeom_rops\\(",
+    note = paste(
+      "Book scan: every certainty call and both `geom_rops()` calls (hits",
+      "listed) already pass `better_is`. The old functions defaulted to",
+      "`\"higher\"`; all their book calls pass it too."
+    )
+  ),
+  list(
+    section = "Behavior changes (Phase 2b)",
+    old = "no `id` and no `id` column silently meant \"one individual\"",
+    new = "error (`peoplenotp_error_missing_column`); single cases need `id = NULL`",
+    pattern = NA_character_,
+    note = "See \"Book scan findings\" for the calls that need `id = NULL`."
+  ),
+  list(
+    section = "Behavior changes (Phase 2b)",
+    old = "`NA` draws silently dropped (individual, joint); missing draw column ignored; duplicate rows per individual and draw silently pooled; unequal draw counts accepted",
+    new = "errors: `peoplenotp_error_missing_values`, `_missing_column`, `_duplicate_draws`, `_unequal_draws` (the policy `cohort_certainty()` already had)",
+    pattern = NA_character_,
+    note = "Book scan: no NA draws, duplicates, or unequal draws in any reached call. One call loses `.draw` (see findings)."
+  ),
+  list(
+    section = "Behavior changes (Phase 2b)",
+    old = "`mid_select` could be a position (e.g. `1` for the first joint or labelled MID)",
+    new = "`mid_select` is the MID value (`2`, `c(-10, 5)`, one value per outcome for joint) or the printed label (`\"2.0\"`, `\"[-10.0, 5.0]\"`, `\"4.0 / 2.0\"`)",
+    pattern = "\\bmid_select\\s*=",
+    note = "Book does not use `mid_select`."
+  ),
+  list(
+    section = "Behavior changes (Phase 2b)",
+    old = "error classes `peoplenotp_error_bad_ci_width`, `_bad_include_marginals`, `_bad_keep_outcome`, `_bad_new_levels`, `_bad_facet_ncol`, `_bad_patchwork_ncol`; unclassed errors in `geom_rope()`/`geom_rops()`",
+    new = "`_bad_ci`, `_bad_flag` (x3), `_bad_ncol` (x2), `_missing_range`; every error also has the parent class `peoplenotp_error`",
+    pattern = "peoplenotp_error_",
+    note = ""
+  )
+))
+
+scan_findings <- data.frame(
+  location = c(
+    "05-racing-against-time.qmd:329",
+    "05-racing-against-time.qmd:488",
+    "07-ultimate-individual-focus.qmd:658",
+    "06-who-benefits.qmd:461, 468; 07-ultimate-individual-focus.qmd:331, 629, 658; 09-the-and-question.qmd:290",
+    "06-who-benefits.qmd:527; 08-beyond-continuous-data.qmd:349; 09-the-and-question.qmd:393; 10-ghosts-in-the-datasets.qmd:420; 13-putting-it-all-together.qmd:633",
+    "12-writing-it-up.qmd:442",
+    "13-putting-it-all-together.qmd:1093, 1123"
+  ),
+  call = c(
+    "`individual_certainty(value = velocity, ...)` on `teacher_20_rate_of_change`",
+    "`individual_certainty(value = therapy_effect, .by = time_weeks, ...)` on `dose_draws`",
+    "`mutate(..., .keep = \"used\") |> get_joint_clinical_certainty(first_jump, second_jump, ...)`",
+    "old single-case calls (`get_clinical_certainty()`, `get_joint_clinical_certainty()`) without `.by`",
+    "old calls with `.by = c(id, ...)`",
+    "`individual_certainty(better_is = \"higher\", mid = 15)` on `shoulder_synthetic` draws",
+    "old calls in the `eval: false` blueprint chunk"
+  ),
+  finding = c(
+    "Fails: no `id` argument and no `id` column (15,000 rows, one teacher). Add `id = NULL`.",
+    "Fails: no `id` argument and no `id` column (165,000 rows = 11 weeks x 15,000 draws of one counterfactual contrast). Add `id = NULL`; no duplicates per (`time_weeks`, `.draw`).",
+    "Will fail after the rewrite: `.keep = \"used\"` drops `.draw`. Keep `.draw` and add `id = NULL`.",
+    "Rewrite needs `id = NULL`. Each call gets 15,000 rows of one individual; no pooling.",
+    "Rewrite as `id = id, .by = <rest>`. No NA, duplicates, or unequal draws under that key.",
+    "Not executed in the scan (needs a model refit via `update(..., file = )`). Statically fine: `better_is` given, data has an `id` column with one row per id.",
+    "Not executed. Same rewrite rules: 1093 becomes `id = id, .by = treatment`; 1123 becomes `individual_certainty()` + `get_sensitivity_grid()`."
+  )
+)
+
 positional <- data.frame(
   file = c(
     "06-who-benefits.qmd",
@@ -323,6 +395,20 @@ render_map <- function(path = "plans/rename-map.md") {
   }
   out <- c(
     out,
+    "## Book scan findings (Phase 2b)",
+    "",
+    "Every chapter's R chunks were run with logging stand-ins for the",
+    "certainty functions (old and new names) that inspect the input data",
+    "(id, draw column, NA, duplicates per individual and draw, unequal draws).",
+    "25 of 26 evaluated call sites were reached. No pooling bugs were found:",
+    "no call pooled several individuals, and no call had NA draws, duplicate",
+    "rows, or unequal draws. These calls fail or need a change under the new",
+    "rules:",
+    "",
+    "| Location | Call | Finding |",
+    "|---|---|---|",
+    paste("|", scan_findings$location, "|", md_escape(scan_findings$call), "|", md_escape(scan_findings$finding), "|"),
+    "",
     "## Positional calls",
     "",
     "Calls that pass more than the data positionally. All three are calls to",

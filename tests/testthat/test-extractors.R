@@ -152,7 +152,7 @@ test_that("extractor functions validate inputs and throw structured errors", {
     .draw = 1:50,
     val = rep(-3, 50)
   )
-  res <- individual_certainty(df_draws, id = id, value = val, mid = 2)
+  res <- individual_certainty(df_draws, id = id, value = val, mid = 2, better_is = "lower")
 
   expect_error(
     get_sensitivity_grid(res, thresholds = c(0, 0.5)),

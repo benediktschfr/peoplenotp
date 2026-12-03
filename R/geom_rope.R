@@ -42,10 +42,13 @@ geom_rope <- function(
 ) {
   # 1. Error handling with cli for a clean console output
   if (is.null(x_range) && is.null(y_range)) {
-    cli::cli_abort(c(
-      "x" = "Neither {.arg x_range} nor {.arg y_range} was supplied.",
-      "i" = "Please provide at least one of the two ranges to draw a ROPE."
-    ))
+    cli::cli_abort(
+      c(
+        "x" = "Neither {.arg x_range} nor {.arg y_range} was supplied.",
+        "i" = "Please provide at least one of the two ranges to draw a ROPE."
+      ),
+      class = error_class("missing_range")
+    )
   }
 
   # 2. Set default boundaries to "infinity"
