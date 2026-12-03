@@ -139,3 +139,41 @@ When \code{.by} grouping variables were supplied to \code{\link[=individual_cert
 plot types are automatically faceted across those groups (unless
 \code{facet = FALSE}).
 }
+\examples{
+set.seed(2468)
+draws_df <- tibble::tibble(
+  id = rep(paste0("P", 1:8), each = 100),
+  group = rep(rep(c("Waitlist", "Intervention"), each = 4), each = 100),
+  .draw = rep(1:100, times = 8),
+  .epred = stats::rnorm(
+    800,
+    mean = rep(seq(-8, 6, length.out = 8), each = 100),
+    sd = 3
+  )
+)
+res <- individual_certainty(
+  draws_df,
+  mid = c(3, 5),
+  better_is = "lower",
+  .by = group
+)
+
+plot(res, mid_select = 5)
+plot(res, mid_select = 5, color_by = "makowski_tier")
+plot(res, type = "sensitivity", thresholds = c(0.6, 0.8, 0.95))
+plot(res, type = "sensitivity", direction = "improvement")
+
+}
+\seealso{
+\link{peoplenotp_palettes} for the grayscale option and the colors of
+the plots.
+
+Other plots:
+\code{\link[=geom_rope]{geom_rope()}},
+\code{\link[=geom_rops]{geom_rops()}},
+\code{\link[=highlight_individual]{highlight_individual()}},
+\code{\link[=plot.pnp_joint_certainty]{plot.pnp_joint_certainty()}},
+\code{\link[=plot_ppc]{plot_ppc()}},
+\code{\link[=plot_trace]{plot_trace()}}
+}
+\concept{plots}

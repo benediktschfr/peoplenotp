@@ -47,10 +47,10 @@ Outcomes with 1 step are recycled to $M$.
 }
 }}
 
-\item{better_is}{Character scalar (\code{"lower"} or \code{"higher"}, recycled across
-all outcomes) or character vector of length $K$ (e.g.,
+\item{better_is}{Required. Character scalar (\code{"lower"} or \code{"higher"},
+recycled across all outcomes) or character vector of length $K$ (e.g.,
 \code{c("higher", "lower")}, optionally named by outcome) indicating clinical
-polarity for each outcome. Defaults to \code{"lower"}.}
+polarity for each outcome. There is no default; omitting it is an error.}
 
 \item{id}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column name
 uniquely identifying individuals (default \code{id}), or \code{NULL} for single-case
@@ -106,8 +106,8 @@ marginal Probabilities of Direction (\verb{pd_<outcome>}), alongside joint
 posterior probabilities (\code{joint_pd}, \code{joint_rope_prob},
 \code{joint_improvement_prob}, \code{joint_deterioration_prob}), \code{directed_certainty},
 \code{signed_certainty}, ordered Makowski evidence tiers (\code{makowski_tier}), and an
-inverted Joint Clinical Significance Evidence Matrix (optionally stratified
-by \code{.by} grouping variables).
+joint evidence matrix (the number of individuals per evidence tier and joint
+MID), optionally stratified by \code{.by} grouping variables.
 }
 \details{
 \strong{Evidence tiers.} \code{makowski_tier} uses the reference values for
@@ -197,3 +197,14 @@ plot(res)
 plot(res, type = "sensitivity", direction = "improvement")
 
 }
+\seealso{
+\code{\link[=print.pnp_joint_certainty]{print.pnp_joint_certainty()}} for the printed layout,
+\code{\link[=get_individual_summary]{get_individual_summary()}} and \code{\link[=get_evidence_matrix]{get_evidence_matrix()}} for the tables, and
+\code{\link[=plot.pnp_joint_certainty]{plot.pnp_joint_certainty()}} for the plots.
+
+Other certainty functions:
+\code{\link[=cohort_certainty]{cohort_certainty()}},
+\code{\link[=individual_certainty]{individual_certainty()}},
+\code{\link{print.pnp_certainty}}
+}
+\concept{certainty functions}

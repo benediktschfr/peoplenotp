@@ -40,6 +40,25 @@
 #' [theme_peoplenotp()] uses the same switch for its default discrete and
 #' continuous palettes.
 #'
+#' @family theme and palettes
+#' @seealso [custom_palettes], [theme_peoplenotp()]
+#'
+#' @examples
+#' d <- tibble::tibble(
+#'   id = rep(paste0("P", 1:6), each = 100),
+#'   .draw = rep(1:100, times = 6),
+#'   .epred = stats::rnorm(600, mean = rep(seq(-4, 2, length.out = 6), each = 100))
+#' )
+#' res <- individual_certainty(d, mid = 2, better_is = "lower")
+#'
+#' # Default colors
+#' plot(res)
+#'
+#' # Grayscale-safe colors for print, switched on in one place
+#' old <- options(peoplenotp.palette = "grayscale")
+#' plot(res)
+#' options(old)
+#'
 #' @name peoplenotp_palettes
 #' @aliases peoplenotp.palette
 NULL

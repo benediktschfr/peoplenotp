@@ -89,6 +89,35 @@
 #'   `type = "volcano"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`).
 #'
 #' @return A [ggplot2::ggplot()] object.
+#'
+#' @family plots
+#' @seealso [peoplenotp_palettes] for the grayscale option and the colors of
+#'   the plots.
+#'
+#' @examples
+#' set.seed(2468)
+#' draws_df <- tibble::tibble(
+#'   id = rep(paste0("P", 1:8), each = 100),
+#'   group = rep(rep(c("Waitlist", "Intervention"), each = 4), each = 100),
+#'   .draw = rep(1:100, times = 8),
+#'   .epred = stats::rnorm(
+#'     800,
+#'     mean = rep(seq(-8, 6, length.out = 8), each = 100),
+#'     sd = 3
+#'   )
+#' )
+#' res <- individual_certainty(
+#'   draws_df,
+#'   mid = c(3, 5),
+#'   better_is = "lower",
+#'   .by = group
+#' )
+#'
+#' plot(res, mid_select = 5)
+#' plot(res, mid_select = 5, color_by = "makowski_tier")
+#' plot(res, type = "sensitivity", thresholds = c(0.6, 0.8, 0.95))
+#' plot(res, type = "sensitivity", direction = "improvement")
+#'
 #' @export
 plot.pnp_individual_certainty <- function(
   x,
@@ -779,6 +808,39 @@ resolve_sensitivity_fill_scale <- function(
 #'   `type = "scatter"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`).
 #'
 #' @return A [ggplot2::ggplot()] object.
+#'
+#' @family plots
+#' @seealso [peoplenotp_palettes] for the grayscale option and the colors of
+#'   the plots.
+#'
+#' @examples
+#' set.seed(1357)
+#' draws_df <- tibble::tibble(
+#'   id = rep(paste0("P", 1:8), each = 100),
+#'   group = rep(rep(c("Waitlist", "Intervention"), each = 4), each = 100),
+#'   .draw = rep(1:100, times = 8),
+#'   strength = stats::rnorm(
+#'     800,
+#'     mean = rep(seq(-2, 8, length.out = 8), each = 100),
+#'     sd = 2
+#'   ),
+#'   anxiety = stats::rnorm(
+#'     800,
+#'     mean = rep(seq(3, -5, length.out = 8), each = 100),
+#'     sd = 1.5
+#'   )
+#' )
+#' res <- joint_certainty(
+#'   draws_df,
+#'   values = c(strength, anxiety),
+#'   mid = list(strength = c(3, 4), anxiety = c(1, 2)),
+#'   better_is = c("higher", "lower"),
+#'   .by = group
+#' )
+#'
+#' plot(res)
+#' plot(res, type = "sensitivity", thresholds = c(0.6, 0.8, 0.95))
+#'
 #' @export
 plot.pnp_joint_certainty <- function(
   x,

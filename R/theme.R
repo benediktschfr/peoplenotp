@@ -52,17 +52,14 @@ resolve_font_family <- function(family) {
 #' @param ... Additional arguments passed to `ggplot2::theme_light()`.
 #'
 #' @return A `ggplot2::theme` object.
+#' @family theme and palettes
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' # Only run this example if the 'Rubik' font is installed on the system
-#' if ("Rubik" %in% systemfonts::system_fonts()$family) {
-#'   ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, color = factor(cyl))) +
-#'     ggplot2::geom_point() +
-#'     theme_peoplenotp()
-#' }
-#' }
+#' # Without the 'Rubik' font, the default family of the device is used
+#' ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, color = factor(cyl))) +
+#'   ggplot2::geom_point() +
+#'   theme_peoplenotp()
 theme_peoplenotp <- function(
   base_family = "Rubik",
   base_size = 11,
@@ -141,6 +138,7 @@ theme_peoplenotp <- function(
 #' @return The previously active theme, invisibly. Pass it to
 #'   [ggplot2::set_theme()] to restore it.
 #'
+#' @family theme and palettes
 #' @export
 #'
 #' @examples

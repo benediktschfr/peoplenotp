@@ -18,3 +18,10 @@ for all subsequent \code{ggplot2} plots in the current session.
 old_theme <- use_peoplenotp_theme()
 ggplot2::set_theme(old_theme)
 }
+\seealso{
+Other theme and palettes:
+\code{\link{custom_palettes}},
+\code{\link{peoplenotp_palettes}},
+\code{\link[=theme_peoplenotp]{theme_peoplenotp()}}
+}
+\concept{theme and palettes}

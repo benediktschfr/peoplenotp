@@ -282,11 +282,74 @@ entries <- c(entries, list(
     note = "Book does not use `mid_select`."
   ),
   list(
-    section = "Behavior changes (Phase 2b)",
-    old = "error classes `peoplenotp_error_bad_ci_width`, `_bad_include_marginals`, `_bad_keep_outcome`, `_bad_new_levels`, `_bad_facet_ncol`, `_bad_patchwork_ncol`; unclassed errors in `geom_rope()`/`geom_rops()`",
-    new = "`_bad_ci`, `_bad_flag` (x3), `_bad_ncol` (x2), `_missing_range`; every error also has the parent class `peoplenotp_error`",
-    pattern = "peoplenotp_error_",
+    section = "Error classes",
+    old = "error class `peoplenotp_error_bad_ci_width`",
+    new = "`peoplenotp_error_bad_ci`",
+    pattern = "peoplenotp_error_bad_ci_width",
     note = ""
+  ),
+  list(
+    section = "Error classes",
+    old = "error class `peoplenotp_error_bad_include_marginals`",
+    new = "`peoplenotp_error_bad_flag`",
+    pattern = "peoplenotp_error_bad_include_marginals",
+    note = "One class for every single `TRUE`/`FALSE` argument."
+  ),
+  list(
+    section = "Error classes",
+    old = "error class `peoplenotp_error_bad_keep_outcome`",
+    new = "`peoplenotp_error_bad_flag`",
+    pattern = "peoplenotp_error_bad_keep_outcome",
+    note = ""
+  ),
+  list(
+    section = "Error classes",
+    old = "error class `peoplenotp_error_bad_new_levels`",
+    new = "`peoplenotp_error_bad_flag`",
+    pattern = "peoplenotp_error_bad_new_levels",
+    note = ""
+  ),
+  list(
+    section = "Error classes",
+    old = "error class `peoplenotp_error_bad_facet_ncol`",
+    new = "`peoplenotp_error_bad_ncol`",
+    pattern = "peoplenotp_error_bad_facet_ncol",
+    note = "Only `plot_trace()`; the argument names `facet_ncol` and `patchwork_ncol` are unchanged."
+  ),
+  list(
+    section = "Error classes",
+    old = "error class `peoplenotp_error_bad_patchwork_ncol`",
+    new = "`peoplenotp_error_bad_ncol`",
+    pattern = "peoplenotp_error_bad_patchwork_ncol",
+    note = ""
+  ),
+  list(
+    section = "Error classes",
+    old = "unclassed errors in `geom_rope()` and `geom_rops()` without a range",
+    new = "`peoplenotp_error_missing_range`",
+    pattern = "peoplenotp_error_missing_range",
+    note = "New class. No old text to search; the pattern finds the new class."
+  ),
+  list(
+    section = "Error classes",
+    old = "errors without a common parent class",
+    new = "every package error also has the parent class `peoplenotp_error`",
+    pattern = "class\\s*=\\s*\"peoplenotp_error\"",
+    note = "Use `expect_error(class = \"peoplenotp_error\")` or `inherits(e, \"peoplenotp_error\")` to catch any package error."
+  ),
+  list(
+    section = "Error classes",
+    old = "invalid `digits` in `print()` (no class)",
+    new = "`peoplenotp_error_bad_digits`",
+    pattern = "peoplenotp_error_bad_digits",
+    note = "New class (Phase 4)."
+  ),
+  list(
+    section = "Error classes",
+    old = "invalid `options(peoplenotp.palette)` (option did not exist)",
+    new = "`peoplenotp_error_bad_palette_mode`",
+    pattern = "peoplenotp_error_bad_palette_mode",
+    note = "New class (Phase 5)."
   )
 ))
 
@@ -349,7 +412,8 @@ entries <- c(entries, list(
       "summary table\" of the single-case print. In the new single-case print the",
       "tier is the last row of a table with the MIDs as columns, so the prose",
       "needs a manual rewrite. The column name `makowski_tier` of",
-      "`$individual_summary` is unchanged."
+      "`$individual_summary` is unchanged. The legend title in plots stays",
+      "`Evidence Tier` (capital T), so do not replace it there."
     )
   ),
   list(
@@ -546,6 +610,156 @@ entries <- c(entries, list(
   )
 ))
 
+entries <- c(entries, list(
+  # --- Closing additions (Phase 6) ---------------------------------------------
+  list(
+    section = "Printed output (Phase 4)",
+    old = "joint single-case table with the columns `<outcome> (95% CI)`, `Joint PD`, `Joint Improvement`, `Joint ROPE`, `Joint Deterioration`, `Evidence Tier`",
+    new = "one line per outcome (`<outcome>: median change = <x>, 95% CrI [<lo>, <hi>], PD = <p>`), then `Joint PD = <p>`, then a table with the rows `Joint improvement`, `Joint ROPE`, `Joint deterioration`, `Evidence tier` and one column per joint MID",
+    pattern = "\\(95% CI\\)|Joint (PD|Improvement|ROPE|Deterioration)\\b",
+    note = "Book prose that describes the old table needs a manual rewrite."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "group title suffix `(group = Waitlist)` of the printed tables",
+    new = "`(group = Waitlist, n = 6)`: the number of individuals is part of the title",
+    pattern = "\\(group = [^,)]+\\)",
+    note = "Only matters where the book quotes a printed title with `.by` groups."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "cohort print column `N` (number of individuals per row)",
+    new = "no column; the number of individuals is in the group title and in the note (`12 individuals`)",
+    pattern = "\\|\\s*N\\s*\\|",
+    note = "See the cohort print layout entry above."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "no summary line under the printed tables",
+    new = "one `Note:` line with the polarity (`lower is better`), the number of individuals, and the format of the cells",
+    pattern = "^Note: ",
+    note = "New text; relevant where the book quotes printed output verbatim."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "`summary(x, format = , digits = , mid_select = )` of certainty objects",
+    new = "`print(x, format = , digits = , mid_select = )`",
+    pattern = "\\bsummary\\([^)]*(format|digits|mid_select)\\s*=",
+    note = "`summary()` methods are removed (see Functions)."
+  ),
+  list(
+    section = "Object structure",
+    old = "result classes without a shared parent (`pnp_individual_certainty`, `pnp_cohort_certainty`)",
+    new = "`c(\"pnp_individual_certainty\", \"pnp_certainty\")` and `c(\"pnp_cohort_certainty\", \"pnp_certainty\")`",
+    pattern = "pnp_(individual|cohort)_certainty",
+    note = "The old class names still work with `inherits()`; `pnp_certainty` is new."
+  ),
+  list(
+    section = "Object structure",
+    old = "S3 methods `print`, `plot`, `as_tibble`, `as.data.frame` for class `pnp_joint_individual_certainty`",
+    new = "the same methods for class `pnp_joint_certainty`",
+    pattern = "\\b(print|plot|as_tibble|as\\.data\\.frame)\\.pnp_joint_individual_certainty\\b",
+    note = "Only visible when a method is called by its full name."
+  ),
+  list(
+    section = "Object structure",
+    old = "`$meta$n_individuals` only in individual and joint results",
+    new = "also in cohort results (sum over `.by` groups)",
+    pattern = "meta\\$n_individuals",
+    note = "Addition, not a break."
+  )
+))
+
+# How to treat each entry in the book: "safe" = a plain search and replace is
+# enough, "manual" = needs a rewrite or a decision, "none" = no action in the
+# book (internal, behavior, or layout). Matched by a substring of `old`; every
+# entry must match (closed list).
+fix_rules <- c(
+  "`joint_individual_certainty()`" = "safe",
+  "`get_matrix_data()`" = "safe",
+  "`use_default_theme()`" = "safe",
+  "`summary(<certainty object>)`" = "manual",
+  "`geom_rope_summary()`" = "manual",
+  "`get_clinical_certainty(" = "manual",
+  "`get_joint_clinical_certainty(" = "manual",
+  "`get_clinical_sensitivity_grid(" = "manual",
+  "`get_posteriorpc()`" = "safe",
+  "`range =` / `ranges =`" = "manual",
+  "`median_hdi()`" = "manual",
+  "`improvement_pct`" = "safe",
+  "`rope_pct`" = "safe",
+  "`deterioration_pct`" = "safe",
+  "`joint_improvement_pct`" = "safe",
+  "`rope_pct_<outcome>`" = "safe",
+  "`color_by = \"improvement_pct\"`" = "safe",
+  "default mapping of the internal summary geom" = "none",
+  "evidence matrix column `pct`" = "manual",
+  "`x$matrix_data`" = "manual",
+  "class `pnp_joint_individual_certainty`" = "safe",
+  "`draw_col =`" = "safe",
+  "`highlight_individual(id_col = )`" = "manual",
+  "`plot(<certainty>, type = \"sensitivity\", outcome = )`" = "safe",
+  "`plot(..., point_alpha = )`" = "safe",
+  "`plot(<joint>, type = \"joint\")`" = "safe",
+  "`theme_peoplenotp(continuous_scale" = "safe",
+  "argument order" = "manual",
+  "`better_is` defaulted" = "manual",
+  "no `id` and no `id` column" = "manual",
+  "`NA` draws silently dropped" = "manual",
+  "`mid_select` could be a position" = "manual",
+  "`x$meta$value_col`" = "safe",
+  "`# Clinical Significance Evidence Matrix`" = "safe",
+  "`# Joint Clinical Significance Evidence Matrix`" = "safe",
+  "`# Individual Clinical Significance Summary`" = "safe",
+  "`# Joint Individual Clinical Significance Summary`" = "safe",
+  "`# Cohort Clinical Significance Summary`" = "safe",
+  "row label `Evidence Tier`" = "manual",
+  "single-case table `MID" = "manual",
+  "interval label `95% CI`" = "safe",
+  "cohort print: one column per share" = "manual",
+  "`print(x, digits = 1)`" = "manual",
+  "cohort print always showed every MID" = "none",
+  "cohort `.by` groups sorted" = "none",
+  "MID labels of integer input" = "manual",
+  "error class `peoplenotp_error_bad_outcome`" = "safe",
+  "error headers showed internal helpers" = "none",
+  "volcano x label" = "safe",
+  "scatter axis labels" = "safe",
+  "\"Credible Interval\" in the book's own" = "manual",
+  "Unicode arrows" = "safe",
+  "volcano direction labels" = "none",
+  "`include_summary = TRUE`: 12 mm" = "none",
+  "`plot_ppc()` axis labels" = "manual",
+  "long `.by` labels cut off" = "none",
+  "`plot(..., color_palette = )`" = "safe",
+  "error class `peoplenotp_error_bad_color_palette`" = "safe",
+  "`plot(<individual or joint>, show_ci = )`" = "safe",
+  "no switch for print-safe colors" = "none",
+  "`theme_peoplenotp()` stopped with an error" = "none",
+  "error class `peoplenotp_error_bad_" = "safe",
+  "unclassed errors in" = "none",
+  "errors without a common parent class" = "none",
+  "invalid `digits`" = "none",
+  "invalid `options(peoplenotp.palette)`" = "none",
+  "joint single-case table" = "manual",
+  "group title suffix" = "manual",
+  "cohort print column `N`" = "manual",
+  "no summary line under" = "none",
+  "`summary(x, format" = "manual",
+  "result classes without a shared parent" = "none",
+  "S3 methods `print`" = "safe",
+  "`$meta$n_individuals` only" = "none"
+)
+assign_fix <- function(old) {
+  hit <- names(fix_rules)[vapply(names(fix_rules), function(k) grepl(k, old, fixed = TRUE), logical(1))]
+  if (length(hit) == 0L) stop("No fix rule for entry: ", substr(old, 1, 70), call. = FALSE)
+  unname(fix_rules[[hit[[1]]]])
+}
+entries <- lapply(entries, function(e) {
+  e$fix <- assign_fix(e$old)
+  e
+})
+
 scan_findings <- data.frame(
   location = c(
     "05-racing-against-time.qmd:329",
@@ -608,6 +822,25 @@ book_hits <- function(pattern) {
 
 md_escape <- function(x) gsub("|", "\\|", x, fixed = TRUE)
 
+# Number of matching lines per chapter for every entry with a pattern
+hit_counts <- function() {
+  files <- sort(list.files(book_dir, "\\.qmd$", full.names = TRUE))
+  lines <- lapply(files, readLines, warn = FALSE, encoding = "UTF-8")
+  names(lines) <- basename(files)
+  out <- lapply(entries, function(e) {
+    if (is.na(e$pattern)) {
+      return(NULL)
+    }
+    data.frame(
+      chapter = names(lines),
+      fix = e$fix,
+      hits = vapply(lines, function(l) length(grep(paste0("(*UTF8)", e$pattern), l, perl = TRUE)), integer(1)),
+      row.names = NULL
+    )
+  })
+  do.call(rbind, out)
+}
+
 render_map <- function(path = "plans/rename-map.md") {
   out <- c(
     "# peoplenotp rename map",
@@ -621,7 +854,13 @@ render_map <- function(path = "plans/rename-map.md") {
     "current chapter files and shift as soon as a chapter is edited, so",
     "rerun the script before each book pass.",
     "",
-    "All changes are breaking unless marked otherwise.",
+    "All changes are breaking unless marked otherwise. The list is closed: it",
+    "contains every renamed or removed function, argument, column, class, error",
+    "class, printed title and label of Phases 1 to 5. The column Fix says how to",
+    "treat an entry in the book: `safe` = a plain search and replace is enough,",
+    "`manual` = needs a rewrite or a decision (all of them are gathered under",
+    "\"Manual rewrites\" below), `none` = nothing to do in the book (internal,",
+    "behavior or layout). Entries without a text pattern are marked `n/a`.",
     ""
   )
   sections <- unique(vapply(entries, `[[`, character(1), "section"))
@@ -631,8 +870,8 @@ render_map <- function(path = "plans/rename-map.md") {
       out,
       paste0("## ", sec),
       "",
-      "| Old | New | Search pattern | Book hits (file: lines) | Note |",
-      "|---|---|---|---|---|"
+      "| Old | New | Search pattern | Fix | Book hits (file: lines) | Note |",
+      "|---|---|---|---|---|---|"
     )
     for (e in sec_entries) {
       pat <- if (is.na(e$pattern)) "n/a" else paste0("`", md_escape(e$pattern), "`")
@@ -642,6 +881,7 @@ render_map <- function(path = "plans/rename-map.md") {
           "|", md_escape(e$old),
           "|", md_escape(e$new),
           "|", pat,
+          "|", e$fix,
           "|", book_hits(e$pattern),
           "|", md_escape(e$note), "|"
         )
@@ -649,6 +889,42 @@ render_map <- function(path = "plans/rename-map.md") {
     }
     out <- c(out, "")
   }
+  manual <- Filter(function(e) e$fix == "manual", entries)
+  out <- c(
+    out,
+    "## Manual rewrites",
+    "",
+    "All entries marked `manual` above, in one list.",
+    "",
+    "| Old | New | Search pattern | Book hits (file: lines) | Note |",
+    "|---|---|---|---|---|",
+    vapply(manual, function(e) {
+      pat <- if (is.na(e$pattern)) "n/a" else paste0("`", md_escape(e$pattern), "`")
+      paste("|", md_escape(e$old), "|", md_escape(e$new), "|", pat, "|", book_hits(e$pattern), "|", md_escape(e$note), "|")
+    }, character(1)),
+    ""
+  )
+  counts <- hit_counts()
+  per_chapter <- as.data.frame.matrix(stats::xtabs(hits ~ chapter + fix, data = counts))
+  for (col in c("safe", "manual", "none")) {
+    if (!col %in% names(per_chapter)) per_chapter[[col]] <- 0L
+  }
+  per_chapter$total <- per_chapter$safe + per_chapter$manual + per_chapter$none
+  out <- c(
+    out,
+    "## Book hit counts per chapter",
+    "",
+    "Matching lines per chapter, summed over all entries with a pattern, by Fix",
+    "class. Several entries can match the same line (for example `Evidence Tier`",
+    "and a title), and some patterns are broad (`range =`, `summary(`), so the",
+    "numbers are an upper bound of the work, not a count of distinct edits.",
+    "",
+    "| Chapter | safe | manual | none | total |",
+    "|---|---|---|---|---|",
+    paste("|", rownames(per_chapter), "|", per_chapter$safe, "|", per_chapter$manual, "|", per_chapter$none, "|", per_chapter$total, "|"),
+    paste("| **all chapters** |", sum(per_chapter$safe), "|", sum(per_chapter$manual), "|", sum(per_chapter$none), "|", sum(per_chapter$total), "|"),
+    ""
+  )
   out <- c(
     out,
     "## Book scan findings (Phase 2b)",

@@ -16,7 +16,7 @@ A \code{\link[tibble:tibble]{tibble::tibble()}} containing any \code{.by} groupi
 their proportion (\code{prop}, between 0 and 1).
 }
 \description{
-Extracts the Clinical Significance Evidence Matrix from a
+Extracts the evidence matrix from a
 \code{"pnp_individual_certainty"} or \code{"pnp_joint_certainty"} object in long
 format, for custom tables, plots, or further processing. The formatted,
 wide matrix is only produced by \code{print()}.
@@ -40,3 +40,11 @@ res <- individual_certainty(
 get_evidence_matrix(res)
 
 }
+\seealso{
+Other extractors:
+\code{\link[=as_tibble.pnp_individual_certainty]{as_tibble.pnp_individual_certainty()}},
+\code{\link[=get_cohort_summary]{get_cohort_summary()}},
+\code{\link[=get_individual_summary]{get_individual_summary()}},
+\code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}
+}
+\concept{extractors}

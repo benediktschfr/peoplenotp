@@ -34,8 +34,9 @@ element is either a positive scalar or a numeric vector of length 2 with
 asymmetric).
 }}
 
-\item{better_is}{Character string indicating clinical polarity (\code{"lower"} or
-\code{"higher"}). Defaults to \code{"lower"}.}
+\item{better_is}{Required character string indicating clinical polarity:
+\code{"lower"} if lower values are better (e.g., symptom scores), \code{"higher"} if
+higher values are better. There is no default; omitting it is an error.}
 
 \item{id}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column name
 uniquely identifying individuals (default \code{id}), or \code{NULL} for single-case
@@ -183,6 +184,13 @@ get_cohort_summary(res)
 
 }
 \seealso{
-\code{\link[=individual_certainty]{individual_certainty()}}, \code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}},
-\code{\link[=get_cohort_summary]{get_cohort_summary()}}
+\code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}} for the threshold-based alternative,
+\code{\link[=get_cohort_summary]{get_cohort_summary()}} for the summary table, and
+\code{\link[=print.pnp_cohort_certainty]{print.pnp_cohort_certainty()}} for the printed layout.
+
+Other certainty functions:
+\code{\link[=individual_certainty]{individual_certainty()}},
+\code{\link[=joint_certainty]{joint_certainty()}},
+\code{\link{print.pnp_certainty}}
 }
+\concept{certainty functions}

@@ -53,3 +53,13 @@ p +
     better_is = c("higher", "lower")
   )
 }
+\seealso{
+Other plots:
+\code{\link[=geom_rope]{geom_rope()}},
+\code{\link[=highlight_individual]{highlight_individual()}},
+\code{\link[=plot.pnp_individual_certainty]{plot.pnp_individual_certainty()}},
+\code{\link[=plot.pnp_joint_certainty]{plot.pnp_joint_certainty()}},
+\code{\link[=plot_ppc]{plot_ppc()}},
+\code{\link[=plot_trace]{plot_trace()}}
+}
+\concept{plots}

@@ -42,3 +42,11 @@ res <- individual_certainty(
 get_sensitivity_grid(res, thresholds = c(0.80, 0.90, 0.95))
 
 }
+\seealso{
+Other extractors:
+\code{\link[=as_tibble.pnp_individual_certainty]{as_tibble.pnp_individual_certainty()}},
+\code{\link[=get_cohort_summary]{get_cohort_summary()}},
+\code{\link[=get_evidence_matrix]{get_evidence_matrix()}},
+\code{\link[=get_individual_summary]{get_individual_summary()}}
+}
+\concept{extractors}

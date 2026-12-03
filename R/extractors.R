@@ -26,6 +26,8 @@
 #'   threshold with unformatted posterior summary metrics and Makowski evidence
 #'   tier classifications.
 #'
+#' @family extractors
+#'
 #' @examples
 #' set.seed(123)
 #' draws_df <- tibble::tibble(
@@ -53,7 +55,7 @@ get_individual_summary <- function(x) {
 #' Extract the evidence matrix from a certainty object
 #'
 #' @description
-#' Extracts the Clinical Significance Evidence Matrix from a
+#' Extracts the evidence matrix from a
 #' `"pnp_individual_certainty"` or `"pnp_joint_certainty"` object in long
 #' format, for custom tables, plots, or further processing. The formatted,
 #' wide matrix is only produced by `print()`.
@@ -64,6 +66,8 @@ get_individual_summary <- function(x) {
 #' @return A [tibble::tibble()] containing any `.by` grouping columns,
 #'   `makowski_tier`, `mid`, the number of individuals (`n`, integer), and
 #'   their proportion (`prop`, between 0 and 1).
+#'
+#' @family extractors
 #'
 #' @examples
 #' set.seed(123)
@@ -104,6 +108,8 @@ get_evidence_matrix <- function(x) {
 #'
 #' @return A [tibble::tibble()] containing any `.by` grouping columns, `mid`,
 #'   `threshold`, `n_total`, `n_imp`, `n_det`, `prop_imp`, and `prop_det`.
+#'
+#' @family extractors
 #'
 #' @examples
 #' set.seed(123)
@@ -161,6 +167,8 @@ get_sensitivity_grid <- function(
 #'   interval limits, and mean of the improvement, ROPE, and deterioration
 #'   shares.
 #'
+#' @family extractors
+#'
 #' @examples
 #' set.seed(8201)
 #' draws_df <- tibble::tibble(
@@ -197,6 +205,20 @@ get_cohort_summary <- function(x) {
 #' @return A [tibble::tibble()] (for `as_tibble()`) or a [base::data.frame()]
 #'   (for `as.data.frame()`) of `$individual_summary` (or `$cohort_summary`
 #'   for cohort objects).
+#'
+#' @family extractors
+#'
+#' @examples
+#' set.seed(123)
+#' draws_df <- tibble::tibble(
+#'   id = rep(paste0("P", 1:6), each = 100),
+#'   .draw = rep(1:100, times = 6),
+#'   .epred = stats::rnorm(600, mean = rep(seq(-4, 2, length.out = 6), each = 100))
+#' )
+#' res <- individual_certainty(draws_df, mid = 2, better_is = "lower")
+#'
+#' tibble::as_tibble(res)
+#' as.data.frame(res)
 #'
 #' @importFrom tibble as_tibble
 #' @name as_tibble.pnp_individual_certainty

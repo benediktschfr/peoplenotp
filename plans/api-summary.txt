@@ -1,0 +1,58 @@
+peoplenotp API (Phase 6) - one page for the book revision
+
+INPUT  Posterior draws, one row per individual and draw: id (default id),
+       draw index (default .draw), value (default .epred).  id = NULL: one case.
+POLARITY  better_is is required ("lower" or "higher"; joint: one per outcome).
+OPTION    options(peoplenotp.palette = "grayscale")  (default "default")
+
+COMPUTE (all: data, mid, better_is, id, value/values, draw, .by, ci = 0.95)
+  individual_certainty(data, mid, better_is, id, value, draw, .by, ci)
+      -> pnp_individual_certainty: $individual_summary, $evidence_matrix, $meta
+  joint_certainty(data, values, mid, better_is, id, draw, .by, ci,
+      include_marginals = FALSE)
+      -> pnp_joint_certainty: same parts; columns joint_*_prob, joint_pd
+  cohort_certainty(data, mid, better_is, id, value, draw, .by, ci,
+      keep_draws = TRUE)
+      -> pnp_cohort_certainty: $cohort_summary, $draws, $meta
+  mid: 2.5 | c(-10, 5) | c(1, 2, 3) | list(c(-10, 5), 12); joint: list per outcome.
+  Columns: rope_prob, improvement_prob, deterioration_prob, pd,
+  directed_certainty, signed_certainty, makowski_tier (ordered factor).
+  All classes also inherit from pnp_certainty.
+
+EXTRACT (tibbles, unrounded)
+  get_individual_summary(x)  get_evidence_matrix(x) [n, prop 0-1]
+  get_sensitivity_grid(x, thresholds)  get_cohort_summary(x)
+  as_tibble(x), as.data.frame(x)
+
+PRINT  print(x, format = c("both","count","prop"), digits = c(estimate = 2,
+       percent = 1), mid_select = NULL)   [cohort: no format]
+  ASCII, <= 80 characters, MIDs as columns, a "Note:" line, 3 MIDs by default.
+  Titles:  # Individual Certainty        (single case)
+           # Evidence Matrix             (several individuals)
+           # Joint Individual Certainty  (single case)
+           # Joint Evidence Matrix       # Cohort Certainty
+  With .by: "# Evidence Matrix (group = Waitlist, n = 6)".  Row label: Evidence tier.
+  mid_select: MID value or printed label ("[-10.0, 5.0]", "4.0 / 2.0"), not position.
+
+PLOT
+  plot(<individual>, type = "volcano" | "sensitivity", mid_select, color_by,
+       thresholds, direction = "both"|"improvement"|"deterioration",
+       palette = "Temps", show_interval, symmetric, point_size, alpha,
+       interval_alpha = 0.5, x_lab, y_lab, facet, include_summary,
+       summary_outer, summary_filled)
+  plot(<joint>, type = "scatter" | "sensitivity", mid_select, outcomes_select,
+       color_by (joint_*), thresholds, direction, palette, show_interval,
+       show_rops, point_size, alpha, interval_alpha = 0.4, x_lab, y_lab, facet)
+  The interval level comes from the object (ci): labels read "95% CrI".
+  plot_ppc(model, ndraws, alpha, accent_color, linewidth, keep_outcome, new_levels)
+  plot_trace(model, fixed, sd, sigma, ar, regex, alpha, linewidth, scales,
+             facet_ncol, patchwork_ncol)
+  geom_rope(x_range, y_range, alpha, fill)   geom_rops(x_range, y_range,
+             better_is, alpha, fill)   highlight_individual(target_id, id, geom, ...)
+  theme_peoplenotp(base_family = "Rubik", base_size, palette_continuous,
+             palette_discrete, ink)   use_peoplenotp_theme() -> old theme (invisible)
+
+ERRORS  class peoplenotp_error (parent) + peoplenotp_error_bad_<arg> etc.
+
+HELP   ?peoplenotp  ?print.pnp_certainty  ?peoplenotp_palettes
+OLD NAMES  plans/rename-map.md (79 entries; Fix = safe | manual | none)

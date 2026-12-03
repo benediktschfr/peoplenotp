@@ -5,7 +5,7 @@
 \alias{custom_palettes}
 \title{Custom color palettes}
 \format{
-A named list containing 8 vectors. Each vector contains 7 named hex color codes:
+A named list containing 9 vectors. Each vector contains 7 named hex color codes:
 \describe{
 \item{maritime}{Dark blues contrasted with warm terracotta, rounded out by kelp green and soft sand.}
 \item{botanical}{Earthy greens and deep berry tones, balanced with soft rose and sage.}
@@ -15,6 +15,7 @@ A named list containing 8 vectors. Each vector contains 7 named hex color codes:
 \item{aegean}{Modern Mediterranean look with ocean blue and sand tones, deepened by dark sea and cloud white.}
 \item{oasis}{Strong teal and grapefruit contrast, extended with deep midnight blue and soft peach.}
 \item{iris_copper}{Elegant cornflower blue and copper, enriched with aubergine and warm sand.}
+\item{chatsworth}{Muted heritage tones: cyanotype blue, herbarium brown, old kitchen khaki and passageway pink.}
 }
 }
 \usage{
@@ -23,7 +24,21 @@ custom_palettes
 \description{
 A collection of hand-picked, coordinated color palettes.
 These palettes are specifically designed for high-contrast, publication-ready
-data visualizations. Recently expanded to 7 colors per palette to accommodate
-datasets with more categorical levels.
+data visualizations. Each palette has 7 colors to accommodate datasets with
+more categorical levels.
 }
+\examples{
+names(custom_palettes)
+custom_palettes$oasis
+}
+\seealso{
+\link{peoplenotp_palettes} for the palette of each plot element, and the
+\code{palette} argument of \code{\link[=plot.pnp_individual_certainty]{plot.pnp_individual_certainty()}}.
+
+Other theme and palettes:
+\code{\link{peoplenotp_palettes}},
+\code{\link[=theme_peoplenotp]{theme_peoplenotp()}},
+\code{\link[=use_peoplenotp_theme]{use_peoplenotp_theme()}}
+}
+\concept{theme and palettes}
 \keyword{datasets}

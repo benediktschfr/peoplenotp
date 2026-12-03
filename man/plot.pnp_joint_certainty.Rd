@@ -108,3 +108,45 @@ y-axes, overlaid with a 2D ROPE rectangle via \code{\link[=geom_rope]{geom_rope(
 individuals meeting joint clinical certainty.
 }
 }
+\examples{
+set.seed(1357)
+draws_df <- tibble::tibble(
+  id = rep(paste0("P", 1:8), each = 100),
+  group = rep(rep(c("Waitlist", "Intervention"), each = 4), each = 100),
+  .draw = rep(1:100, times = 8),
+  strength = stats::rnorm(
+    800,
+    mean = rep(seq(-2, 8, length.out = 8), each = 100),
+    sd = 2
+  ),
+  anxiety = stats::rnorm(
+    800,
+    mean = rep(seq(3, -5, length.out = 8), each = 100),
+    sd = 1.5
+  )
+)
+res <- joint_certainty(
+  draws_df,
+  values = c(strength, anxiety),
+  mid = list(strength = c(3, 4), anxiety = c(1, 2)),
+  better_is = c("higher", "lower"),
+  .by = group
+)
+
+plot(res)
+plot(res, type = "sensitivity", thresholds = c(0.6, 0.8, 0.95))
+
+}
+\seealso{
+\link{peoplenotp_palettes} for the grayscale option and the colors of
+the plots.
+
+Other plots:
+\code{\link[=geom_rope]{geom_rope()}},
+\code{\link[=geom_rops]{geom_rops()}},
+\code{\link[=highlight_individual]{highlight_individual()}},
+\code{\link[=plot.pnp_individual_certainty]{plot.pnp_individual_certainty()}},
+\code{\link[=plot_ppc]{plot_ppc()}},
+\code{\link[=plot_trace]{plot_trace()}}
+}
+\concept{plots}

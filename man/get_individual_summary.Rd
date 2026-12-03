@@ -53,3 +53,11 @@ res <- individual_certainty(
 get_individual_summary(res)
 
 }
+\seealso{
+Other extractors:
+\code{\link[=as_tibble.pnp_individual_certainty]{as_tibble.pnp_individual_certainty()}},
+\code{\link[=get_cohort_summary]{get_cohort_summary()}},
+\code{\link[=get_evidence_matrix]{get_evidence_matrix()}},
+\code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}
+}
+\concept{extractors}

@@ -19,14 +19,14 @@
 #' @return A list of `ggplot2` components (aesthetics, scales, and layers) that
 #'   can be added to a `ggplot` object.
 #'
+#' @family plots
 #' @export
 #'
 #' @examples
-#' \dontrun{
 #' library(ggplot2)
 #'
 #' # Create a dummy dataset
-#' set.seed(42)
+#' set.seed(4731)
 #' df <- data.frame(
 #'   proband_nr = rep(1:4, each = 10),
 #'   time = rep(1:10, 4),
@@ -59,7 +59,6 @@
 #'     alpha = 0.8,
 #'     position = position_jitter(width = 0.2, height = 0)
 #'   )
-#' }
 highlight_individual <- function(
   target_id,
   id = id,

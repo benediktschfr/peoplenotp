@@ -47,3 +47,29 @@ dotted line at 0, and the order of the tiers.
 continuous palettes.
 }
 
+\examples{
+d <- tibble::tibble(
+  id = rep(paste0("P", 1:6), each = 100),
+  .draw = rep(1:100, times = 6),
+  .epred = stats::rnorm(600, mean = rep(seq(-4, 2, length.out = 6), each = 100))
+)
+res <- individual_certainty(d, mid = 2, better_is = "lower")
+
+# Default colors
+plot(res)
+
+# Grayscale-safe colors for print, switched on in one place
+old <- options(peoplenotp.palette = "grayscale")
+plot(res)
+options(old)
+
+}
+\seealso{
+\link{custom_palettes}, \code{\link[=theme_peoplenotp]{theme_peoplenotp()}}
+
+Other theme and palettes:
+\code{\link{custom_palettes}},
+\code{\link[=theme_peoplenotp]{theme_peoplenotp()}},
+\code{\link[=use_peoplenotp_theme]{use_peoplenotp_theme()}}
+}
+\concept{theme and palettes}

@@ -57,7 +57,10 @@
 #' @return A [ggplot2::ggplot()] object displaying the posterior predictive
 #'   density draws alongside the observed outcome density.
 #'
+#' @family plots
+#'
 #' @examples
+#' # Needs a fitted model, which takes too long to sample in a help example
 #' \dontrun{
 #' library(brms)
 #' data(misophonia)
@@ -344,7 +347,10 @@ has_ar_structure <- function(model) {
 #' @return A `patchwork` / `ggplot` object displaying the MCMC trace plots for
 #'   the selected model parameters.
 #'
+#' @family plots
+#'
 #' @examples
+#' # Needs a fitted model, which takes too long to sample in a help example
 #' \dontrun{
 #' library(brms)
 #' data(misophonia)

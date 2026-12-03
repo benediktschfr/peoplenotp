@@ -85,6 +85,7 @@ Supplying a custom regular expression via \code{regex} overrides the four logica
 flags and creates a single faceted trace plot for all matching parameters.
 }
 \examples{
+# Needs a fitted model, which takes too long to sample in a help example
 \dontrun{
 library(brms)
 data(misophonia)
@@ -105,3 +106,13 @@ plot_trace(fit, regex = "^b_.*")
 }
 
 }
+\seealso{
+Other plots:
+\code{\link[=geom_rope]{geom_rope()}},
+\code{\link[=geom_rops]{geom_rops()}},
+\code{\link[=highlight_individual]{highlight_individual()}},
+\code{\link[=plot.pnp_individual_certainty]{plot.pnp_individual_certainty()}},
+\code{\link[=plot.pnp_joint_certainty]{plot.pnp_joint_certainty()}},
+\code{\link[=plot_ppc]{plot_ppc()}}
+}
+\concept{plots}

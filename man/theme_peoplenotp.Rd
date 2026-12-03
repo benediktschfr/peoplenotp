@@ -45,12 +45,15 @@ It removes distracting elements like facet background boxes, properly justifies
 titles, and sets default palettes and geom colors natively.
 }
 \examples{
-\dontrun{
-# Only run this example if the 'Rubik' font is installed on the system
-if ("Rubik" \%in\% systemfonts::system_fonts()$family) {
-  ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, color = factor(cyl))) +
-    ggplot2::geom_point() +
-    theme_peoplenotp()
+# Without the 'Rubik' font, the default family of the device is used
+ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, color = factor(cyl))) +
+  ggplot2::geom_point() +
+  theme_peoplenotp()
 }
+\seealso{
+Other theme and palettes:
+\code{\link{custom_palettes}},
+\code{\link{peoplenotp_palettes}},
+\code{\link[=use_peoplenotp_theme]{use_peoplenotp_theme()}}
 }
-}
+\concept{theme and palettes}

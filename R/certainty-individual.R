@@ -6,9 +6,9 @@
 #' intervals, Probability of Direction (`pd`), full directional ROPE
 #' partitioning (`rope_prob`, `improvement_prob`, `deterioration_prob`),
 #' `directed_certainty`, `signed_certainty`, and ordered Makowski evidence tiers
-#' (`makowski_tier`), and tabulates an inverted Clinical Significance Evidence
-#' Matrix (optionally stratified by `.by` grouping variables such as therapy
-#' conditions).
+#' (`makowski_tier`), and tabulates an evidence matrix (the number of individuals
+#' per evidence tier and MID), optionally stratified by `.by` grouping variables
+#' such as therapy conditions.
 #'
 #' @details
 #' **Evidence tiers.** `makowski_tier` uses the reference values for
@@ -66,8 +66,9 @@
 #'   `$evidence_matrix`, `print()`, and `plot()` are stratified across these
 #'   groups. Pre-existing [dplyr::group_by()] attributes on `data` are ignored
 #'   unless explicitly supplied via `.by`. Defaults to `NULL`.
-#' @param better_is Character string indicating clinical polarity (`"lower"` or
-#'   `"higher"`). Defaults to `"lower"`.
+#' @param better_is Required character string indicating clinical polarity:
+#'   `"lower"` if lower values are better (e.g., symptom scores), `"higher"` if
+#'   higher values are better. There is no default; omitting it is an error.
 #' @param draw <[`data-masking`][rlang::args_data_masking]> Unquoted column
 #'   name identifying the MCMC draw index (default `.draw`).
 #' @param ci Credible interval width for individual summaries (default `0.95`).
@@ -109,6 +110,11 @@
 #'
 #' Class-specific fields follow: `include_marginals` (joint) and `keep_draws`
 #' (cohort).
+#'
+#' @family certainty functions
+#' @seealso [print.pnp_individual_certainty()] for the printed layout,
+#'   [get_individual_summary()] and [get_evidence_matrix()] for the tables, and
+#'   [plot.pnp_individual_certainty()] for the plots.
 #'
 #' @examples
 #' set.seed(123)

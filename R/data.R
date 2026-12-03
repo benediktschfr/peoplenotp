@@ -3,10 +3,10 @@
 #' @description
 #' A collection of hand-picked, coordinated color palettes.
 #' These palettes are specifically designed for high-contrast, publication-ready
-#' data visualizations. Recently expanded to 7 colors per palette to accommodate
-#' datasets with more categorical levels.
+#' data visualizations. Each palette has 7 colors to accommodate datasets with
+#' more categorical levels.
 #'
-#' @format A named list containing 8 vectors. Each vector contains 7 named hex color codes:
+#' @format A named list containing 9 vectors. Each vector contains 7 named hex color codes:
 #' \describe{
 #'   \item{maritime}{Dark blues contrasted with warm terracotta, rounded out by kelp green and soft sand.}
 #'   \item{botanical}{Earthy greens and deep berry tones, balanced with soft rose and sage.}
@@ -16,7 +16,16 @@
 #'   \item{aegean}{Modern Mediterranean look with ocean blue and sand tones, deepened by dark sea and cloud white.}
 #'   \item{oasis}{Strong teal and grapefruit contrast, extended with deep midnight blue and soft peach.}
 #'   \item{iris_copper}{Elegant cornflower blue and copper, enriched with aubergine and warm sand.}
+#'   \item{chatsworth}{Muted heritage tones: cyanotype blue, herbarium brown, old kitchen khaki and passageway pink.}
 #' }
+#'
+#' @family theme and palettes
+#' @seealso [peoplenotp_palettes] for the palette of each plot element, and the
+#'   `palette` argument of [plot.pnp_individual_certainty()].
+#'
+#' @examples
+#' names(custom_palettes)
+#' custom_palettes$oasis
 "custom_palettes"
 
 #' Simulated Thesis Writing Progress Data

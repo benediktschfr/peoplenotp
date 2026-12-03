@@ -32,3 +32,11 @@ res <- cohort_certainty(draws_df, mid = 3, better_is = "higher")
 get_cohort_summary(res)
 
 }
+\seealso{
+Other extractors:
+\code{\link[=as_tibble.pnp_individual_certainty]{as_tibble.pnp_individual_certainty()}},
+\code{\link[=get_evidence_matrix]{get_evidence_matrix()}},
+\code{\link[=get_individual_summary]{get_individual_summary()}},
+\code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}
+}
+\concept{extractors}

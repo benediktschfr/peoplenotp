@@ -12,8 +12,8 @@
 #' posterior probabilities (`joint_pd`, `joint_rope_prob`,
 #' `joint_improvement_prob`, `joint_deterioration_prob`), `directed_certainty`,
 #' `signed_certainty`, ordered Makowski evidence tiers (`makowski_tier`), and an
-#' inverted Joint Clinical Significance Evidence Matrix (optionally stratified
-#' by `.by` grouping variables).
+#' joint evidence matrix (the number of individuals per evidence tier and joint
+#' MID), optionally stratified by `.by` grouping variables.
 #'
 #' @details
 #' **Evidence tiers.** `makowski_tier` uses the reference values for
@@ -74,10 +74,10 @@
 #'   are stratified across these groups. Pre-existing [dplyr::group_by()]
 #'   attributes on `data` are ignored unless explicitly supplied via `.by`.
 #'   Defaults to `NULL`.
-#' @param better_is Character scalar (`"lower"` or `"higher"`, recycled across
-#'   all outcomes) or character vector of length $K$ (e.g.,
+#' @param better_is Required. Character scalar (`"lower"` or `"higher"`,
+#'   recycled across all outcomes) or character vector of length $K$ (e.g.,
 #'   `c("higher", "lower")`, optionally named by outcome) indicating clinical
-#'   polarity for each outcome. Defaults to `"lower"`.
+#'   polarity for each outcome. There is no default; omitting it is an error.
 #' @param draw <[`data-masking`][rlang::args_data_masking]> Unquoted column
 #'   name identifying the MCMC draw index (default `.draw`).
 #' @param ci Credible interval width for individual outcome summaries (default
@@ -105,6 +105,11 @@
 #'   * `$meta`: A list of metadata, see the section *Metadata*.
 #'
 #' @inheritSection individual_certainty Metadata
+#'
+#' @family certainty functions
+#' @seealso [print.pnp_joint_certainty()] for the printed layout,
+#'   [get_individual_summary()] and [get_evidence_matrix()] for the tables, and
+#'   [plot.pnp_joint_certainty()] for the plots.
 #'
 #' @examples
 #' set.seed(123)

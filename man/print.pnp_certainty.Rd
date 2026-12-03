@@ -73,3 +73,83 @@ expected proportions of improvement, ROPE, and deterioration.
 Credible intervals are equal-tailed, labelled with the width in \code{ci}
 (default \verb{95\% CrI}).
 }
+\section{Layout}{
+
+The 80-character limit is fixed, not read from \code{options(width)}, so that the
+same text fits a PDF page in the book. Wide tables are split into blocks of
+the same column width, and the \verb{Note:} line is wrapped. Percentages and
+estimates are rounded as set by \code{digits}; the objects themselves are never
+rounded (see \code{\link[=get_individual_summary]{get_individual_summary()}} and \code{\link[=get_evidence_matrix]{get_evidence_matrix()}} for the
+unrounded values). The printed titles are \verb{# Individual Certainty},
+\verb{# Evidence Matrix}, \verb{# Joint Individual Certainty},
+\verb{# Joint Evidence Matrix}, and \verb{# Cohort Certainty}. With \code{.by} groups, each
+group gets its own title, e.g. \verb{# Evidence Matrix (group = Waitlist, n = 6)}.
+}
+
+\examples{
+set.seed(7312)
+n_draw <- 200
+d <- tibble::tibble(
+  id = rep(paste0("P", 1:6), each = n_draw),
+  group = rep(rep(c("Waitlist", "Intervention"), each = 3), each = n_draw),
+  .draw = rep(seq_len(n_draw), times = 6),
+  .epred = stats::rnorm(
+    6 * n_draw,
+    mean = rep(seq(-9, 6, length.out = 6), each = n_draw),
+    sd = 3
+  ),
+  y2 = stats::rnorm(
+    6 * n_draw,
+    mean = rep(seq(5, -4, length.out = 6), each = n_draw),
+    sd = 2
+  )
+)
+
+# Single case: median, 95\% CrI and PD, then the probabilities per MID
+single <- individual_certainty(
+  d[d$id == "P1", ],
+  id = NULL,
+  mid = c(2, 4),
+  better_is = "lower"
+)
+print(single)
+
+# Several individuals: the evidence matrix (number and percentage per tier)
+many <- individual_certainty(d, mid = c(2, 4, 6, 8), better_is = "lower")
+print(many)
+
+# Cell format, digits, and a selection of MIDs (by value, not by position)
+print(many, format = "count", mid_select = c(2, 8))
+print(many, format = "prop", digits = c(percent = 0))
+
+# With .by groups there is one table per group
+print(individual_certainty(d, mid = 4, .by = group, better_is = "lower"))
+
+# Joint evidence matrix: MIDs are labelled with one value per outcome
+joint <- joint_certainty(
+  d,
+  values = c(.epred, y2),
+  mid = list(c(2, 4), c(1, 2)),
+  better_is = c("lower", "higher")
+)
+print(joint)
+print(joint, mid_select = "4.0 / 2.0")
+
+# Cohort: median and CrI of the expected shares of the individuals
+cohort <- cohort_certainty(d, mid = c(2, 4), better_is = "lower")
+print(cohort)
+
+# The same evidence matrix in long format, unrounded
+as.data.frame(utils::head(get_evidence_matrix(many), 6))
+}
+\seealso{
+\code{\link[=individual_certainty]{individual_certainty()}}, \code{\link[=joint_certainty]{joint_certainty()}}, and
+\code{\link[=cohort_certainty]{cohort_certainty()}} for the objects, and \code{\link[=get_evidence_matrix]{get_evidence_matrix()}} for the
+long format of the evidence matrix.
+
+Other certainty functions:
+\code{\link[=cohort_certainty]{cohort_certainty()}},
+\code{\link[=individual_certainty]{individual_certainty()}},
+\code{\link[=joint_certainty]{joint_certainty()}}
+}
+\concept{certainty functions}

@@ -6,3 +6,5 @@
 ^\.roomodes$
 ^\.vscode$
 ^plans$
+^Rplots\.pdf$
+^\.Rhistory$

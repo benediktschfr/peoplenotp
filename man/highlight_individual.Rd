@@ -44,11 +44,10 @@ A flexible \code{ggplot2} helper to highlight specific individuals. Supports tid
 allowing you to pass the ID column as a bare name, a string, or a tidyselect helper.
 }
 \examples{
-\dontrun{
 library(ggplot2)
 
 # Create a dummy dataset
-set.seed(42)
+set.seed(4731)
 df <- data.frame(
   proband_nr = rep(1:4, each = 10),
   time = rep(1:10, 4),
@@ -82,4 +81,13 @@ ggplot(df, aes(x = time, y = value)) +
     position = position_jitter(width = 0.2, height = 0)
   )
 }
+\seealso{
+Other plots:
+\code{\link[=geom_rope]{geom_rope()}},
+\code{\link[=geom_rops]{geom_rops()}},
+\code{\link[=plot.pnp_individual_certainty]{plot.pnp_individual_certainty()}},
+\code{\link[=plot.pnp_joint_certainty]{plot.pnp_joint_certainty()}},
+\code{\link[=plot_ppc]{plot_ppc()}},
+\code{\link[=plot_trace]{plot_trace()}}
 }
+\concept{plots}

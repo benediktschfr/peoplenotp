@@ -12,6 +12,7 @@
 #' @param ... Additional arguments passed to `ggplot2::annotate()` (e.g., `color = "black"`, `linetype = "dashed"`).
 #'
 #' @return A `ggplot2::annotate` layer that can be added to a plot via `+`.
+#' @family plots
 #' @export
 #'
 #' @examples
@@ -97,6 +98,7 @@ geom_rope <- function(
 #' @param ... Additional arguments passed to `ggplot2::annotate()` (e.g., `color = NA`).
 #'
 #' @return A `ggplot2::annotate` layer that can be added to a plot via `+`.
+#' @family plots
 #' @export
 #'
 #' @examples

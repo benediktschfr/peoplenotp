@@ -69,8 +69,10 @@
 #'
 #' @inheritSection individual_certainty Metadata
 #'
-#' @seealso [individual_certainty()], [get_sensitivity_grid()],
-#'   [get_cohort_summary()]
+#' @family certainty functions
+#' @seealso [get_sensitivity_grid()] for the threshold-based alternative,
+#'   [get_cohort_summary()] for the summary table, and
+#'   [print.pnp_cohort_certainty()] for the printed layout.
 #'
 #' @examples
 #' set.seed(8201)

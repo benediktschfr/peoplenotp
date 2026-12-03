@@ -44,3 +44,24 @@ the raw \verb{$individual_summary} table from a \code{"pnp_individual_certainty"
 \code{"pnp_joint_certainty"} object, or the \verb{$cohort_summary} table
 from a \code{"pnp_cohort_certainty"} object.
 }
+\examples{
+set.seed(123)
+draws_df <- tibble::tibble(
+  id = rep(paste0("P", 1:6), each = 100),
+  .draw = rep(1:100, times = 6),
+  .epred = stats::rnorm(600, mean = rep(seq(-4, 2, length.out = 6), each = 100))
+)
+res <- individual_certainty(draws_df, mid = 2, better_is = "lower")
+
+tibble::as_tibble(res)
+as.data.frame(res)
+
+}
+\seealso{
+Other extractors:
+\code{\link[=get_cohort_summary]{get_cohort_summary()}},
+\code{\link[=get_evidence_matrix]{get_evidence_matrix()}},
+\code{\link[=get_individual_summary]{get_individual_summary()}},
+\code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}
+}
+\concept{extractors}

@@ -80,6 +80,7 @@ input data before calling \code{\link[tidybayes:add_predicted_draws]{tidybayes::
 an informational note), unless \code{keep_outcome = TRUE}.
 }
 \examples{
+# Needs a fitted model, which takes too long to sample in a help example
 \dontrun{
 library(brms)
 data(misophonia)
@@ -97,3 +98,13 @@ plot_ppc(fit_ml, new_levels = TRUE)
 }
 
 }
+\seealso{
+Other plots:
+\code{\link[=geom_rope]{geom_rope()}},
+\code{\link[=geom_rops]{geom_rops()}},
+\code{\link[=highlight_individual]{highlight_individual()}},
+\code{\link[=plot.pnp_individual_certainty]{plot.pnp_individual_certainty()}},
+\code{\link[=plot.pnp_joint_certainty]{plot.pnp_joint_certainty()}},
+\code{\link[=plot_trace]{plot_trace()}}
+}
+\concept{plots}
