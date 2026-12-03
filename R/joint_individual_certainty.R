@@ -15,6 +15,33 @@
 #' inverted Joint Clinical Significance Evidence Matrix (optionally stratified
 #' by `.by` grouping variables).
 #'
+#' @details
+#' **Evidence tiers.** `makowski_tier` uses the reference values for
+#' "Significance" from the easystats guidelines
+#' (<https://easystats.github.io/bayestestR/articles/guidelines.html>;
+#' Makowski et al., 2019) and applies them *direction-specifically*, here to
+#' the joint probabilities. The conditions are evaluated in this order:
+#'
+#' | Condition | Tier |
+#' |:----------|:-----|
+#' | `joint_deterioration_pct > 0.99` | Definite Deterioration (>99%) |
+#' | `joint_deterioration_pct > 0.975` | Probable Deterioration (>97.5%) |
+#' | `joint_rope_pct > 0.975` | Practically Equivalent (>97.5% ROPE) |
+#' | `joint_improvement_pct > 0.99` | Definite Improvement (>99%) |
+#' | `joint_improvement_pct > 0.975` | Probable Improvement (>97.5%) |
+#' | otherwise | Undecided |
+#'
+#' The guidelines' "negligible" (>99% in ROPE) and "probably negligible"
+#' (>97.5% in ROPE) are merged into one tier. The guidelines' "(probably)
+#' significant" (<1% / <2.5% in ROPE) are split by direction: the tier
+#' conditions on the probability of *one* direction, not on the ROPE
+#' percentage. All comparisons are strict (`>`), and all probabilities refer
+#' to the full posterior.
+#'
+#' Makowski et al. recommend reporting the percentages as a **continuous
+#' index** of evidence rather than as an all-or-nothing criterion. Prefer the
+#' joint percentages over the tier labels where possible.
+#'
 #' @param data A tidy data frame or tibble containing posterior draws per
 #'   individual.
 #' @param id <[`data-masking`][rlang::args_data_masking]> Unquoted column name

@@ -82,6 +82,37 @@ partitioning (\code{rope_pct}, \code{improvement_pct}, \code{deterioration_pct})
 Matrix (optionally stratified by \code{.by} grouping variables such as therapy
 conditions).
 }
+\details{
+\strong{Evidence tiers.} \code{makowski_tier} uses the reference values for
+"Significance" from the easystats guidelines
+(\url{https://easystats.github.io/bayestestR/articles/guidelines.html};
+Makowski et al., 2019) and applies them \emph{direction-specifically}
+(improvement and deterioration separately). The conditions are evaluated in
+this order:\tabular{ll}{
+   Condition \tab Tier \cr
+   \code{deterioration_pct > 0.99} \tab Definite Deterioration (>99\%) \cr
+   \code{deterioration_pct > 0.975} \tab Probable Deterioration (>97.5\%) \cr
+   \code{rope_pct > 0.975} \tab Practically Equivalent (>97.5\% ROPE) \cr
+   \code{improvement_pct > 0.99} \tab Definite Improvement (>99\%) \cr
+   \code{improvement_pct > 0.975} \tab Probable Improvement (>97.5\%) \cr
+   otherwise \tab Undecided \cr
+}
+
+
+The guidelines' "negligible" (>99\% in ROPE) and "probably negligible"
+(>97.5\% in ROPE) are merged into one tier. The guidelines' "(probably)
+significant" (<1\% / <2.5\% in ROPE) are split by direction: the tier
+conditions on the probability of \emph{one} direction, not on the ROPE
+percentage. An individual with 0.5\% in ROPE but a 60/40 split between
+improvement and deterioration is therefore "Undecided". All comparisons are
+strict (\code{>}), and all probabilities refer to the full posterior, not to a
+truncated interval.
+
+Makowski et al. recommend reporting the percentages as a \strong{continuous
+index} of evidence rather than as an all-or-nothing criterion. Prefer
+\code{improvement_pct}, \code{rope_pct}, and \code{deterioration_pct} over the tier labels
+where possible; the tiers are a convenience summary.
+}
 \examples{
 set.seed(123)
 draws_df <- tibble::tibble(

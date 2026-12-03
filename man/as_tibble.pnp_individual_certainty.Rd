@@ -3,6 +3,8 @@
 \name{as_tibble.pnp_individual_certainty}
 \alias{as_tibble.pnp_individual_certainty}
 \alias{as_tibble.pnp_joint_individual_certainty}
+\alias{as_tibble.pnp_cohort_certainty}
+\alias{as.data.frame.pnp_cohort_certainty}
 \alias{as.data.frame.pnp_individual_certainty}
 \alias{as.data.frame.pnp_joint_individual_certainty}
 \title{Coerce a certainty object to a tibble or data frame}
@@ -11,13 +13,17 @@
 
 \method{as_tibble}{pnp_joint_individual_certainty}(x, ...)
 
+\method{as_tibble}{pnp_cohort_certainty}(x, ...)
+
+\method{as.data.frame}{pnp_cohort_certainty}(x, row.names = NULL, optional = FALSE, ...)
+
 \method{as.data.frame}{pnp_individual_certainty}(x, row.names = NULL, optional = FALSE, ...)
 
 \method{as.data.frame}{pnp_joint_individual_certainty}(x, row.names = NULL, optional = FALSE, ...)
 }
 \arguments{
-\item{x}{An object of class \code{"pnp_individual_certainty"} or
-\code{"pnp_joint_individual_certainty"}.}
+\item{x}{An object of class \code{"pnp_individual_certainty"},
+\code{"pnp_joint_individual_certainty"}, or \code{"pnp_cohort_certainty"}.}
 
 \item{...}{Unused; included for S3 generic compatibility.}
 
@@ -29,10 +35,12 @@ names is optional (passed to \code{\link[base:as.data.frame]{base::as.data.frame
 }
 \value{
 A \code{\link[tibble:tibble]{tibble::tibble()}} (for \code{as_tibble()}) or a \code{\link[base:data.frame]{base::data.frame()}}
-(for \code{as.data.frame()}) of \verb{$individual_summary}.
+(for \code{as.data.frame()}) of \verb{$individual_summary} (or \verb{$cohort_summary}
+for cohort objects).
 }
 \description{
 S3 methods for \code{\link[tibble:as_tibble]{tibble::as_tibble()}} and \code{\link[base:as.data.frame]{base::as.data.frame()}} that extract
 the raw \verb{$individual_summary} table from a \code{"pnp_individual_certainty"} or
-\code{"pnp_joint_individual_certainty"} object.
+\code{"pnp_joint_individual_certainty"} object, or the \verb{$cohort_summary} table
+from a \code{"pnp_cohort_certainty"} object.
 }

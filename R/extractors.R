@@ -5,6 +5,20 @@
 #' `"pnp_individual_certainty"` or `"pnp_joint_individual_certainty"` object for
 #' case-by-case inspection, filtering, or custom visualization.
 #'
+#' @details
+#' `makowski_tier` follows the "Significance" reference values of the easystats
+#' guidelines
+#' (<https://easystats.github.io/bayestestR/articles/guidelines.html>;
+#' Makowski et al., 2019), applied direction-specifically: Definite/Probable
+#' Deterioration (deterioration probability >99% / >97.5%), Practically
+#' Equivalent (>97.5% in ROPE; the guidelines' ">99%" and ">97.5%" negligible
+#' levels merged), Definite/Probable Improvement (improvement probability >99%
+#' / >97.5%), and Undecided otherwise. The tier conditions on the probability
+#' of one direction, not on the ROPE percentage, and all comparisons are
+#' strict. See [individual_certainty()] for the full rule table. Makowski et
+#' al. recommend the percentages as a **continuous index**, not as an
+#' all-or-nothing criterion.
+#'
 #' @param x An object of class `"pnp_individual_certainty"` or
 #'   `"pnp_joint_individual_certainty"`.
 #'
@@ -214,15 +228,47 @@ get_sensitivity_grid <- function(
   tibble::as_tibble(dplyr::bind_rows(thresh_list))
 }
 
+#' Extract the cohort summary tibble from a cohort certainty object
+#'
+#' @description
+#' Extracts the `$cohort_summary` tibble from a `"pnp_cohort_certainty"` object
+#' created by [cohort_certainty()]. Per-draw shares are available in
+#' `x$draws`.
+#'
+#' @param x An object of class `"pnp_cohort_certainty"`.
+#'
+#' @return A [tibble::tibble()] with one row per `.by` group and `mid`
+#'   threshold, containing `n_individuals`, `n_draws`, and the median, credible
+#'   interval limits, and mean of the improvement, ROPE, and deterioration
+#'   shares.
+#'
+#' @examples
+#' set.seed(8201)
+#' draws_df <- tibble::tibble(
+#'   id = rep(1:8, each = 100),
+#'   .draw = rep(1:100, times = 8),
+#'   .epred = stats::rnorm(800, mean = rep(seq(-4, 10, length.out = 8), each = 100), sd = 3)
+#' )
+#'
+#' res <- cohort_certainty(draws_df, mid = 3, better_is = "higher")
+#' get_cohort_summary(res)
+#'
+#' @export
+get_cohort_summary <- function(x) {
+  validate_cohort_object(x)
+  tibble::as_tibble(x$cohort_summary)
+}
+
 #' Coerce a certainty object to a tibble or data frame
 #'
 #' @description
 #' S3 methods for [tibble::as_tibble()] and [base::as.data.frame()] that extract
 #' the raw `$individual_summary` table from a `"pnp_individual_certainty"` or
-#' `"pnp_joint_individual_certainty"` object.
+#' `"pnp_joint_individual_certainty"` object, or the `$cohort_summary` table
+#' from a `"pnp_cohort_certainty"` object.
 #'
-#' @param x An object of class `"pnp_individual_certainty"` or
-#'   `"pnp_joint_individual_certainty"`.
+#' @param x An object of class `"pnp_individual_certainty"`,
+#'   `"pnp_joint_individual_certainty"`, or `"pnp_cohort_certainty"`.
 #' @param row.names `NULL` or a character vector giving the row names for the
 #'   data frame (passed to [base::as.data.frame()]).
 #' @param optional Logical. If `TRUE`, setting row names and converting column
@@ -230,7 +276,8 @@ get_sensitivity_grid <- function(
 #' @param ... Unused; included for S3 generic compatibility.
 #'
 #' @return A [tibble::tibble()] (for `as_tibble()`) or a [base::data.frame()]
-#'   (for `as.data.frame()`) of `$individual_summary`.
+#'   (for `as.data.frame()`) of `$individual_summary` (or `$cohort_summary`
+#'   for cohort objects).
 #'
 #' @importFrom tibble as_tibble
 #' @name as_tibble.pnp_individual_certainty
@@ -243,6 +290,28 @@ as_tibble.pnp_individual_certainty <- function(x, ...) {
 #' @export
 as_tibble.pnp_joint_individual_certainty <- function(x, ...) {
   get_individual_summary(x)
+}
+
+#' @rdname as_tibble.pnp_individual_certainty
+#' @export
+as_tibble.pnp_cohort_certainty <- function(x, ...) {
+  get_cohort_summary(x)
+}
+
+#' @rdname as_tibble.pnp_individual_certainty
+#' @export
+as.data.frame.pnp_cohort_certainty <- function(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  ...
+) {
+  as.data.frame(
+    get_cohort_summary(x),
+    row.names = row.names,
+    optional = optional,
+    ...
+  )
 }
 
 #' @rdname as_tibble.pnp_individual_certainty

@@ -10,6 +10,37 @@
 #' Matrix (optionally stratified by `.by` grouping variables such as therapy
 #' conditions).
 #'
+#' @details
+#' **Evidence tiers.** `makowski_tier` uses the reference values for
+#' "Significance" from the easystats guidelines
+#' (<https://easystats.github.io/bayestestR/articles/guidelines.html>;
+#' Makowski et al., 2019) and applies them *direction-specifically*
+#' (improvement and deterioration separately). The conditions are evaluated in
+#' this order:
+#'
+#' | Condition | Tier |
+#' |:----------|:-----|
+#' | `deterioration_pct > 0.99` | Definite Deterioration (>99%) |
+#' | `deterioration_pct > 0.975` | Probable Deterioration (>97.5%) |
+#' | `rope_pct > 0.975` | Practically Equivalent (>97.5% ROPE) |
+#' | `improvement_pct > 0.99` | Definite Improvement (>99%) |
+#' | `improvement_pct > 0.975` | Probable Improvement (>97.5%) |
+#' | otherwise | Undecided |
+#'
+#' The guidelines' "negligible" (>99% in ROPE) and "probably negligible"
+#' (>97.5% in ROPE) are merged into one tier. The guidelines' "(probably)
+#' significant" (<1% / <2.5% in ROPE) are split by direction: the tier
+#' conditions on the probability of *one* direction, not on the ROPE
+#' percentage. An individual with 0.5% in ROPE but a 60/40 split between
+#' improvement and deterioration is therefore "Undecided". All comparisons are
+#' strict (`>`), and all probabilities refer to the full posterior, not to a
+#' truncated interval.
+#'
+#' Makowski et al. recommend reporting the percentages as a **continuous
+#' index** of evidence rather than as an all-or-nothing criterion. Prefer
+#' `improvement_pct`, `rope_pct`, and `deterioration_pct` over the tier labels
+#' where possible; the tiers are a convenience summary.
+#'
 #' @param data A tidy data frame or tibble containing posterior draws per
 #'   individual.
 #' @param id <[`data-masking`][rlang::args_data_masking]> Unquoted column name
@@ -1601,6 +1632,31 @@ compute_individual_base <- function(draws, ci) {
   )
 }
 
+#' Classify draws into ROPE, improvement, and deterioration
+#'
+#' Single source of truth for the boundary and direction rules: the ROPE is
+#' inclusive (`rope_low <= x <= rope_high`), improvement and deterioration are
+#' strict. Shared by `individual_certainty()` and `cohort_certainty()`.
+#'
+#' @param draws Numeric vector of posterior draws.
+#' @param rope_low Lower ROPE boundary.
+#' @param rope_high Upper ROPE boundary.
+#' @param better_is `"lower"` or `"higher"`.
+#'
+#' @return A list of three logical vectors (`rope`, `improvement`,
+#'   `deterioration`) with the length of `draws`.
+#' @noRd
+classify_draws <- function(draws, rope_low, rope_high, better_is) {
+  below <- draws < rope_low
+  above <- draws > rope_high
+
+  list(
+    rope = draws >= rope_low & draws <= rope_high,
+    improvement = if (better_is == "lower") below else above,
+    deterioration = if (better_is == "lower") above else below
+  )
+}
+
 #' Compute MID-specific individual ROPE metrics
 #'
 #' @param draws Numeric vector of posterior draws.
@@ -1618,15 +1674,10 @@ compute_individual_mid <- function(
   rope_high = m,
   better_is
 ) {
-  rope_pct <- mean(draws >= rope_low & draws <= rope_high, na.rm = TRUE)
-
-  if (better_is == "lower") {
-    imp_pct <- mean(draws < rope_low, na.rm = TRUE)
-    det_pct <- mean(draws > rope_high, na.rm = TRUE)
-  } else {
-    imp_pct <- mean(draws > rope_high, na.rm = TRUE)
-    det_pct <- mean(draws < rope_low, na.rm = TRUE)
-  }
+  masks <- classify_draws(draws, rope_low, rope_high, better_is)
+  rope_pct <- mean(masks$rope, na.rm = TRUE)
+  imp_pct <- mean(masks$improvement, na.rm = TRUE)
+  det_pct <- mean(masks$deterioration, na.rm = TRUE)
 
   dir_cert <- pmax(imp_pct, det_pct)
   signed_cert <- imp_pct - det_pct

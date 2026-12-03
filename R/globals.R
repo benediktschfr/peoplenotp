@@ -17,6 +17,8 @@ utils::globalVariables(unique(c(
   "signed_certainty",
   "makowski_tier",
   "mid",
+  "mid_label",
+  "is_asymmetric",
   "mid_col",
   "cell",
   "n",

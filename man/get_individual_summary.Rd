@@ -20,6 +20,20 @@ Extracts the raw \verb{$individual_summary} tibble from a
 \code{"pnp_individual_certainty"} or \code{"pnp_joint_individual_certainty"} object for
 case-by-case inspection, filtering, or custom visualization.
 }
+\details{
+\code{makowski_tier} follows the "Significance" reference values of the easystats
+guidelines
+(\url{https://easystats.github.io/bayestestR/articles/guidelines.html};
+Makowski et al., 2019), applied direction-specifically: Definite/Probable
+Deterioration (deterioration probability >99\% / >97.5\%), Practically
+Equivalent (>97.5\% in ROPE; the guidelines' ">99\%" and ">97.5\%" negligible
+levels merged), Definite/Probable Improvement (improvement probability >99\%
+/ >97.5\%), and Undecided otherwise. The tier conditions on the probability
+of one direction, not on the ROPE percentage, and all comparisons are
+strict. See \code{\link[=individual_certainty]{individual_certainty()}} for the full rule table. Makowski et
+al. recommend the percentages as a \strong{continuous index}, not as an
+all-or-nothing criterion.
+}
 \examples{
 set.seed(123)
 draws_df <- tibble::tibble(
