@@ -51,11 +51,11 @@ for (mode in c("default", "grayscale")) {
   local({
     mode <- mode
 
-    test_that(paste("all plot text is ASCII,", mode, "palette"), {
+    test_that(paste("plot text is ASCII except direction arrows,", mode, "palette"), {
       for (nm in names(plot_cases(mode))) {
         text <- plot_text(plot_cases(mode)[[nm]])
         expect_gt(length(text), 3L)
-        expect_false(any(grepl("[^ -~]", text)), label = nm)
+        expect_false(any(grepl("[^ -~\n\u2190\u2192]", text)), label = nm)
       }
     })
 
@@ -82,11 +82,11 @@ test_that("the interval label follows the ci of the result", {
   ind <- individual_certainty(d, mid = 15, better_is = "lower", ci = 0.9)
   expect_identical(
     ggplot2::get_labs(plot(ind))$x,
-    "<- Improvement   Posterior Median (with 90% CrI)   Deterioration ->"
+    "\u2190 Improvement            Deterioration \u2192\nPosterior Median (with 90% CrI)"
   )
   expect_identical(
     ggplot2::get_labs(plot(ind, show_interval = FALSE))$x,
-    "<- Improvement   Posterior Median   Deterioration ->"
+    "\u2190 Improvement            Deterioration \u2192\nPosterior Median"
   )
 
   joint <- joint_certainty(
@@ -114,12 +114,12 @@ test_that("direction cues are in the x-axis title, not boxes over the data", {
   p <- plot_cases()$volcano
   expect_identical(
     ggplot2::get_labs(p)$x,
-    "<- Improvement   Posterior Median (with 95% CrI)   Deterioration ->"
+    "\u2190 Improvement            Deterioration \u2192\nPosterior Median (with 95% CrI)"
   )
   expect_length(Filter(function(l) inherits(l$geom, "GeomLabel"), p$layers), 0L)
   expect_identical(
     ggplot2::get_labs(plot_cases()$volcano_higher_is_better)$x,
-    "<- Deterioration   Posterior Median (with 95% CrI)   Improvement ->"
+    "\u2190 Deterioration            Improvement \u2192\nPosterior Median (with 95% CrI)"
   )
 })
 

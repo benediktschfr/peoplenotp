@@ -65,8 +65,9 @@
 #'   `ci` of [individual_certainty()]; `"Posterior Median"` when
 #'   `show_interval = FALSE`) for `type = "volcano"`, and
 #'   `"Minimal Important Difference (MID)"` for `type = "sensitivity"`. The
-#'   volcano plot adds the direction cues to the label, e.g.
-#'   `"<- Improvement   Posterior Median (with 95% CrI)   Deterioration ->"`.
+#'   volcano plot adds a line with arrow cues
+#'   (Improvement / Deterioration, ordered by `better_is`) between the axis
+#'   tick labels and the label.
 #' @param y_lab Optional string controlling the y-axis label. When `NULL`
 #'   (default), uses `"Directed Clinical Certainty"` for `type = "volcano"`, and
 #'   `"Certainty Threshold"` for `type = "sensitivity"`.
@@ -274,12 +275,14 @@ plot.pnp_individual_certainty <- function(
   }
 
   if (x$meta$better_is == "lower") {
-    left_label <- "<- Improvement"
-    right_label <- "Deterioration ->"
+    left_label <- "\u2190 Improvement"
+    right_label <- "Deterioration \u2192"
   } else {
-    left_label <- "<- Deterioration"
-    right_label <- "Improvement ->"
+    left_label <- "\u2190 Deterioration"
+    right_label <- "Improvement \u2192"
   }
+  # Cue line sits between the tick labels and the axis label
+  cue_line <- paste(left_label, right_label, sep = strrep(" ", 12))
 
   color_labels <- c(
     signed_certainty = "Signed Certainty",
@@ -366,7 +369,7 @@ plot.pnp_individual_certainty <- function(
     ggplot2::coord_cartesian(xlim = x_lim, clip = "off") +
     color_scale +
     ggplot2::labs(
-      x = paste(left_label, x_lab, right_label, sep = "   "),
+      x = paste(cue_line, x_lab, sep = "\n"),
       y = y_lab,
       color = unname(color_labels[[color_col]])
     ) +

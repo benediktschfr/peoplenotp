@@ -4,7 +4,8 @@
       cat_spec("volcano")
     Output
       == volcano (default palette) ==
-      label x: <- Improvement   Posterior Median (with 95% CrI)   Deterioration ->
+      label x: ← Improvement            Deterioration →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: Signed Certainty
       facet: FacetWrap by group
@@ -24,7 +25,8 @@
       cat_spec("volcano_no_interval")
     Output
       == volcano_no_interval (default palette) ==
-      label x: <- Deterioration   Posterior Median   Improvement ->
+      label x: ← Deterioration            Improvement →
+      Posterior Median
       label y: Directed Clinical Certainty
       label colour: Signed Certainty
       facet: FacetNull
@@ -43,7 +45,8 @@
       cat_spec("volcano_tiers")
     Output
       == volcano_tiers (default palette) ==
-      label x: <- Improvement   Posterior Median (with 95% CrI)   Deterioration ->
+      label x: ← Improvement            Deterioration →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: Evidence Tier
       facet: FacetWrap by group
@@ -63,7 +66,8 @@
       cat_spec("volcano_probability")
     Output
       == volcano_probability (default palette) ==
-      label x: <- Improvement   Posterior Median (with 95% CrI)   Deterioration ->
+      label x: ← Improvement            Deterioration →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: % Improvement
       facet: FacetWrap by group
@@ -83,7 +87,8 @@
       cat_spec("volcano_summary")
     Output
       == volcano_summary (default palette) ==
-      label x: <- Improvement   Posterior Median (with 95% CrI)   Deterioration ->
+      label x: ← Improvement            Deterioration →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: Signed Certainty
       label fill: Clinical change
@@ -106,7 +111,8 @@
       cat_spec("volcano_long_labels")
     Output
       == volcano_long_labels (default palette) ==
-      label x: <- Improvement   Posterior Median (with 95% CrI)   Deterioration ->
+      label x: ← Improvement            Deterioration →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: Signed Certainty
       label fill: Clinical change
@@ -129,7 +135,8 @@
       cat_spec("volcano_higher_is_better")
     Output
       == volcano_higher_is_better (default palette) ==
-      label x: <- Deterioration   Posterior Median (with 95% CrI)   Improvement ->
+      label x: ← Deterioration            Improvement →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: Signed Certainty
       facet: FacetNull
@@ -364,7 +371,8 @@
       cat_spec("volcano")
     Output
       == volcano (grayscale palette) ==
-      label x: <- Improvement   Posterior Median (with 95% CrI)   Deterioration ->
+      label x: ← Improvement            Deterioration →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: Signed Certainty
       facet: FacetWrap by group
@@ -384,7 +392,8 @@
       cat_spec("volcano_tiers")
     Output
       == volcano_tiers (grayscale palette) ==
-      label x: <- Improvement   Posterior Median (with 95% CrI)   Deterioration ->
+      label x: ← Improvement            Deterioration →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: Evidence Tier
       facet: FacetWrap by group
@@ -404,7 +413,8 @@
       cat_spec("volcano_summary")
     Output
       == volcano_summary (grayscale palette) ==
-      label x: <- Improvement   Posterior Median (with 95% CrI)   Deterioration ->
+      label x: ← Improvement            Deterioration →
+      Posterior Median (with 95% CrI)
       label y: Directed Clinical Certainty
       label colour: Signed Certainty
       label fill: Clinical change

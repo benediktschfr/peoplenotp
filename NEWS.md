@@ -72,8 +72,10 @@ whether a plain replacement is safe, is listed in
 
 ## Plots and option
 
-* Plot text is ASCII; axis labels use "CrI" with the level from the object;
-  the volcano plot has its direction cues in the x-axis title.
+* Plot text is ASCII apart from the direction arrows; axis labels use "CrI"
+  with the level from the object.
+* `plot()` for volcano plots shows the direction cues with arrows (`←`, `→`) on
+  their own line between the x-axis tick labels and the x-axis label.
 * Long `.by` labels are wrapped, and the plots are laid out for 6.5 inches.
 * New: `options(peoplenotp.palette = "grayscale")` switches all plots and the
   theme to a grayscale-safe palette; see `?peoplenotp_palettes`.

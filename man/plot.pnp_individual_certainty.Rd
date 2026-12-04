@@ -86,8 +86,9 @@ opacity in the volcano plot (default \code{0.5}).}
 \code{ci} of \code{\link[=individual_certainty]{individual_certainty()}}; \code{"Posterior Median"} when
 \code{show_interval = FALSE}) for \code{type = "volcano"}, and
 \code{"Minimal Important Difference (MID)"} for \code{type = "sensitivity"}. The
-volcano plot adds the direction cues to the label, e.g.
-\code{"<- Improvement   Posterior Median (with 95\% CrI)   Deterioration ->"}.}
+volcano plot adds a line with arrow cues
+(Improvement / Deterioration, ordered by \code{better_is}) between the axis
+tick labels and the label.}
 
 \item{y_lab}{Optional string controlling the y-axis label. When \code{NULL}
 (default), uses \code{"Directed Clinical Certainty"} for \code{type = "volcano"}, and
