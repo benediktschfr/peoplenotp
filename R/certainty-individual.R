@@ -41,6 +41,10 @@
 #' `improvement_prob`, `rope_prob`, and `deterioration_prob` over the tier labels
 #' where possible; the tiers are a convenience summary.
 #'
+#' **Probability of direction.** `pd` is the larger of the posterior mass above
+#' and below zero. A posterior that sits exactly on zero in every draw has
+#' `pd = 0` and no directional mass.
+#'
 #' @param data A tidy data frame or tibble containing posterior draws per
 #'   individual.
 #' @param id <[`data-masking`][rlang::args_data_masking]> Unquoted column name

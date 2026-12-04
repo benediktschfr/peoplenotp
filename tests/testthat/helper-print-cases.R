@@ -189,6 +189,14 @@ print_cases <- local({
         ),
         args = list()
       ),
+      per_group_fit_by = list(
+        x = week_case(3, 4, by_name = "time_weeks"),
+        args = list()
+      ),
+      per_group_long_by = list(
+        x = week_case(3, 4, by_name = "time_since_baseline_weeks"),
+        args = list()
+      ),
       per_group_multi_by = list(
         x = week_case(4, 4, by2 = c("North", "South")),
         args = list()
@@ -234,22 +242,24 @@ week_case <- function(
   mids,
   joint = FALSE,
   labels = paste0("W", seq_len(k)),
-  by2 = NULL
+  by2 = NULL,
+  by_name = "week"
 ) {
   n_draw <- 200
   z <- stats::qnorm(stats::ppoints(n_draw))
   mean1 <- seq(-7, 4, length.out = k)
   mean2 <- seq(4, -3, length.out = k)
   d <- tibble::tibble(
-    week = factor(rep(labels, each = n_draw), levels = labels),
+    .by_col = factor(rep(labels, each = n_draw), levels = labels),
     .draw = rep(seq_len(n_draw), k),
     .epred = as.vector(vapply(seq_len(k), function(i) mean1[[i]] + 3 * z, numeric(n_draw))),
     y2 = as.vector(vapply(seq_len(k), function(i) mean2[[i]] + 2 * rev(z), numeric(n_draw)))
   )
-  by <- quote(week)
+  names(d)[names(d) == ".by_col"] <- by_name
+  by <- rlang::sym(by_name)
   if (!is.null(by2)) {
     d$site <- rep(rep_len(by2, k), each = n_draw)
-    by <- quote(c(week, site))
+    by <- rlang::expr(c(!!rlang::sym(by_name), site))
   }
   if (joint) {
     joint_certainty(

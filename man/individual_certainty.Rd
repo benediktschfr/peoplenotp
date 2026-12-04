@@ -125,6 +125,10 @@ Makowski et al. recommend reporting the percentages as a \strong{continuous
 index} of evidence rather than as an all-or-nothing criterion. Prefer
 \code{improvement_prob}, \code{rope_prob}, and \code{deterioration_prob} over the tier labels
 where possible; the tiers are a convenience summary.
+
+\strong{Probability of direction.} \code{pd} is the larger of the posterior mass above
+and below zero. A posterior that sits exactly on zero in every draw has
+\code{pd = 0} and no directional mass.
 }
 \section{Metadata}{
 

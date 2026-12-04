@@ -71,7 +71,8 @@ then one table of joint probabilities per MID. The evidence tier is not
 printed there; it stays available in \code{\link[=get_individual_summary]{get_individual_summary()}}. All
 groups are shown, so use \code{mid_select} or the extractors for many groups.
 Group labels are cut at 16 characters (\code{...}), fewer if the table would
-otherwise exceed 80 characters.
+otherwise exceed 80 characters; the header (the \code{.by} names) is cut only
+in the latter case.
 \item Results for a single individual print the posterior median, the credible
 interval, and the probability of direction (PD) in one line under the
 title, followed by the MID-dependent probabilities and the evidence tier.

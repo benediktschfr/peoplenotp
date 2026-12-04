@@ -828,3 +828,39 @@
             Median is the posterior median change of each outcome;
             cells are posterior probabilities.
 
+---
+
+    Code
+      print(cs$per_group_fit_by$x)
+    Output
+      # Individual Certainty (time_weeks, n = 1 per group)
+      
+      MID = 4.0
+      
+      time_weeks |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------------
+      W1         | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
+      W2         |   -1.50 [-7.26, 4.26] | 69.0% |       20.0% | 76.5% |          3.5%
+      W3         |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      
+      Note: lower is better; 3 groups, 1 individual each;
+            Median is the posterior median change; cells are posterior probabilities.
+
+---
+
+    Code
+      print(cs$per_group_long_by$x)
+    Output
+      # Individual Certainty (time_since_baseline_weeks, n = 1 per group)
+      
+      MID = 4.0
+      
+      time_si... |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------------
+      W1         | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
+      W2         |   -1.50 [-7.26, 4.26] | 69.0% |       20.0% | 76.5% |          3.5%
+      W3         |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      
+      Note: lower is better; 3 groups, 1 individual each;
+            Median is the posterior median change; cells are posterior probabilities.
+

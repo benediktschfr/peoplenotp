@@ -20,7 +20,8 @@
 #'   printed there; it stays available in [get_individual_summary()]. All
 #'   groups are shown, so use `mid_select` or the extractors for many groups.
 #'   Group labels are cut at 16 characters (`...`), fewer if the table would
-#'   otherwise exceed 80 characters.
+#'   otherwise exceed 80 characters; the header (the `.by` names) is cut only
+#'   in the latter case.
 #' * Results for a single individual print the posterior median, the credible
 #'   interval, and the probability of direction (PD) in one line under the
 #'   title, followed by the MID-dependent probabilities and the evidence tier.
@@ -835,7 +836,9 @@ cut_label <- function(x, width) {
   x
 }
 
-#' Largest label width that keeps all tables within the print width
+#' Largest label-column width that keeps all tables within the print width
+#'
+#' Not capped at 16; `label_table()` caps the labels, not the header.
 #'
 #' @param tables List of named lists of character vectors (the non-label columns).
 #' @noRd
@@ -848,13 +851,13 @@ label_limit <- function(tables) {
     )
     print_width - sum(widths) - 3L * length(cols)
   }, numeric(1))
-  max(5L, min(16L, room))
+  max(5L, min(room))
 }
 
 #' Table with one label column and further columns, at most 80 characters wide
 #'
 #' Labels are cut at 16 characters, and further if the table would otherwise
-#' be wider than the print width.
+#' be wider than the print width. The header is cut only for the latter reason.
 #'
 #' @param labels Character vector with one label per row.
 #' @param header Header of the label column.
@@ -862,7 +865,7 @@ label_limit <- function(tables) {
 #' @param limit Maximum label width, see `label_limit()`.
 #' @noRd
 label_table <- function(labels, header, cols, limit = label_limit(list(cols))) {
-  tab <- data.frame(cut_label(labels, limit), check.names = FALSE, stringsAsFactors = FALSE)
+  tab <- data.frame(cut_label(labels, min(16L, limit)), check.names = FALSE, stringsAsFactors = FALSE)
   names(tab) <- cut_label(header, limit)
   for (nm in names(cols)) {
     tab[[nm]] <- cols[[nm]]

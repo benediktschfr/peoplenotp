@@ -299,6 +299,8 @@ test_that("per-group print: snapshots", {
   expect_snapshot(print(cs$per_group_joint_3$x))
   expect_snapshot(print(cs$per_group_joint_11_mid$x, mid_select = "4.0 / 2.0"))
   expect_snapshot(print(cs$per_group_joint_long_labels$x))
+  expect_snapshot(print(cs$per_group_fit_by$x))
+  expect_snapshot(print(cs$per_group_long_by$x))
 })
 
 test_that("per-group print has one row per group and no evidence tier", {
