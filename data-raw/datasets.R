@@ -306,7 +306,27 @@ usethis::use_data(burnout, overwrite = TRUE)
 # ==============================================================================
 # Espresso ----
 # ==============================================================================
-set.seed(1775664741)
+# Seed rule (fixed before the search; the search is logged in the NEWS entry):
+# Search space: seeds 1 to 10000.
+# Stage 1 (no model fits): per participant, observed change = mean of weeks 2-3
+#   minus mean of weeks 0-1. Keep seeds with at least 3 participants who have
+#   espresso in {0, 1} and observed change in [5, 9].
+# Stage 2 (brms, 4 chains, 4000 iterations with brms default warmup, i.e. 8000
+#   post-warmup draws; the first draft of this comment said 3000 post-warmup): take the 8 seeds with the
+#   highest stage-1 count (ties: lower seed). Fit the context-blind model
+#   morning_energy ~ is_post + (is_post | id) and the context-aware model
+#   morning_energy ~ is_post * espresso + age + (is_post | id), both with
+#   Normal(0, 10) on all population-level coefficients and Exponential(0.1) on
+#   the sds and sigma. For each participant compute the step change draws
+#   (epred at is_post = 1 minus epred at is_post = 0). A participant qualifies if
+#   espresso in {0, 1}, observed change in [5, 9], P_blind(step > 5) < 0.80,
+#   P_aware(step > 5) >= 0.975, and |median_blind - observed change| <= 2.
+# Plausibility: all observed energy scores lie in [0, 100].
+# Choice: among seeds passing plausibility with at least 3 qualifying
+#   participants, the seed with the most qualifying participants (ties: lower seed).
+# Result: seed 2294 with 6 qualifying participants (ids 4, 6, 12, 24, 31, 41);
+#   the next best seed had 4.
+set.seed(2294)
 
 n_patients <- 50
 

@@ -90,3 +90,14 @@ whether a plain replacement is safe, is listed in
 
 * New help pages `?peoplenotp` and `?print.pnp_certainty` (print layout,
   `digits`, `mid_select`), and runnable examples for every exported function.
+
+## Datasets
+
+* `espresso` is regenerated with seed 2294 (previously 1775664741). The seed is
+  chosen by a rule fixed in advance and written in `data-raw/datasets.R`: among
+  seeds 1 to 10000, the seed with the most participants who take 0 or 1 espresso,
+  have an observed change of 5 to 9 points, and are classed as inconclusive by the
+  context-blind model (probability below 80%) but as clearly improving by the
+  context-aware model (at least 97.5%). Seed 2294 has 6 such participants (ids 4, 6,
+  12, 24, 31, 41); the next best seed has 4. The data-generating process is
+  unchanged; only the random draws differ.
