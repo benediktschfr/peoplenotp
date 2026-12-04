@@ -54,7 +54,20 @@ grouping column(s) such as therapy condition (e.g., \code{.by = group} or
 \code{.by = c(group, site)}). When provided, \verb{$individual_summary},
 \verb{$evidence_matrix}, \code{print()}, and \code{plot()} are stratified across these
 groups. Pre-existing \code{\link[dplyr:group_by]{dplyr::group_by()}} attributes on \code{data} are ignored
-unless explicitly supplied via \code{.by}. Defaults to \code{NULL}.}
+unless explicitly supplied via \code{.by}. Defaults to \code{NULL}.
+
+\strong{Group order.} The groups appear in the same order in \code{print()}, the
+extractors, the rows of the results (also those of \code{\link[=cohort_certainty]{cohort_certainty()}}),
+and the facets of \code{plot()}: if a \code{.by} column is a factor, in the order of
+its levels, otherwise in the order of first appearance in \code{data}. Use a
+factor to control the order. With several \code{.by} columns, the groups are
+ordered by the first column, then by the second, and so on. The order is
+stored in \code{x$meta$group_levels}.
+
+With \code{id = NULL} and \code{.by}, every group is one case: \code{print()} then shows
+one table per MID with one row per group (without the evidence tier, which
+stays available in \code{\link[=get_individual_summary]{get_individual_summary()}}). For many groups, use
+\code{mid_select} of \code{print()} or the extractors.}
 
 \item{ci}{Credible interval width for the cohort shares (default \code{0.95}).}
 

@@ -74,6 +74,19 @@
 #'   are stratified across these groups. Pre-existing [dplyr::group_by()]
 #'   attributes on `data` are ignored unless explicitly supplied via `.by`.
 #'   Defaults to `NULL`.
+#'
+#'   **Group order.** The groups appear in the same order in `print()`, the
+#'   extractors, the rows of the results, and the facets of `plot()`: if a
+#'   `.by` column is a factor, in the order of its levels, otherwise in the
+#'   order of first appearance in `data`. Use a factor to control the order.
+#'   With several `.by` columns, the groups are ordered by the first column,
+#'   then by the second, and so on.
+#'
+#'   With `id = NULL` and `.by`, every group is one case: `print()` then shows
+#'   the estimates of the outcomes and one table of joint probabilities per MID,
+#'   with one row per group (without the evidence tier, which stays available
+#'   in [get_individual_summary()]). For many groups, use `mid_select` of
+#'   `print()` or the extractors.
 #' @param better_is Required. Character scalar (`"lower"` or `"higher"`,
 #'   recycled across all outcomes) or character vector of length $K$ (e.g.,
 #'   `c("higher", "lower")`, optionally named by outcome) indicating clinical
@@ -248,6 +261,12 @@ joint_certainty <- function(
     ),
     .by = dplyr::all_of(summary_by)
   )
+  glevels <- group_levels(ungrouped_data, group_cols)
+  base_summary <- base_summary[
+    group_order(base_summary, glevels, group_cols),
+    ,
+    drop = FALSE
+  ]
 
   mid_summaries <- lapply(seq_len(nrow(mid_grid)), function(step_idx) {
     step_mids <- lapply(value_names, function(vn) mid_grid[[vn]][[step_idx]])
@@ -335,6 +354,7 @@ joint_certainty <- function(
     value_cols = value_names,
     draw_col = draw_name,
     group_cols = group_cols,
+    group_levels = glevels,
     n_individuals = n_individuals,
     include_marginals = include_marginals
   )

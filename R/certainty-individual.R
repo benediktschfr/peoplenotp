@@ -66,6 +66,19 @@
 #'   `$evidence_matrix`, `print()`, and `plot()` are stratified across these
 #'   groups. Pre-existing [dplyr::group_by()] attributes on `data` are ignored
 #'   unless explicitly supplied via `.by`. Defaults to `NULL`.
+#'
+#'   **Group order.** The groups appear in the same order in `print()`, the
+#'   extractors, the rows of the results (also those of [cohort_certainty()]),
+#'   and the facets of `plot()`: if a `.by` column is a factor, in the order of
+#'   its levels, otherwise in the order of first appearance in `data`. Use a
+#'   factor to control the order. With several `.by` columns, the groups are
+#'   ordered by the first column, then by the second, and so on. The order is
+#'   stored in `x$meta$group_levels`.
+#'
+#'   With `id = NULL` and `.by`, every group is one case: `print()` then shows
+#'   one table per MID with one row per group (without the evidence tier, which
+#'   stays available in [get_individual_summary()]). For many groups, use
+#'   `mid_select` of `print()` or the extractors.
 #' @param better_is Required character string indicating clinical polarity:
 #'   `"lower"` if lower values are better (e.g., symptom scores), `"higher"` if
 #'   higher values are better. There is no default; omitting it is an error.
@@ -222,6 +235,12 @@ individual_certainty <- function(
     ),
     .by = dplyr::all_of(summary_by)
   )
+  glevels <- group_levels(ungrouped_data, group_cols)
+  base_summary <- base_summary[
+    group_order(base_summary, glevels, group_cols),
+    ,
+    drop = FALSE
+  ]
 
   mid_summaries <- lapply(seq_len(nrow(mid_bounds)), function(step_idx) {
     m_val <- mid_bounds$mid[[step_idx]]
@@ -282,6 +301,7 @@ individual_certainty <- function(
     value_cols = value_name,
     draw_col = draw_name,
     group_cols = group_cols,
+    group_levels = glevels,
     n_individuals = n_individuals
   )
 

@@ -286,3 +286,135 @@ test_that("a long title wraps between terms", {
   expect_match(title[[1]], "^# Evidence Matrix \\(group = ")
   expect_match(title[[length(title)]], "n = [0-9]+\\)$")
 })
+
+# One case per group (id = NULL together with .by) ---------------------------
+
+test_that("per-group print: snapshots", {
+  cs <- print_cases()
+  expect_snapshot(print(cs$per_group_3$x))
+  expect_snapshot(print(cs$per_group_11_mid$x, mid_select = 4))
+  expect_snapshot(print(cs$per_group_30_mid$x, mid_select = 4))
+  expect_snapshot(print(cs$per_group_long_labels$x))
+  expect_snapshot(print(cs$per_group_multi_by$x))
+  expect_snapshot(print(cs$per_group_joint_3$x))
+  expect_snapshot(print(cs$per_group_joint_11_mid$x, mid_select = "4.0 / 2.0"))
+  expect_snapshot(print(cs$per_group_joint_long_labels$x))
+})
+
+test_that("per-group print has one row per group and no evidence tier", {
+  for (nm in c("per_group_3", "per_group_11_all", "per_group_11_mid", "per_group_30_mid")) {
+    lines <- print_lines(print_cases()[[nm]])
+    x <- print_cases()[[nm]]$x
+    k <- x$meta$n_individuals
+    n_mid <- if (is.null(print_cases()[[nm]]$args$mid_select)) 3L else 1L
+
+    expect_match(lines[[1]], "^# Individual Certainty \\(week, n = 1 per group\\)$")
+    expect_false(any(grepl("Evidence tier|Definite|Probable|Undecided|Practically", lines)))
+    expect_length(grep("^MID = ", lines), n_mid)
+    expect_length(grep("^W[0-9]+ +\\|", lines), k * n_mid)
+    header <- grep("^week +\\|", lines, value = TRUE)
+    expect_length(header, n_mid)
+    expect_match(
+      header[[1]],
+      "^week +\\| +Median \\[95% CrI\\] +\\| +PD +\\| +Improvement +\\| +ROPE +\\| +Deterioration$"
+    )
+    note <- paste(lines[seq(grep("^Note:", lines), length(lines))], collapse = " ")
+    expect_match(note, paste0(k, " groups, 1 individual each"), fixed = TRUE)
+    expect_match(note, "Median is the posterior median change", fixed = TRUE)
+    expect_false(grepl("individuals in", note))
+  }
+})
+
+test_that("per-group print: default MIDs, mid_select, and note", {
+  lines <- print_lines(print_cases()$per_group_3)
+  expect_identical(grep("^MID = ", lines, value = TRUE), c("MID = 2.0", "MID = 4.0", "MID = 6.0"))
+
+  one <- print_lines(print_cases()$per_group_11_mid)
+  expect_identical(grep("^MID = ", one, value = TRUE), "MID = 4.0")
+  expect_match(paste(one, collapse = " "), "1 of 3 MIDs shown", fixed = TRUE)
+
+  # All groups are shown: no row cap
+  many <- print_lines(print_cases()$per_group_30_mid)
+  expect_length(grep("^W[0-9]+ +\\|", many), 30L)
+  expect_match(paste(many, collapse = " "), "30 groups", fixed = TRUE)
+
+  expect_error(
+    print(print_cases()$per_group_3$x, mid_select = 99),
+    class = "peoplenotp_error_bad_mid_select"
+  )
+})
+
+test_that("per-group print: values match the summary", {
+  x <- print_cases()$per_group_3$x
+  lines <- print_lines(print_cases()$per_group_3)
+  s <- x$individual_summary[x$individual_summary$mid == 4, ]
+  w1 <- grep("^W1 ", lines, value = TRUE)[[2]]
+  expect_match(w1, sprintf("%.1f%%", 100 * s$improvement_prob[[1]]), fixed = TRUE)
+  expect_match(w1, sprintf("%.2f [", s$median[[1]]), fixed = TRUE)
+})
+
+test_that("per-group print is chosen by the arguments, not the data", {
+  d <- make_print_draws()
+  one_group <- individual_certainty(
+    d[d$id == "P03", ],
+    id = NULL,
+    mid = 10,
+    .by = group,
+    better_is = "lower"
+  )
+  lines <- utils::capture.output(print(one_group))
+  expect_match(lines[[1]], "n = 1 per group", fixed = TRUE)
+  expect_match(paste(lines, collapse = " "), "1 group, 1 individual each", fixed = TRUE)
+
+  # With an id, .by groups still print one evidence matrix per group
+  expect_match(print_lines(print_cases()$individual_by)[[1]], "^# Evidence Matrix \\(group = ")
+  # Without .by, a single case keeps its layout
+  expect_match(print_lines(print_cases()$single_symmetric)[[1]], "^# Individual Certainty$")
+})
+
+test_that("per-group print cuts long and non-ASCII labels", {
+  lines <- print_lines(print_cases()$per_group_long_labels)
+  expect_true(any(grepl("^A very [a-z ]*\\.\\.\\. +\\|", lines)))
+  expect_true(any(grepl("^Zurich \\.\\.\\. +\\|", lines)))
+  expect_false(any(grepl("[^ -~]", lines)))
+  labels <- sub(" +\\|.*", "", grep("^(A very|B |Zurich)", lines, value = TRUE))
+  expect_lte(max(nchar(labels)), 16L)
+  expect_lte(max(nchar(lines)), 80L)
+
+  multi <- print_lines(print_cases()$per_group_multi_by)
+  expect_match(multi[[1]], "^# Individual Certainty \\(week / site, n = 1 per group\\)$")
+  expect_true(any(grepl("^week / \\.\\.\\. +\\|", multi)))
+  expect_true(any(grepl("^W1 / North +\\|", multi)))
+})
+
+test_that("joint per-group print: estimates once, then one table per MID", {
+  lines <- print_lines(print_cases()$per_group_joint_3)
+  expect_match(lines[[1]], "^# Joint Individual Certainty \\(week, n = 1 per group\\)$")
+  expect_length(grep("^week +\\| +Outcome ", lines), 1L)
+  expect_length(grep("^W[0-9]+ +\\| +(\\.epred|y2) +\\|", lines), 6L)
+  expect_identical(
+    grep("^MID = ", lines, value = TRUE),
+    c("MID = 2.0 / 1.0", "MID = 4.0 / 2.0", "MID = 6.0 / 3.0")
+  )
+  expect_length(grep("^week +\\| +Joint PD +\\| +Joint improvement", lines), 3L)
+  expect_false(any(grepl("Evidence tier|Definite|Undecided", lines)))
+
+  many <- print_lines(print_cases()$per_group_joint_11_all)
+  expect_length(grep("^W[0-9]+ +\\| +(\\.epred|y2) +\\|", many), 22L)
+  expect_length(grep("^W[0-9]+ +\\| +[0-9.]+% +\\|", many), 33L)
+
+  one <- print_lines(print_cases()$per_group_joint_11_mid)
+  expect_length(grep("^MID = ", one), 1L)
+  expect_match(paste(one, collapse = " "), "1 of 3 MIDs shown", fixed = TRUE)
+  expect_match(paste(one, collapse = " "), "11 groups, 1 individual each", fixed = TRUE)
+})
+
+test_that("per-group print labels have the same width in all tables", {
+  lines <- print_lines(print_cases()$per_group_joint_long_labels)
+  first_col <- vapply(
+    strsplit(grep("\\|", lines, value = TRUE), "|", fixed = TRUE),
+    function(p) nchar(p[[1]]),
+    integer(1)
+  )
+  expect_length(unique(first_col), 1L)
+})

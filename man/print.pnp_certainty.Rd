@@ -63,12 +63,25 @@ middle, and last) are shown (see \code{mid_select}).
 \item \code{pnp_individual_certainty} and \code{pnp_joint_certainty} with several
 individuals print the Evidence Matrix: the number (and percentage) of
 individuals in each evidence tier.
+\item With \code{id = NULL} and \code{.by}, each group is one case. The print has one
+table per MID with one row per group and the columns \verb{Median [95\% CrI]}
+(posterior median change), \code{PD}, \code{Improvement}, \code{ROPE}, and
+\code{Deterioration}; joint results print the estimates of the outcomes once,
+then one table of joint probabilities per MID. The evidence tier is not
+printed there; it stays available in \code{\link[=get_individual_summary]{get_individual_summary()}}. All
+groups are shown, so use \code{mid_select} or the extractors for many groups.
+Group labels are cut at 16 characters (\code{...}), fewer if the table would
+otherwise exceed 80 characters.
 \item Results for a single individual print the posterior median, the credible
 interval, and the probability of direction (PD) in one line under the
 title, followed by the MID-dependent probabilities and the evidence tier.
 \item \code{pnp_cohort_certainty} prints the median and credible interval of the
-expected proportions of improvement, ROPE, and deterioration.
+expected proportions of improvement, ROPE, and deterioration; its \verb{Note:}
+line also gives the number of posterior draws.
 }
+
+The ASCII-only restriction concerns this console output; plot text can use
+Unicode (the arrows of the volcano plot).
 
 Credible intervals are equal-tailed, labelled with the width in \code{ci}
 (default \verb{95\% CrI}).

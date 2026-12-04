@@ -65,9 +65,9 @@
 #'   `ci` of [individual_certainty()]; `"Posterior Median"` when
 #'   `show_interval = FALSE`) for `type = "volcano"`, and
 #'   `"Minimal Important Difference (MID)"` for `type = "sensitivity"`. The
-#'   volcano plot adds a line with arrow cues
-#'   (Improvement / Deterioration, ordered by `better_is`) between the axis
-#'   tick labels and the label.
+#'   volcano plot adds a line with arrow cues, drawn with the Unicode arrows
+#'   U+2190 and U+2192 (Improvement / Deterioration, ordered by `better_is`),
+#'   between the axis tick labels and the label.
 #' @param y_lab Optional string controlling the y-axis label. When `NULL`
 #'   (default), uses `"Directed Clinical Certainty"` for `type = "volcano"`, and
 #'   `"Certainty Threshold"` for `type = "sensitivity"`.
@@ -260,6 +260,7 @@ plot.pnp_individual_certainty <- function(
   )
 
   plot_df <- dplyr::filter(x$individual_summary, mid == selected_mid)
+  plot_df <- apply_group_levels(plot_df, x$meta)
   group_cols <- x$meta$group_cols %||% character(0)
   n_panels <- if (isTRUE(facet)) count_groups(plot_df, group_cols) else 1L
   step_idx <- match(selected_mid, x$meta$mid)
@@ -597,6 +598,7 @@ build_sensitivity_plot <- function(
   if (is.character(selected_mids)) {
     grid_df$mid <- factor(grid_df$mid, levels = selected_mids)
   }
+  grid_df <- apply_group_levels(grid_df, x$meta)
   n_panels <- if (isTRUE(facet)) count_groups(grid_df, group_cols) else 1L
 
   if (direction == "both") {
@@ -998,6 +1000,7 @@ plot.pnp_joint_certainty <- function(
   dir_y <- unname(x$meta$better_is[[col_y]])
 
   plot_df <- dplyr::filter(x$individual_summary, mid == selected_mid)
+  plot_df <- apply_group_levels(plot_df, x$meta)
   group_cols <- x$meta$group_cols %||% character(0)
   n_panels <- if (isTRUE(facet)) count_groups(plot_df, group_cols) else 1L
 

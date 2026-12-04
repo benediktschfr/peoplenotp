@@ -560,3 +560,271 @@
       x Argument `digits` must be a named vector of non-negative whole numbers with names "estimate" and/or "percent".
       i Example: `digits = c(estimate = 3, percent = 0)`. Received 1.
 
+# per-group print: snapshots
+
+    Code
+      print(cs$per_group_3$x)
+    Output
+      # Individual Certainty (week, n = 1 per group)
+      
+      MID = 2.0
+      
+      week |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------
+      W1   | -7.00 [-12.76, -1.24] | 99.0% |       95.0% |  5.0% |          0.0%
+      W2   |   -1.50 [-7.26, 4.26] | 69.0% |       43.5% | 44.5% |         12.0%
+      W3   |    4.00 [-1.76, 9.76] | 91.0% |        2.5% | 22.5% |         75.0%
+      
+      MID = 4.0
+      
+      week |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------
+      W1   | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
+      W2   |   -1.50 [-7.26, 4.26] | 69.0% |       20.0% | 76.5% |          3.5%
+      W3   |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      
+      MID = 6.0
+      
+      week |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------
+      W1   | -7.00 [-12.76, -1.24] | 99.0% |       63.0% | 37.0% |          0.0%
+      W2   |   -1.50 [-7.26, 4.26] | 69.0% |        6.5% | 93.0% |          0.5%
+      W3   |    4.00 [-1.76, 9.76] | 91.0% |        0.0% | 75.0% |         25.0%
+      
+      Note: lower is better; 3 groups, 1 individual each;
+            Median is the posterior median change; cells are posterior probabilities.
+
+---
+
+    Code
+      print(cs$per_group_11_mid$x, mid_select = 4)
+    Output
+      # Individual Certainty (week, n = 1 per group)
+      
+      MID = 4.0
+      
+      week |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------
+      W1   | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
+      W2   | -5.90 [-11.66, -0.14] | 97.5% |       73.5% | 26.5% |          0.0%
+      W3   |  -4.80 [-10.56, 0.96] | 94.5% |       60.5% | 39.5% |          0.0%
+      W4   |   -3.70 [-9.46, 2.06] | 89.0% |       46.0% | 53.5% |          0.5%
+      W5   |   -2.60 [-8.36, 3.16] | 80.5% |       32.0% | 66.5% |          1.5%
+      W6   |   -1.50 [-7.26, 4.26] | 69.0% |       20.0% | 76.5% |          3.5%
+      W7   |   -0.40 [-6.16, 5.36] | 55.5% |       11.5% | 81.5% |          7.0%
+      W8   |    0.70 [-5.06, 6.46] | 59.0% |        6.0% | 80.5% |         13.5%
+      W9   |    1.80 [-3.96, 7.56] | 72.5% |        2.5% | 74.5% |         23.0%
+      W10  |    2.90 [-2.86, 8.66] | 83.5% |        1.0% | 63.5% |         35.5%
+      W11  |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      
+      Note: lower is better; 11 groups, 1 individual each;
+            Median is the posterior median change; cells are posterior probabilities;
+            1 of 3 MIDs shown.
+
+---
+
+    Code
+      print(cs$per_group_30_mid$x, mid_select = 4)
+    Output
+      # Individual Certainty (week, n = 1 per group)
+      
+      MID = 4.0
+      
+      week |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------
+      W1   | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
+      W2   | -6.62 [-12.38, -0.86] | 98.5% |       81.0% | 19.0% |          0.0%
+      W3   | -6.24 [-12.00, -0.48] | 98.0% |       77.5% | 22.5% |          0.0%
+      W4   | -5.86 [-11.63, -0.10] | 97.5% |       73.5% | 26.5% |          0.0%
+      W5   |  -5.48 [-11.25, 0.28] | 96.5% |       69.0% | 31.0% |          0.0%
+      W6   |  -5.10 [-10.87, 0.66] | 95.5% |       64.5% | 35.5% |          0.0%
+      W7   |  -4.72 [-10.49, 1.04] | 94.0% |       59.5% | 40.5% |          0.0%
+      W8   |  -4.34 [-10.11, 1.42] | 92.5% |       54.5% | 45.0% |          0.5%
+      W9   |   -3.97 [-9.73, 1.80] | 90.5% |       49.5% | 50.0% |          0.5%
+      W10  |   -3.59 [-9.35, 2.18] | 88.5% |       44.5% | 55.0% |          0.5%
+      W11  |   -3.21 [-8.97, 2.56] | 85.5% |       39.5% | 59.5% |          1.0%
+      W12  |   -2.83 [-8.59, 2.94] | 82.5% |       35.0% | 64.0% |          1.0%
+      W13  |   -2.45 [-8.21, 3.31] | 79.5% |       30.0% | 68.5% |          1.5%
+      W14  |   -2.07 [-7.83, 3.69] | 75.5% |       26.0% | 72.0% |          2.0%
+      W15  |   -1.69 [-7.45, 4.07] | 71.5% |       22.0% | 75.0% |          3.0%
+      W16  |   -1.31 [-7.07, 4.45] | 67.0% |       18.5% | 77.5% |          4.0%
+      W17  |   -0.93 [-6.69, 4.83] | 62.0% |       15.5% | 79.5% |          5.0%
+      W18  |   -0.55 [-6.31, 5.21] | 57.5% |       12.5% | 81.0% |          6.5%
+      W19  |   -0.17 [-5.94, 5.59] | 52.5% |       10.0% | 82.0% |          8.0%
+      W20  |    0.21 [-5.56, 5.97] | 52.5% |        8.0% | 81.5% |         10.5%
+      W21  |    0.59 [-5.18, 6.35] | 57.5% |        6.5% | 80.5% |         13.0%
+      W22  |    0.97 [-4.80, 6.73] | 62.5% |        5.0% | 79.5% |         15.5%
+      W23  |    1.34 [-4.42, 7.11] | 67.5% |        3.5% | 77.5% |         19.0%
+      W24  |    1.72 [-4.04, 7.49] | 71.5% |        3.0% | 74.5% |         22.5%
+      W25  |    2.10 [-3.66, 7.87] | 76.0% |        2.0% | 71.5% |         26.5%
+      W26  |    2.48 [-3.28, 8.25] | 79.5% |        1.5% | 68.0% |         30.5%
+      W27  |    2.86 [-2.90, 8.63] | 83.0% |        1.0% | 64.0% |         35.0%
+      W28  |    3.24 [-2.52, 9.00] | 86.0% |        1.0% | 59.0% |         40.0%
+      W29  |    3.62 [-2.14, 9.38] | 88.5% |        0.5% | 54.5% |         45.0%
+      W30  |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      
+      Note: lower is better; 30 groups, 1 individual each;
+            Median is the posterior median change; cells are posterior probabilities;
+            1 of 3 MIDs shown.
+
+---
+
+    Code
+      print(cs$per_group_long_labels$x)
+    Output
+      # Individual Certainty (week, n = 1 per group)
+      
+      MID = 4.0
+      
+      week       |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------------
+      A very ... | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
+      B          |   -1.50 [-7.26, 4.26] | 69.0% |       20.0% | 76.5% |          3.5%
+      Zurich ... |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      
+      Note: lower is better; 3 groups, 1 individual each;
+            Median is the posterior median change; cells are posterior probabilities.
+
+---
+
+    Code
+      print(cs$per_group_multi_by$x)
+    Output
+      # Individual Certainty (week / site, n = 1 per group)
+      
+      MID = 4.0
+      
+      week / ... |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
+      --------------------------------------------------------------------------------
+      W1 / North | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
+      W2 / South |   -3.33 [-9.10, 2.43] | 86.5% |       41.0% | 58.5% |          0.5%
+      W3 / North |    0.33 [-5.43, 6.10] | 54.5% |        7.5% | 81.5% |         11.0%
+      W4 / South |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      
+      Note: lower is better; 4 groups, 1 individual each;
+            Median is the posterior median change; cells are posterior probabilities.
+
+---
+
+    Code
+      print(cs$per_group_joint_3$x)
+    Output
+      # Joint Individual Certainty (week, n = 1 per group)
+      
+      week | Outcome |      Median [95% CrI] |    PD
+      ----------------------------------------------
+      W1   |  .epred | -7.00 [-12.76, -1.24] | 99.0%
+      W1   |      y2 |     4.00 [0.16, 7.84] | 97.5%
+      W2   |  .epred |   -1.50 [-7.26, 4.26] | 69.0%
+      W2   |      y2 |    0.50 [-3.34, 4.34] | 60.0%
+      W3   |  .epred |    4.00 [-1.76, 9.76] | 91.0%
+      W3   |      y2 |   -3.00 [-6.84, 0.84] | 93.5%
+      
+      MID = 2.0 / 1.0
+      
+      week | Joint PD | Joint improvement | Joint ROPE | Joint deterioration
+      ----------------------------------------------------------------------
+      W1   |    97.5% |             93.5% |       4.5% |                0.0%
+      W2   |    60.0% |             40.0% |      34.0% |               12.0%
+      W3   |    91.0% |              2.5% |      13.5% |               75.0%
+      
+      MID = 4.0 / 2.0
+      
+      week | Joint PD | Joint improvement | Joint ROPE | Joint deterioration
+      ----------------------------------------------------------------------
+      W1   |    97.5% |             84.0% |      16.0% |                0.0%
+      W2   |    60.0% |             20.0% |      67.0% |                3.5%
+      W3   |    91.0% |              0.5% |      30.5% |               50.0%
+      
+      MID = 6.0 / 3.0
+      
+      week | Joint PD | Joint improvement | Joint ROPE | Joint deterioration
+      ----------------------------------------------------------------------
+      W1   |    97.5% |             63.0% |      31.0% |                0.0%
+      W2   |    60.0% |              6.5% |      85.5% |                0.5%
+      W3   |    91.0% |              0.0% |      50.0% |               25.0%
+      
+      Note: .epred: lower is better; y2: higher is better;
+            3 groups, 1 individual each;
+            Median is the posterior median change of each outcome;
+            cells are posterior probabilities.
+
+---
+
+    Code
+      print(cs$per_group_joint_11_mid$x, mid_select = "4.0 / 2.0")
+    Output
+      # Joint Individual Certainty (week, n = 1 per group)
+      
+      week | Outcome |      Median [95% CrI] |    PD
+      ----------------------------------------------
+      W1   |  .epred | -7.00 [-12.76, -1.24] | 99.0%
+      W1   |      y2 |     4.00 [0.16, 7.84] | 97.5%
+      W2   |  .epred | -5.90 [-11.66, -0.14] | 97.5%
+      W2   |      y2 |    3.30 [-0.54, 7.14] | 95.0%
+      W3   |  .epred |  -4.80 [-10.56, 0.96] | 94.5%
+      W3   |      y2 |    2.60 [-1.24, 6.44] | 90.5%
+      W4   |  .epred |   -3.70 [-9.46, 2.06] | 89.0%
+      W4   |      y2 |    1.90 [-1.94, 5.74] | 83.0%
+      W5   |  .epred |   -2.60 [-8.36, 3.16] | 80.5%
+      W5   |      y2 |    1.20 [-2.64, 5.04] | 72.5%
+      W6   |  .epred |   -1.50 [-7.26, 4.26] | 69.0%
+      W6   |      y2 |    0.50 [-3.34, 4.34] | 60.0%
+      W7   |  .epred |   -0.40 [-6.16, 5.36] | 55.5%
+      W7   |      y2 |   -0.20 [-4.04, 3.64] | 54.0%
+      W8   |  .epred |    0.70 [-5.06, 6.46] | 59.0%
+      W8   |      y2 |   -0.90 [-4.74, 2.94] | 67.5%
+      W9   |  .epred |    1.80 [-3.96, 7.56] | 72.5%
+      W9   |      y2 |   -1.60 [-5.44, 2.24] | 79.0%
+      W10  |  .epred |    2.90 [-2.86, 8.66] | 83.5%
+      W10  |      y2 |   -2.30 [-6.14, 1.54] | 87.5%
+      W11  |  .epred |    4.00 [-1.76, 9.76] | 91.0%
+      W11  |      y2 |   -3.00 [-6.84, 0.84] | 93.5%
+      
+      MID = 4.0 / 2.0
+      
+      week | Joint PD | Joint improvement | Joint ROPE | Joint deterioration
+      ----------------------------------------------------------------------
+      W1   |    97.5% |             84.0% |      16.0% |                0.0%
+      W2   |    95.0% |             73.5% |      25.5% |                0.0%
+      W3   |    90.5% |             60.5% |      37.0% |                0.0%
+      W4   |    83.0% |             46.0% |      49.5% |                0.5%
+      W5   |    72.5% |             32.0% |      60.0% |                1.5%
+      W6   |    60.0% |             20.0% |      67.0% |                3.5%
+      W7   |     9.5% |             11.5% |      68.0% |                7.0%
+      W8   |    59.0% |              6.0% |      63.5% |               13.5%
+      W9   |    72.5% |              2.5% |      54.5% |               23.0%
+      W10  |    83.5% |              1.0% |      42.5% |               35.5%
+      W11  |    91.0% |              0.5% |      30.5% |               50.0%
+      
+      Note: .epred: lower is better; y2: higher is better;
+            11 groups, 1 individual each;
+            Median is the posterior median change of each outcome;
+            cells are posterior probabilities; 1 of 3 MIDs shown.
+
+---
+
+    Code
+      print(cs$per_group_joint_long_labels$x)
+    Output
+      # Joint Individual Certainty (week, n = 1 per group)
+      
+      week           | Outcome |      Median [95% CrI] |    PD
+      --------------------------------------------------------
+      A very long... |  .epred | -7.00 [-12.76, -1.24] | 99.0%
+      A very long... |      y2 |     4.00 [0.16, 7.84] | 97.5%
+      B              |  .epred |    4.00 [-1.76, 9.76] | 91.0%
+      B              |      y2 |   -3.00 [-6.84, 0.84] | 93.5%
+      
+      MID = 4.0 / 2.0
+      
+      week           | Joint PD | Joint improvement | Joint ROPE | Joint deterioration
+      --------------------------------------------------------------------------------
+      A very long... |    97.5% |             84.0% |      16.0% |                0.0%
+      B              |    91.0% |              0.5% |      30.5% |               50.0%
+      
+      Note: .epred: lower is better; y2: higher is better;
+            2 groups, 1 individual each;
+            Median is the posterior median change of each outcome;
+            cells are posterior probabilities.
+

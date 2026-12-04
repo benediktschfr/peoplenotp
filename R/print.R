@@ -12,11 +12,24 @@
 #' * `pnp_individual_certainty` and `pnp_joint_certainty` with several
 #'   individuals print the Evidence Matrix: the number (and percentage) of
 #'   individuals in each evidence tier.
+#' * With `id = NULL` and `.by`, each group is one case. The print has one
+#'   table per MID with one row per group and the columns `Median [95% CrI]`
+#'   (posterior median change), `PD`, `Improvement`, `ROPE`, and
+#'   `Deterioration`; joint results print the estimates of the outcomes once,
+#'   then one table of joint probabilities per MID. The evidence tier is not
+#'   printed there; it stays available in [get_individual_summary()]. All
+#'   groups are shown, so use `mid_select` or the extractors for many groups.
+#'   Group labels are cut at 16 characters (`...`), fewer if the table would
+#'   otherwise exceed 80 characters.
 #' * Results for a single individual print the posterior median, the credible
 #'   interval, and the probability of direction (PD) in one line under the
 #'   title, followed by the MID-dependent probabilities and the evidence tier.
 #' * `pnp_cohort_certainty` prints the median and credible interval of the
-#'   expected proportions of improvement, ROPE, and deterioration.
+#'   expected proportions of improvement, ROPE, and deterioration; its `Note:`
+#'   line also gives the number of posterior draws.
+#'
+#' The ASCII-only restriction concerns this console output; plot text can use
+#' Unicode (the arrows of the volcano plot).
 #'
 #' Credible intervals are equal-tailed, labelled with the width in `ci`
 #' (default `95% CrI`).
@@ -133,7 +146,15 @@ print.pnp_individual_certainty <- function(
     mid_bounds = x$meta$mid_bounds
   )
 
-  lines <- if (identical(x$meta$n_individuals, 1L)) {
+  lines <- if (is_per_group_case(x$meta)) {
+    per_group_lines(
+      x,
+      selected_mids = selected_mids,
+      digits = digits,
+      title = "# Individual Certainty",
+      ...
+    )
+  } else if (identical(x$meta$n_individuals, 1L)) {
     single_case_lines(
       x,
       selected_mids = selected_mids,
@@ -175,7 +196,15 @@ print.pnp_joint_certainty <- function(
     default_all = FALSE
   )
 
-  lines <- if (identical(x$meta$n_individuals, 1L)) {
+  lines <- if (is_per_group_case(x$meta)) {
+    per_group_lines(
+      x,
+      selected_mids = selected_mids,
+      digits = digits,
+      title = "# Joint Individual Certainty",
+      ...
+    )
+  } else if (identical(x$meta$n_individuals, 1L)) {
     single_case_lines(
       x,
       selected_mids = selected_mids,
@@ -776,6 +805,181 @@ single_case_lines <- function(x, selected_mids, digits, title, ...) {
       shown_text(length(mids), length(meta$mid))
     ),
     ...
+  )
+}
+
+# One case per group (id = NULL together with .by) ------------------------------
+
+#' Does a result hold one case per `.by` group (`id = NULL` with `.by`)?
+#'
+#' Decided by the arguments, not by the data.
+#' @noRd
+is_per_group_case <- function(meta) {
+  is.null(meta$id_col) && length(meta$group_cols %||% character(0)) > 0L
+}
+
+#' Replace non-ASCII characters so that the output stays ASCII-only
+#' @noRd
+ascii_text <- function(x) {
+  out <- iconv(x, to = "ASCII//TRANSLIT")
+  out[is.na(out)] <- x[is.na(out)]
+  gsub("[^ -~]", "?", out)
+}
+
+#' Cut labels to `width` characters, ending in `...`
+#' @noRd
+cut_label <- function(x, width) {
+  x <- ascii_text(x)
+  long <- nchar(x) > width
+  x[long] <- paste0(substr(x[long], 1L, width - 3L), "...")
+  x
+}
+
+#' Largest label width that keeps all tables within the print width
+#'
+#' @param tables List of named lists of character vectors (the non-label columns).
+#' @noRd
+label_limit <- function(tables) {
+  room <- vapply(tables, function(cols) {
+    widths <- vapply(
+      names(cols),
+      function(nm) max(nchar(c(nm, cols[[nm]]))),
+      integer(1)
+    )
+    print_width - sum(widths) - 3L * length(cols)
+  }, numeric(1))
+  max(5L, min(16L, room))
+}
+
+#' Table with one label column and further columns, at most 80 characters wide
+#'
+#' Labels are cut at 16 characters, and further if the table would otherwise
+#' be wider than the print width.
+#'
+#' @param labels Character vector with one label per row.
+#' @param header Header of the label column.
+#' @param cols Named list of character vectors (the other columns).
+#' @param limit Maximum label width, see `label_limit()`.
+#' @noRd
+label_table <- function(labels, header, cols, limit = label_limit(list(cols))) {
+  tab <- data.frame(cut_label(labels, limit), check.names = FALSE, stringsAsFactors = FALSE)
+  names(tab) <- cut_label(header, limit)
+  for (nm in names(cols)) {
+    tab[[nm]] <- cols[[nm]]
+  }
+  tab
+}
+
+#' Lines of the print of one case per group
+#'
+#' One row per group. The median change, its credible interval, and the PD do
+#' not depend on the MID, the probabilities do: there is one table per MID
+#' (individual results) or one table of estimates plus one table of joint
+#' probabilities per MID (joint results). The evidence tier is not printed.
+#'
+#' @inheritParams evidence_matrix_lines
+#' @noRd
+per_group_lines <- function(x, selected_mids, digits, title, ...) {
+  meta <- x$meta
+  joint <- inherits(x, "pnp_joint_certainty")
+  group_cols <- meta$group_cols
+  mids <- meta$mid[meta$mid %in% selected_mids]
+  labels <- mid_labels(mids)
+  s <- x$individual_summary
+  d_est <- digits[["estimate"]]
+  d_pct <- digits[["percent"]]
+
+  rows_of <- function(mid) s[s$mid == mid, , drop = FALSE]
+  group_labels <- function(df) {
+    do.call(paste, c(lapply(group_cols, function(col) as.character(df[[col]])), sep = " / "))
+  }
+  header <- paste(group_cols, collapse = " / ")
+  interval <- function(median, lo, hi) {
+    paste0(
+      format_decimal(median, d_est), " [",
+      format_decimal(lo, d_est), ", ", format_decimal(hi, d_est), "]"
+    )
+  }
+  median_header <- paste0("Median [", ci_label(meta$ci), "]")
+
+  first <- rows_of(mids[[1]])
+  n_groups <- nrow(first)
+  out <- c(
+    title_lines(title, c(paste(ascii_text(group_cols), collapse = " / "), "n = 1 per group")),
+    ""
+  )
+
+  if (joint) {
+    outcomes <- meta$value_cols
+    est <- do.call(rbind, lapply(outcomes, function(vn) {
+      data.frame(
+        i = seq_len(n_groups),
+        j = match(vn, outcomes),
+        label = group_labels(first),
+        Outcome = cut_label(vn, 16L),
+        Median = interval(
+          first[[paste0("median_", vn)]],
+          first[[paste0("ci_low_", vn)]],
+          first[[paste0("ci_high_", vn)]]
+        ),
+        PD = format_pct(first[[paste0("pd_", vn)]], d_pct),
+        stringsAsFactors = FALSE
+      )
+    }))
+    est <- est[order(est$i, est$j), ]
+    est_cols <- list(est$Outcome, est$Median, est$PD)
+    names(est_cols) <- c("Outcome", median_header, "PD")
+  }
+
+  mid_cols <- lapply(mids, function(mid) {
+    r <- rows_of(mid)
+    if (joint) {
+      list(
+        `Joint PD` = format_pct(r$joint_pd, d_pct),
+        `Joint improvement` = format_pct(r$joint_improvement_prob, d_pct),
+        `Joint ROPE` = format_pct(r$joint_rope_prob, d_pct),
+        `Joint deterioration` = format_pct(r$joint_deterioration_prob, d_pct)
+      )
+    } else {
+      stats::setNames(
+        list(
+          interval(r$median, r$ci_low, r$ci_high),
+          format_pct(r$pd, d_pct),
+          format_pct(r$improvement_prob, d_pct),
+          format_pct(r$rope_prob, d_pct),
+          format_pct(r$deterioration_prob, d_pct)
+        ),
+        c(median_header, "PD", "Improvement", "ROPE", "Deterioration")
+      )
+    }
+  })
+
+  limit <- label_limit(c(if (joint) list(est_cols), mid_cols))
+  if (joint) {
+    out <- c(out, export_lines(label_table(est$label, header, est_cols, limit), ...), "")
+  }
+  for (k in seq_along(mids)) {
+    out <- c(
+      out,
+      paste0("MID = ", labels[[k]]),
+      "",
+      export_lines(
+        label_table(group_labels(rows_of(mids[[k]])), header, mid_cols[[k]], limit),
+        ...
+      ),
+      ""
+    )
+  }
+
+  c(
+    out,
+    note_lines(c(
+      polarity_segments(meta$better_is),
+      paste0(n_groups, if (n_groups == 1L) " group" else " groups", ", 1 individual each"),
+      if (joint) "Median is the posterior median change of each outcome" else "Median is the posterior median change",
+      "cells are posterior probabilities",
+      shown_text(length(mids), length(meta$mid))
+    ))
   )
 }
 

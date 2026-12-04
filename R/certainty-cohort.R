@@ -285,6 +285,7 @@ cohort_certainty <- function(
     value_cols = value_name,
     draw_col = draw_name,
     group_cols = group_cols,
+    group_levels = group_levels(ungrouped_data, group_cols),
     n_individuals = sum(n_ind_grp),
     keep_draws = keep_draws
   )

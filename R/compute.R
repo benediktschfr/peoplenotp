@@ -421,12 +421,77 @@ compute_joint_mid_step <- function(
   tibble::as_tibble(out_list)
 }
 
+#' Values of one `.by` column in display order
+#'
+#' Factors follow their levels (unused levels dropped); all other types follow
+#' the order of first appearance.
+#'
+#' @param x A vector.
+#' @return Character vector of the distinct values of `x`.
+#' @noRd
+group_level_order <- function(x) {
+  vals <- as.character(x)
+  if (is.factor(x)) {
+    lv <- levels(x)
+    return(lv[lv %in% vals])
+  }
+  unique(vals)
+}
+
+#' Display order of the values of each `.by` column
+#'
+#' Stored in `meta$group_levels` so that prints, extractors, and plots share
+#' one order.
+#'
+#' @param data A data frame.
+#' @param cols Character vector of `.by` column names.
+#' @return Named list of character vectors.
+#' @noRd
+group_levels <- function(data, cols) {
+  stats::setNames(lapply(cols, function(col) group_level_order(data[[col]])), cols)
+}
+
+#' Row order that sorts groups by the display order of their columns
+#'
+#' Groups are ordered by the first `.by` column, then the second, and so on.
+#' Rows of the same group keep their order.
+#'
+#' @param df A data frame containing `cols`.
+#' @param levels Output of `group_levels()`.
+#' @param cols Character vector of `.by` column names.
+#' @return Integer vector for `df[order, ]`.
+#' @noRd
+group_order <- function(df, levels, cols) {
+  if (length(cols) == 0L) {
+    return(seq_len(nrow(df)))
+  }
+  ranks <- lapply(cols, function(col) match(as.character(df[[col]]), levels[[col]]))
+  do.call(order, unname(ranks))
+}
+
+#' Make the `.by` columns of a plot data frame factors in display order
+#'
+#' `facet_wrap()` orders panels by factor levels (alphabetically for other
+#' types), so this makes the panels follow `meta$group_levels`.
+#'
+#' @param df A data frame.
+#' @param meta The `meta` list of a certainty object.
+#' @noRd
+apply_group_levels <- function(df, meta) {
+  for (col in intersect(meta$group_cols, names(df))) {
+    lv <- meta$group_levels[[col]] %||% group_level_order(df[[col]])
+    df[[col]] <- factor(as.character(df[[col]]), levels = lv)
+  }
+  df
+}
+
 #' Integer group codes and the matching key table
 #'
 #' @param data A data frame.
 #' @param cols Character vector of column names (may be empty).
-#' @param first_appearance Whether groups are numbered by first appearance in
-#'   `data` (`TRUE`) or in sorted order (`FALSE`, default).
+#' @param first_appearance Whether groups are numbered in display order, that
+#'   is, by factor levels or else by first appearance in `data` (`TRUE`), or in
+#'   sorted order (`FALSE`, default).
 #'
 #' @return A list with `code` (integer vector, one entry per row) and `keys`
 #'   (tibble with one row per observed group, row `k` matching code `k`).
@@ -439,6 +504,7 @@ group_codes <- function(data, cols, first_appearance = FALSE) {
   if (isTRUE(first_appearance)) {
     df <- tibble::as_tibble(data[cols])
     keys <- dplyr::distinct(df)
+    keys <- keys[group_order(keys, group_levels(df, cols), cols), , drop = FALSE]
     keys$.pnp_code <- seq_len(nrow(keys))
     code <- dplyr::left_join(df, keys, by = cols)$.pnp_code
     keys$.pnp_code <- NULL

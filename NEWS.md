@@ -42,7 +42,11 @@ whether a plain replacement is safe, is listed in
   `x$meta$n_individuals`.
 * Class `pnp_joint_individual_certainty` is now `pnp_joint_certainty`, and all
   result classes also inherit from `pnp_certainty`.
-* Cohort `.by` groups follow the order of first appearance in the data.
+* `.by` groups follow the levels of a factor `.by` column, otherwise the order
+  of first appearance in the data, in prints, extractors, result rows (also
+  cohort) and plot facets. The order is stored in `x$meta$group_levels`.
+* With `id = NULL` and `.by`, `print()` shows one compact table per MID with
+  one row per group instead of one evidence matrix per group.
 
 ## Behavior
 

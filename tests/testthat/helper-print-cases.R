@@ -170,6 +170,49 @@ print_cases <- local({
       cohort_asymmetric = list(
         x = cohort_certainty(d, mid = c(-15, 10), better_is = "higher"),
         args = list(digits = c(percent = 2))
+      ),
+      per_group_3 = list(x = week_case(3, c(2, 4, 6)), args = list()),
+      per_group_11_mid = list(
+        x = week_case(11, c(2, 4, 6)),
+        args = list(mid_select = 4)
+      ),
+      per_group_11_all = list(x = week_case(11, c(2, 4, 6)), args = list()),
+      per_group_30_mid = list(
+        x = week_case(30, c(2, 4, 6)),
+        args = list(mid_select = 4)
+      ),
+      per_group_long_labels = list(
+        x = week_case(
+          3,
+          4,
+          labels = c("A very long group label indeed", "B", "Z\u00fcrich site")
+        ),
+        args = list()
+      ),
+      per_group_multi_by = list(
+        x = week_case(4, 4, by2 = c("North", "South")),
+        args = list()
+      ),
+      per_group_joint_3 = list(
+        x = week_case(3, c(2, 4, 6), joint = TRUE),
+        args = list()
+      ),
+      per_group_joint_11_mid = list(
+        x = week_case(11, c(2, 4, 6), joint = TRUE),
+        args = list(mid_select = "4.0 / 2.0")
+      ),
+      per_group_joint_11_all = list(
+        x = week_case(11, c(2, 4, 6), joint = TRUE),
+        args = list()
+      ),
+      per_group_joint_long_labels = list(
+        x = week_case(
+          2,
+          4,
+          joint = TRUE,
+          labels = c("A very long group label indeed", "B")
+        ),
+        args = list()
       )
     )
     cache
@@ -181,4 +224,43 @@ print_lines <- function(case, width = 80) {
   on.exit(options(old))
   do.call(print, c(list(case$x), case$args)) |>
     utils::capture.output()
+}
+
+# One case per group (id = NULL, .by = week): deterministic draws, one group
+# per label. `labels` are the group values (a factor in that order);
+# `by2` adds a second .by column that alternates over the groups.
+week_case <- function(
+  k,
+  mids,
+  joint = FALSE,
+  labels = paste0("W", seq_len(k)),
+  by2 = NULL
+) {
+  n_draw <- 200
+  z <- stats::qnorm(stats::ppoints(n_draw))
+  mean1 <- seq(-7, 4, length.out = k)
+  mean2 <- seq(4, -3, length.out = k)
+  d <- tibble::tibble(
+    week = factor(rep(labels, each = n_draw), levels = labels),
+    .draw = rep(seq_len(n_draw), k),
+    .epred = as.vector(vapply(seq_len(k), function(i) mean1[[i]] + 3 * z, numeric(n_draw))),
+    y2 = as.vector(vapply(seq_len(k), function(i) mean2[[i]] + 2 * rev(z), numeric(n_draw)))
+  )
+  by <- quote(week)
+  if (!is.null(by2)) {
+    d$site <- rep(rep_len(by2, k), each = n_draw)
+    by <- quote(c(week, site))
+  }
+  if (joint) {
+    joint_certainty(
+      d,
+      id = NULL,
+      .by = !!by,
+      values = c(.epred, y2),
+      mid = list(mids, mids / 2),
+      better_is = c("lower", "higher")
+    )
+  } else {
+    individual_certainty(d, id = NULL, .by = !!by, mid = mids, better_is = "lower")
+  }
 }

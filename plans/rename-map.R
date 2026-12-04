@@ -459,9 +459,30 @@ entries <- c(entries, list(
   list(
     section = "Printed output (Phase 4)",
     old = "cohort `.by` groups sorted alphabetically (`$cohort_summary`, `$draws`, print)",
-    new = "groups in order of first appearance in `data`, as for individual and joint results",
+    new = "groups in the order of the factor levels if the `.by` column is a factor, otherwise in order of first appearance in `data`, as for individual and joint results (see the group order entry below)",
     pattern = NA_character_,
-    note = "No book cohort call uses `.by`."
+    note = "No book cohort call uses `.by`. Supersedes the earlier decision \"first appearance for all types\"."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "group order of `.by` results: first appearance of the (id, group) rows in `$individual_summary` and `$evidence_matrix` (so groups could be interleaved), first appearance in the prints, alphabetical (character) or level order (factor) in the plot facets",
+    new = "one group order everywhere (print, `get_individual_summary()`, `get_evidence_matrix()`, `get_sensitivity_grid()`, `get_cohort_summary()`, `$draws`, plot facets): the order of the levels if the `.by` column is a factor (unused levels are dropped), otherwise the order of first appearance in `data`; with several `.by` columns, by the first column, then the second, and so on. Rows of `$individual_summary` are grouped by `.by` group, individuals in order of appearance within a group. The order is stored in `x$meta$group_levels`",
+    pattern = "\\.by\\s*=",
+    note = "Use a factor to control the order (documented under `.by` in `?individual_certainty` and `?joint_certainty`). Changes the facet order of character `.by` columns from alphabetical to first appearance, and the row order of data whose groups are interleaved. Book hits are `.by` calls; check the facet order of the figures they produce."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "`id = NULL` together with `.by`: one evidence matrix per group (`# Evidence Matrix (week = W1, n = 1)`, note `11 individuals in 11 groups`)",
+    new = "one compact table per MID with one row per group, titled `# Individual Certainty (week, n = 1 per group)` (`# Joint Individual Certainty (...)` for joint results): columns `week`, `Median [95% CrI]`, `PD`, `Improvement`, `ROPE`, `Deterioration`; joint results print one table of the estimates of each outcome (`week`, `Outcome`, `Median [95% CrI]`, `PD`) and then, per joint MID, `week`, `Joint PD`, `Joint improvement`, `Joint ROPE`, `Joint deterioration`. The evidence tier is not printed (use `get_individual_summary()`). Note: `3 groups, 1 individual each; Median is the posterior median change; cells are posterior probabilities`",
+    pattern = "id\\s*=\\s*NULL",
+    note = "Chosen by the arguments (`id = NULL` and `.by`), not by the data. All groups are shown (use `mid_select` for fewer blocks). Labels are cut at 16 characters (`...`), fewer if the table would be wider than 80 characters; output is ASCII-only. Book hits are `id = NULL` calls; only those with `.by` change."
+  ),
+  list(
+    section = "Object structure",
+    old = "no record of the group order",
+    new = "`x$meta$group_levels`: named list (one element per `.by` column) with the values in display order; present in individual, joint, and cohort results",
+    pattern = NA_character_,
+    note = "Plots use it for the facet order. Objects created before this change fall back to the order of first appearance in the plot data."
   ),
   list(
     section = "Printed output (Phase 4)",
@@ -519,15 +540,15 @@ entries <- c(entries, list(
   ),
   list(
     section = "Plots (Phase 5)",
-    old = "Unicode arrows in plot text: `<-` and `->` arrows (U+2190 to U+2193) in `Improvement` / `Deterioration` labels",
-    new = "ASCII `<- Improvement`, `Deterioration ->` in the volcano plot; plain `Improvement` / `Deterioration` (joint: `Joint Improvement` / `Joint Deterioration`) in the heatmaps",
+    old = "Unicode arrows in plot text: left and right arrows (U+2190 to U+2193) in `Improvement` / `Deterioration` labels",
+    new = "unchanged: the cue line of the volcano plot still uses the Unicode arrows U+2190 (left) and U+2192 (right), `<left arrow> Improvement` and `Deterioration <right arrow>`; plot text is not ASCII-only (only the console print is); plain `Improvement` / `Deterioration` (joint: `Joint Improvement` / `Joint Deterioration`) in the heatmaps",
     pattern = "[\\x{2190}-\\x{2193}] ?(Joint )?(Improvement|Deterioration)|(Improvement|Deterioration) ?[\\x{2190}-\\x{2193}]",
     note = "Book prose that quotes the plot labels would need the new text; there are no hits."
   ),
   list(
     section = "Plots (Phase 5)",
-    old = "volcano direction labels: boxes (`<- Improvement`, `Deterioration ->`) inside the panels, centered on x = 0",
-    new = "part of the x-axis title, once per plot, outside the data area: `<- Improvement   Posterior Median (with 95% CrI)   Deterioration ->` (`<- Deterioration ... Improvement ->` when higher is better); no label layers over the points. The y axis has headroom (limits 0 to 1 with 6% expansion), so points at 0% and 100% are not clipped",
+    old = "volcano direction labels: boxes (left arrow `Improvement`, `Deterioration` right arrow) inside the panels, centered on x = 0",
+    new = "the first line of the x-axis title, once per plot, outside the data area: `<left arrow> Improvement            Deterioration <right arrow>` above `Posterior Median (with 95% CrI)` (`<left arrow> Deterioration ... Improvement <right arrow>` when higher is better), with the Unicode arrows U+2190 and U+2192; no label layers over the points. The y axis has headroom (limits 0 to 1 with 6% expansion), so points at 0% and 100% are not clipped",
     pattern = "get_labs\\([^)]*\\)\\$x",
     note = "A custom `x_lab` is also flanked by the cues. The y ticks drop to 0%, 50%, 100% when the facets need two or more rows. The heatmap labels `Improvement` / `Deterioration` are unchanged."
   ),
@@ -635,6 +656,13 @@ entries <- c(entries, list(
   ),
   list(
     section = "Printed output (Phase 4)",
+    old = "cohort print without the number of draws",
+    new = "the note names the number of posterior draws per group (`300 draws`, or `200 to 300 draws` if the groups differ), between the number of individuals and the cell format: `Note: lower is better; 12 individuals in 2 groups; 300 draws; cells are median [95% CrI], in %.`",
+    pattern = "^Note: ",
+    note = "New text; relevant where the book quotes a cohort print verbatim. The draw count was the `n_draws` column of `$cohort_summary`, which is unchanged."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
     old = "no summary line under the printed tables",
     new = "one `Note:` line with the polarity (`lower is better`), the number of individuals, and the format of the cells",
     pattern = "^Note: ",
@@ -720,6 +748,9 @@ fix_rules <- c(
   "`print(x, digits = 1)`" = "manual",
   "cohort print always showed every MID" = "none",
   "cohort `.by` groups sorted" = "none",
+  "group order of `.by` results" = "manual",
+  "`id = NULL` together with `.by`" = "manual",
+  "no record of the group order" = "none",
   "MID labels of integer input" = "manual",
   "error class `peoplenotp_error_bad_outcome`" = "safe",
   "error headers showed internal helpers" = "none",
@@ -744,6 +775,7 @@ fix_rules <- c(
   "joint single-case table" = "manual",
   "group title suffix" = "manual",
   "cohort print column `N`" = "manual",
+  "cohort print without the number of draws" = "none",
   "no summary line under" = "none",
   "`summary(x, format" = "manual",
   "result classes without a shared parent" = "none",

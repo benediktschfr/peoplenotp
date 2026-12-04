@@ -632,3 +632,20 @@ summarise_diffs <- function(d) {
   names(agg)[names(agg) == "case"] <- "n_plots"
   agg[order(agg$component_group), ]
 }
+
+# Group order change: `.by` results gain `meta$group_levels` (display order of
+# the groups). Everything else in the Phase 5 references is unchanged; the plot
+# differences (group column becomes a factor, PANEL numbers and per-panel
+# summary rows follow the new facet order) are compared with diff_plots().
+rename_group_order <- function(cases) {
+  lv <- list(group = unique(baseline_data()$group))
+  lapply(cases, function(case) {
+    m <- case$object$meta
+    if ("group_cols" %in% names(m)) {
+      gc <- m$group_cols
+      new <- list(group_levels = if (length(gc)) lv[gc] else stats::setNames(list(), character(0)))
+      case$object$meta <- append(m, new, after = match("n_individuals", names(m)) - 1L)
+    }
+    case
+  })
+}
