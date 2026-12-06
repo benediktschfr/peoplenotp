@@ -74,6 +74,15 @@ whether a plain replacement is safe, is listed in
   `# Cohort Certainty` (with `.by`: `(group = Waitlist, n = 6)`).
 * The row label is `Evidence tier`; the single-case table has the MIDs as
   columns; the cohort table has one column per MID.
+* The evidence-matrix and joint prints count unique ids with `.by`, as the
+  cohort print does: "90 individuals in 2 scenarios" (same ids in every
+  group), "43 individuals, 6 groups" (ids repeat across some groups) and
+  "60 individuals in 2 groups" (each individual in one group). Before, rows
+  were counted ("180 individuals in 2 groups").
+  `individual_certainty()` and `joint_certainty()` now store
+  `meta$n_unique_individuals` and `meta$groups_are_scenarios`. Ids reused
+  across arms look like scenarios; use unique ids.
+
 
 ## Plots and option
 
@@ -184,3 +193,14 @@ whether a plain replacement is safe, is listed in
   book), `burnout`, `espresso`, `misophonia`, `man_on_fire`, `shoulder`,
   `phq_9`, `imposter`. The label of `phq_9$time` read "Meassurement" and is now
   "Measurement"; no values changed.
+
+## Documentation
+
+* The package title is now "Probability of Meaningful Change for Individuals
+  and Cohorts" (was "Clinical Certainty and Individual Meaningful Change
+  Analysis"), and the description is rewritten to match the book.
+* The "Used in Chapter" lines of the dataset help pages follow the final book:
+  `thesis` 1, `imposter` 2, `shoulder` 3 and 12, `phq_9` 3 (described again in
+  4), `burnout` 5, `espresso` 6, `misophonia` and `man_on_fire` 7,
+  `return_to_work` 8, `athletes` 9, `cardiac_rehab` 10, `placebo` 13,
+  `custom_palettes` 8 and 9.

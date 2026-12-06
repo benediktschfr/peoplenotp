@@ -28,8 +28,7 @@ Simulated morning energy scores of 50 people over 4 weeks (weeks 0 to 3),
 with an intervention that starts in week 2, together with age and habitual
 espresso consumption. Higher energy is better. The data are generated in
 \code{data-raw/datasets.R} with \code{set.seed(2294)}, a seed chosen by a documented
-search (see the comment in the script). Used in Chapter 6 of the book (and
-mentioned in Chapters 7 and 13).
+search (see the comment in the script). Used in Chapter 6 of the book.
 }
 \details{
 There is a single arm: espresso is a moderator of the change, not a

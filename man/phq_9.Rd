@@ -24,7 +24,7 @@ Simulated item responses and sum scores of the Patient Health
 Questionnaire-9 (PHQ-9) for 150 patients, before (\code{"pre"}) and after
 (\code{"post"}) a clinical intervention. Lower scores are better. The data are
 generated in \code{data-raw/datasets.R} with \code{set.seed(1777294530)}. Used in
-Chapters 3, 4 and 13 of the book.
+Chapter 3 of the book (described again in Chapter 4).
 }
 \details{
 \strong{Scoring.} The PHQ-9 has nine items, each scored 0 (not at all), 1

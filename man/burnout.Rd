@@ -26,7 +26,7 @@ burnout
 Simulated longitudinal data of 60 people in a trial with two arms (30 on a
 waitlist, 30 in an intervention), measured with the Emotional Exhaustion
 Inventory (EEI). Lower scores are better. The data are generated in
-\code{data-raw/datasets.R} with \code{set.seed(1776172078)}. Used in Chapters 5, 6 and
+\code{data-raw/datasets.R} with \code{set.seed(1776172078)}. Used in Chapter 5 of the book.
 13 of the book.
 }
 \details{

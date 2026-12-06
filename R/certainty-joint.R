@@ -401,6 +401,12 @@ joint_certainty <- function(
     group_cols = group_cols,
     group_levels = glevels,
     n_individuals = n_individuals,
+    n_unique_individuals = n_unique_ids(ungrouped_data, id_name),
+    groups_are_scenarios = same_ids_in_all_groups(
+      ungrouped_data,
+      id_name,
+      group_cols
+    ),
     include_marginals = include_marginals
   )
 

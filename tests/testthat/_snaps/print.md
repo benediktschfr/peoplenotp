@@ -237,7 +237,7 @@
       Probable Improvement (>97.5%)        |   0 (0.0%)
       Definite Improvement (>99%)          |   0 (0.0%)
       
-      Note: lower is better; 24 individuals in 4 groups; cells are n (%).
+      Note: lower is better; 12 individuals, 4 groups; cells are n (%).
 
 # individual print: asymmetric, mixed, and integer MIDs
 

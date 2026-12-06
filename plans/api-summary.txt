@@ -49,7 +49,11 @@ PRINT  print(x, format = c("both","count","prop"), digits = c(estimate = 2,
   Cohort print: the same ids in every .by group = scenarios ("90 individuals
   in 2 scenarios"); meta$groups_are_scenarios, meta$n_unique_individuals.
   Ids repeating across groups (not the same in all): each counted once,
-  "43 individuals, 6 groups".
+  "43 individuals, 6 groups". Disjoint groups: "60 individuals in 2 groups".
+  The evidence-matrix and joint prints use the same logic (unique ids, not
+  rows); individual_certainty() and joint_certainty() also store
+  meta$n_unique_individuals and meta$groups_are_scenarios. Ids reused across
+  arms look like scenarios, so use unique ids.
 POSTERIOR PD  pd = 0 (not 0.5) if all draws of a contrast are exactly 0; drop
   such rows before summarising. brms ar() terms: add_epred_draws(...,
   incl_autocor = FALSE) for reproducible scenario contrasts (see

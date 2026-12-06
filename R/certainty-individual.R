@@ -106,6 +106,17 @@
 #'   ordered by the first column, then by the second, and so on. The order is
 #'   stored in `x$meta$group_levels`.
 #'
+#'   **Groups and scenarios.** The note of the evidence-matrix print counts
+#'   each individual once. If the same set of ids appears in every group, the
+#'   groups are scenarios (the same individuals under several assumptions) and
+#'   the print says, for example, "90 individuals in 2 scenarios". If ids repeat
+#'   across some groups only, it says "43 individuals, 6 groups". If every
+#'   individual is in one group only (subgroups such as study arms with distinct
+#'   ids), it says "60 individuals in 2 groups". The counts are stored in
+#'   `x$meta$n_unique_individuals` and `x$meta$groups_are_scenarios`. Ids that
+#'   are reused across arms (for example 1 to 30 in each) cannot be told from
+#'   scenarios; give individuals unique ids.
+#'
 #'   With `id = NULL` and `.by`, every group is one case: `print()` then shows
 #'   one table per MID with one row per group (without the evidence tier, which
 #'   stays available in [get_individual_summary()]). For many groups, use
@@ -151,6 +162,10 @@
 #' * `draw_col`: Name of the draw column.
 #' * `group_cols`: Names of the `.by` columns (`character(0)` if none).
 #' * `n_individuals`: Number of individuals (summed over `.by` groups).
+#' * `n_unique_individuals` (individual, joint, cohort): Number of distinct ids;
+#'   an individual in several `.by` groups counts once.
+#' * `groups_are_scenarios` (individual, joint, cohort): `TRUE` if the same set
+#'   of ids appears in every `.by` group.
 #'
 #' Class-specific fields follow: `include_marginals` (joint) and `keep_draws`
 #' (cohort).
@@ -333,7 +348,13 @@ individual_certainty <- function(
     draw_col = draw_name,
     group_cols = group_cols,
     group_levels = glevels,
-    n_individuals = n_individuals
+    n_individuals = n_individuals,
+    n_unique_individuals = n_unique_ids(ungrouped_data, id_name),
+    groups_are_scenarios = same_ids_in_all_groups(
+      ungrouped_data,
+      id_name,
+      group_cols
+    )
   )
 
   structure(

@@ -24,7 +24,7 @@ thesis
 Simulated data of 10,000 writers, each measured twice (\code{"Before"} and
 \code{"After"}) in long format: the number of words written. More words are
 better. The data are generated in \code{data-raw/datasets.R} with
-\code{set.seed(1775575805)}. Used in Chapters 1 and 13 of the book.
+\code{set.seed(1775575805)}. Used in Chapter 1 of the book.
 }
 \details{
 Data generating process: baseline words are normal with mean 600 and

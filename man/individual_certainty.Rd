@@ -63,6 +63,17 @@ factor to control the order. With several \code{.by} columns, the groups are
 ordered by the first column, then by the second, and so on. The order is
 stored in \code{x$meta$group_levels}.
 
+\strong{Groups and scenarios.} The note of the evidence-matrix print counts
+each individual once. If the same set of ids appears in every group, the
+groups are scenarios (the same individuals under several assumptions) and
+the print says, for example, "90 individuals in 2 scenarios". If ids repeat
+across some groups only, it says "43 individuals, 6 groups". If every
+individual is in one group only (subgroups such as study arms with distinct
+ids), it says "60 individuals in 2 groups". The counts are stored in
+\code{x$meta$n_unique_individuals} and \code{x$meta$groups_are_scenarios}. Ids that
+are reused across arms (for example 1 to 30 in each) cannot be told from
+scenarios; give individuals unique ids.
+
 With \code{id = NULL} and \code{.by}, every group is one case: \code{print()} then shows
 one table per MID with one row per group (without the evidence tier, which
 stays available in \code{\link[=get_individual_summary]{get_individual_summary()}}). For many groups, use
@@ -181,6 +192,10 @@ per outcome).
 \item \code{draw_col}: Name of the draw column.
 \item \code{group_cols}: Names of the \code{.by} columns (\code{character(0)} if none).
 \item \code{n_individuals}: Number of individuals (summed over \code{.by} groups).
+\item \code{n_unique_individuals} (individual, joint, cohort): Number of distinct ids;
+an individual in several \code{.by} groups counts once.
+\item \code{groups_are_scenarios} (individual, joint, cohort): \code{TRUE} if the same set
+of ids appears in every \code{.by} group.
 }
 
 Class-specific fields follow: \code{include_marginals} (joint) and \code{keep_draws}

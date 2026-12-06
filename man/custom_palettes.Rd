@@ -25,7 +25,7 @@ custom_palettes
 A collection of hand-picked, coordinated color palettes.
 These palettes are specifically designed for high-contrast, publication-ready
 data visualizations. Each palette has 7 colors to accommodate datasets with
-more categorical levels.
+more categorical levels. Used in Chapters 8 and 9 of the book (plot colors).
 }
 \examples{
 names(custom_palettes)

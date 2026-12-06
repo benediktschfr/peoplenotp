@@ -26,7 +26,12 @@
 #' several horizons and treatments, with each patient in only some groups),
 #' the print also counts each individual once and reports the groups
 #' separately: "43 individuals, 6 groups". The result is available as
-#' `$meta$groups_are_scenarios` and `$meta$n_unique_individuals`.
+#' `$meta$groups_are_scenarios` and `$meta$n_unique_individuals`. If every
+#' individual is in one group only (for example study arms with distinct ids),
+#' the groups are subgroups and the print says "60 individuals in 2 groups".
+#' Ids that are reused across arms (for example 1 to 30 in each) cannot be told
+#' from scenarios, so give individuals unique ids. [individual_certainty()] and
+#' [joint_certainty()] count individuals the same way.
 #'
 #' **Why per draw.** Individual posteriors are correlated through shared
 #' parameters (population mean, random-effect variances, residual variance).
@@ -471,6 +476,9 @@ cohort_certainty <- function(
 #' Number of distinct individuals in `data`
 #' @noRd
 n_unique_ids <- function(data, id_col) {
+  if (is.null(id_col)) {
+    return(NULL)
+  }
   length(unique(data[[id_col]]))
 }
 
@@ -481,6 +489,9 @@ n_unique_ids <- function(data, id_col) {
 #'
 #' @noRd
 same_ids_in_all_groups <- function(data, id_col, group_cols) {
+  if (is.null(id_col)) {
+    return(FALSE)
+  }
   if (length(group_cols) == 0L) {
     return(FALSE)
   }

@@ -424,6 +424,27 @@ polarity_segments <- function(better_is) {
   paste0(names(better_is), ": ", better_is, " is better")
 }
 
+#' Individual count and wording for prints with `.by` groups
+#'
+#' Counts unique ids. The same ids in every group are scenarios; ids repeated
+#' across only some groups give "N individuals, K groups"; disjoint groups give
+#' "N individuals in K groups".
+#' @noRd
+individual_counts <- function(meta, n_groups) {
+  n <- meta$n_individuals
+  scenarios <- FALSE
+  repeated <- FALSE
+  if (n_groups > 0L) {
+    unique_n <- meta$n_unique_individuals
+    scenarios <- isTRUE(meta$groups_are_scenarios)
+    repeated <- !scenarios && !is.null(unique_n) && unique_n < n
+    if (scenarios || repeated) {
+      n <- unique_n
+    }
+  }
+  list(n = n, scenarios = scenarios, repeated = repeated)
+}
+
 #' Number of individuals, with the number of `.by` groups if any
 #' @noRd
 individuals_text <- function(
@@ -748,6 +769,7 @@ evidence_matrix_lines <- function(x, selected_mids, format, digits, title, ...) 
     })
     n_groups <- nrow(keys)
   }
+  counts <- individual_counts(meta, n_groups)
 
   cells <- switch(
     format,
@@ -759,7 +781,7 @@ evidence_matrix_lines <- function(x, selected_mids, format, digits, title, ...) 
     groups,
     note = c(
       polarity_segments(meta$better_is),
-      individuals_text(meta$n_individuals, n_groups),
+      individuals_text(counts$n, n_groups, counts$scenarios, counts$repeated),
       cells,
       shown_text(length(mids), length(meta$mid))
     ),

@@ -24,7 +24,7 @@ Simulated maximum active shoulder flexion (degrees) of 50 patients with
 frozen shoulder (adhesive capsulitis), measured before (\code{"Pre"}) and after
 (\code{"Post"}) physical therapy. Higher values are better. The data are
 generated in \code{data-raw/datasets.R} with \code{set.seed(1775578562)}. Used in
-Chapters 3, 4, 12 and 13 of the book.
+Chapter 3 of the book and again in Chapter 12.
 }
 \details{
 \strong{Clinical context.} The book uses a Minimal Important Difference (MID) of

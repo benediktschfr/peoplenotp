@@ -4,7 +4,7 @@
 \name{peoplenotp-package}
 \alias{peoplenotp}
 \alias{peoplenotp-package}
-\title{peoplenotp: Clinical Certainty and Individual Meaningful Change Analysis}
+\title{peoplenotp: Probability of Meaningful Change for Individuals and Cohorts}
 \description{
 Summarizes posterior draws of individual (and cohort) change by how certain
 it is that the change is meaningful: beyond a Minimal Important Difference
@@ -60,7 +60,8 @@ Chapters 1 to 2 (\code{thesis}, \code{imposter}), 3 to 4 (\code{shoulder}, \code
 \code{\link[=individual_certainty]{individual_certainty()}}, \code{\link[=cohort_certainty]{cohort_certainty()}}, \code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}),
 5 to 6 (\code{burnout}, \code{espresso}), 7 to 8 (\code{misophonia}, \code{man_on_fire},
 \code{return_to_work}), 9 (\code{\link[=joint_certainty]{joint_certainty()}}, \code{athletes}), 10 (\code{cardiac_rehab}),
-11 (validation by simulation), and 12 to 13 (reporting, \code{placebo}). All
+11 (validation by simulation), and 12 to 13 (reporting, with \code{shoulder}
+again in 12, and \code{placebo}). All
 datasets except \code{placebo} (real data of Claus et al., 2020) are simulated in
 \code{data-raw/datasets.R}; each help page states the seed, the direction of the
 scale and the missing data.

@@ -4,7 +4,7 @@
 #' A collection of hand-picked, coordinated color palettes.
 #' These palettes are specifically designed for high-contrast, publication-ready
 #' data visualizations. Each palette has 7 colors to accommodate datasets with
-#' more categorical levels.
+#' more categorical levels. Used in Chapters 8 and 9 of the book (plot colors).
 #'
 #' @format A named list containing 9 vectors. Each vector contains 7 named hex color codes:
 #' \describe{
@@ -35,7 +35,7 @@
 #' Simulated data of 10,000 writers, each measured twice (`"Before"` and
 #' `"After"`) in long format: the number of words written. More words are
 #' better. The data are generated in `data-raw/datasets.R` with
-#' `set.seed(1775575805)`. Used in Chapters 1 and 13 of the book.
+#' `set.seed(1775575805)`. Used in Chapter 1 of the book.
 #'
 #' @details
 #' Data generating process: baseline words are normal with mean 600 and
@@ -103,7 +103,7 @@
 #' frozen shoulder (adhesive capsulitis), measured before (`"Pre"`) and after
 #' (`"Post"`) physical therapy. Higher values are better. The data are
 #' generated in `data-raw/datasets.R` with `set.seed(1775578562)`. Used in
-#' Chapters 3, 4, 12 and 13 of the book.
+#' Chapter 3 of the book and again in Chapter 12.
 #'
 #' @details
 #' **Clinical context.** The book uses a Minimal Important Difference (MID) of
@@ -144,7 +144,7 @@
 #' Questionnaire-9 (PHQ-9) for 150 patients, before (`"pre"`) and after
 #' (`"post"`) a clinical intervention. Lower scores are better. The data are
 #' generated in `data-raw/datasets.R` with `set.seed(1777294530)`. Used in
-#' Chapters 3, 4 and 13 of the book.
+#' Chapter 3 of the book (described again in Chapter 4).
 #'
 #' @details
 #' **Scoring.** The PHQ-9 has nine items, each scored 0 (not at all), 1
@@ -180,7 +180,7 @@
 #' Simulated longitudinal data of 60 people in a trial with two arms (30 on a
 #' waitlist, 30 in an intervention), measured with the Emotional Exhaustion
 #' Inventory (EEI). Lower scores are better. The data are generated in
-#' `data-raw/datasets.R` with `set.seed(1776172078)`. Used in Chapters 5, 6 and
+#' `data-raw/datasets.R` with `set.seed(1776172078)`. Used in Chapter 5 of the book.
 #' 13 of the book.
 #'
 #' @details
@@ -227,8 +227,7 @@
 #' with an intervention that starts in week 2, together with age and habitual
 #' espresso consumption. Higher energy is better. The data are generated in
 #' `data-raw/datasets.R` with `set.seed(2294)`, a seed chosen by a documented
-#' search (see the comment in the script). Used in Chapter 6 of the book (and
-#' mentioned in Chapters 7 and 13).
+#' search (see the comment in the script). Used in Chapter 6 of the book.
 #'
 #' @details
 #' There is a single arm: espresso is a moderator of the change, not a

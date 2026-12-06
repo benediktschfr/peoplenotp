@@ -544,3 +544,31 @@ test_that("ids shared by some groups are counted once, with a comma", {
   expect_false(grepl("16 individuals", out))
   expect_snapshot(print(x))
 })
+
+test_that("the evidence matrix print counts unique ids with .by", {
+  d <- make_print_draws()
+  note <- function(x) paste(capture.output(print(x)), collapse = " ")
+
+  scen <- dplyr::bind_rows(
+    dplyr::mutate(d, scenario = "Optimistic"),
+    dplyr::mutate(d, .epred = .epred + 3, scenario = "Pessimistic")
+  )
+  x <- individual_certainty(scen, mid = 10, .by = scenario, better_is = "lower")
+  expect_true(x$meta$groups_are_scenarios)
+  expect_match(note(x), "12 individuals in 2 scenarios")
+  expect_false(grepl("24 individuals", note(x)))
+
+  y <- individual_certainty(d, mid = 10, .by = group, better_is = "lower")
+  expect_false(y$meta$groups_are_scenarios)
+  expect_match(note(y), "12 individuals in 2 groups")
+
+  ids <- unique(d$id)
+  overlap <- dplyr::bind_rows(
+    dplyr::mutate(d[d$id %in% ids[1:8], ], grp = "A"),
+    dplyr::mutate(d[d$id %in% ids[5:12], ], grp = "B")
+  )
+  z <- individual_certainty(overlap, mid = 10, .by = grp, better_is = "lower")
+  expect_identical(z$meta$n_unique_individuals, 12L)
+  expect_match(note(z), "12 individuals, 2 groups")
+  expect_false(grepl("16 individuals", note(z)))
+})

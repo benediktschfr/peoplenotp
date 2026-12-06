@@ -1,4 +1,4 @@
-#' peoplenotp: Clinical Certainty and Individual Meaningful Change Analysis
+#' peoplenotp: Probability of Meaningful Change for Individuals and Cohorts
 #'
 #' @description
 #' Summarizes posterior draws of individual (and cohort) change by how certain
@@ -46,7 +46,8 @@
 #' [individual_certainty()], [cohort_certainty()], [get_sensitivity_grid()]),
 #' 5 to 6 (`burnout`, `espresso`), 7 to 8 (`misophonia`, `man_on_fire`,
 #' `return_to_work`), 9 ([joint_certainty()], `athletes`), 10 (`cardiac_rehab`),
-#' 11 (validation by simulation), and 12 to 13 (reporting, `placebo`). All
+#' 11 (validation by simulation), and 12 to 13 (reporting, with `shoulder`
+#' again in 12, and `placebo`). All
 #' datasets except `placebo` (real data of Claus et al., 2020) are simulated in
 #' `data-raw/datasets.R`; each help page states the seed, the direction of the
 #' scale and the missing data.

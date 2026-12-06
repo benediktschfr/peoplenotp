@@ -192,6 +192,10 @@ per outcome).
 \item \code{draw_col}: Name of the draw column.
 \item \code{group_cols}: Names of the \code{.by} columns (\code{character(0)} if none).
 \item \code{n_individuals}: Number of individuals (summed over \code{.by} groups).
+\item \code{n_unique_individuals} (individual, joint, cohort): Number of distinct ids;
+an individual in several \code{.by} groups counts once.
+\item \code{groups_are_scenarios} (individual, joint, cohort): \code{TRUE} if the same set
+of ids appears in every \code{.by} group.
 }
 
 Class-specific fields follow: \code{include_marginals} (joint) and \code{keep_draws}

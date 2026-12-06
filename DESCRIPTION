@@ -1,20 +1,20 @@
 Package: peoplenotp
-Title: Clinical Certainty and Individual Meaningful Change Analysis
+Title: Probability of Meaningful Change for Individuals and Cohorts
 Version: 0.0.0.9000
 Authors@R: 
     person("Benedikt", "Schäfer",
            email = "benediktclaus@outlook.com",
            role = c("aut", "cre"))
-Description: Evaluate clinical certainty and practical significance for
-    individual change trajectories and group-level interventions.
-    Facilitates Region of Practical Equivalence (ROPE) and Minimal
-    Important Difference (MID) evaluations using Bayesian posterior
-    distributions generated via 'tidybayes' or empirical longitudinal data.
-    Provides functions to calculate univariate and joint individual-level
-    clinical certainty classifications, compute sensitivity heatmaps across
-    threshold sequences, and visualize model diagnostics and clinical
-    boundaries with custom 'ggplot2' geoms, palettes, and publication-ready
-    themes.
+Description: Summarizes posterior draws of change by the probability of
+    meaningful change: for each individual, how likely it is that the true
+    change lies beyond a Minimal Important Difference (MID) in the direction
+    of improvement, inside the Region of Practical Equivalence (ROPE), or
+    beyond the MID in the direction of deterioration. Works with draws from
+    Bayesian models, e.g. via 'tidybayes'. Provides individual and joint
+    (several outcomes) certainty with evidence tiers, cohort-level shares of
+    improved, unchanged and deteriorated individuals with credible intervals,
+    sensitivity grids across MIDs, and 'ggplot2' plots, geoms, palettes and a
+    theme for the results. Accompanies the book "People, Not p-Values".
 License: MIT + file LICENSE
 URL: https://github.com/benediktschfr/peoplenotp
 BugReports: https://github.com/benediktschfr/peoplenotp/issues
