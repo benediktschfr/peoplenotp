@@ -16,6 +16,14 @@
 #' individuals from the random-effects distribution, which this function does
 #' not do.
 #'
+#' **Groups and scenarios.** `.by` can hold subgroups (different individuals in
+#' each group) or scenarios (the same individuals in every group, for example
+#' the same patients under two assumptions). If the same set of ids appears in
+#' every group, the groups are treated as scenarios: the print counts each
+#' individual once and says, for example, "90 individuals in 2 scenarios"
+#' instead of "180 individuals in 2 groups". The result is available as
+#' `$meta$groups_are_scenarios` and `$meta$n_unique_individuals`.
+#'
 #' **Why per draw.** Individual posteriors are correlated through shared
 #' parameters (population mean, random-effect variances, residual variance).
 #' Computing the share within each draw and summarizing afterwards propagates
@@ -437,6 +445,12 @@ cohort_certainty <- function(
     group_cols = group_cols,
     group_levels = group_levels(ungrouped_data, group_cols),
     n_individuals = sum(n_ind_grp),
+    n_unique_individuals = n_unique_ids(ungrouped_data, id_name),
+    groups_are_scenarios = same_ids_in_all_groups(
+      ungrouped_data,
+      id_name,
+      group_cols
+    ),
     keep_draws = keep_draws
   ))
 
@@ -449,3 +463,30 @@ cohort_certainty <- function(
     class = c("pnp_cohort_certainty", "pnp_certainty")
   )
 }
+
+#' Number of distinct individuals in `data`
+#' @noRd
+n_unique_ids <- function(data, id_col) {
+  length(unique(data[[id_col]]))
+}
+
+#' Does the same set of ids appear in every `.by` group?
+#'
+#' Then the groups are scenarios (the same individuals analysed under several
+#' conditions), not subgroups.
+#'
+#' @noRd
+same_ids_in_all_groups <- function(data, id_col, group_cols) {
+  if (length(group_cols) == 0L) {
+    return(FALSE)
+  }
+  key <- do.call(
+    paste,
+    c(lapply(group_cols, function(col) as.character(data[[col]])), sep = "\r")
+  )
+  sets <- lapply(split(as.character(data[[id_col]]), key), function(i) {
+    sort(unique(i))
+  })
+  length(sets) > 1L && all(vapply(sets[-1], identical, logical(1), sets[[1]]))
+}
+

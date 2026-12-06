@@ -98,12 +98,15 @@ test_that("the interval label follows the ci of the result", {
     ci = 0.8
   )
   labs <- ggplot2::get_labs(plot(joint))
-  expect_identical(labs$x, ".epred (Posterior Median & 80% CrI)")
-  expect_identical(labs$y, "y2 (Posterior Median & 80% CrI)")
+  expect_identical(labs$x, ".epred")
+  expect_identical(labs$y, "y2")
+  expect_identical(labs$caption, "Points: posterior medians. Bars: 80% CrI.")
   expect_identical(
-    ggplot2::get_labs(plot(joint, show_interval = FALSE))$x,
-    ".epred (Posterior Median)"
+    ggplot2::get_labs(plot(joint, show_interval = FALSE))$caption,
+    "Points: posterior medians."
   )
+  custom <- ggplot2::get_labs(plot(joint, x_lab = "A", y_lab = "B"))
+  expect_null(custom$caption)
 
   ind975 <- individual_certainty(d, mid = 15, better_is = "lower", ci = 0.975)
   expect_match(ggplot2::get_labs(plot(ind975))$x, "97.5% CrI", fixed = TRUE)

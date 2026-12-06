@@ -5,36 +5,41 @@
 \alias{imposter}
 \title{Simulated Imposter Syndrome Study: The "Own Your Code" Intervention}
 \format{
-A data frame (tibble) with 100 rows and 3 columns:
+A tibble with 100 rows (50 individuals x 2 waves) and 3 variables:
 \describe{
-\item{id}{A unique integer identifier for each of the 50 bootcamp participants.}
-\item{measurement}{A character string indicating the time of measurement.
-Can be either \code{"pre"} (baseline score before the intervention) or
-\code{"post"} (score after completing the "Own Your Code" mentorship program).}
-\item{imposter_score}{A numeric value between 0 and 100 representing the severity
-of the imposter syndrome.}
+\item{id}{Participant identifier, integer, 1 to 50.}
+\item{measurement}{Character, \code{"pre"} (before) or \code{"post"} (after the
+program). Not a factor.}
+\item{imposter_score}{Imposter syndrome score, 0 to 100. Lower is
+better.}
 }
 }
 \source{
-Simulated data generated for software demonstration and educational purposes.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
 imposter
 }
 \description{
-A simulated dataset containing pre- and post-intervention imposter syndrome
-scores for 50 junior developers participating in a fictional data science bootcamp.
+Simulated pre and post imposter syndrome scores of 50 junior developers in
+a fictional data science bootcamp. Lower scores are better. The data are
+generated in \code{data-raw/datasets.R} with \code{set.seed(1775576764)}. Used in
+Chapter 2 of the book.
 }
 \details{
-In a highly competitive (but entirely fictional) 12-week intensive tech bootcamp
-called "DataNinjas", many junior developers experienced severe self-doubt and
-performance anxiety. To combat this, the bootcamp organizers introduced a 4-week
-psychological resilience and mentorship program named "Own Your Code".
+In the fictional 12-week bootcamp "DataNinjas", a 4-week resilience and
+mentorship program called "Own Your Code" was introduced. Imposter syndrome
+is measured on a fictional scale from 0 to 100, where higher values mean
+stronger feelings of being a fraud, so lower is better.
 
-This dataset simulates the evaluation of that program. Imposter syndrome was measured
-using a fictional 100-point scale, where higher values indicate stronger feelings of
-being a fraud. Measurements were taken right before the intervention (\code{pre}) and
-immediately after its conclusion (\code{post}). The underlying simulation assumes the
-intervention was highly successful, reducing the average imposter score by roughly 15 points.
+Data generating process: pre scores are normal with mean 70 and SD 10; the
+true change is normal with mean -15 and SD 12; post is pre plus change. All
+scores are clipped to the range 0 to 100 (no observed score is at a bound;
+observed range 3.4 to 91.9). The observed means are 70.3 (pre) and 53.2
+(post). There is a single group, there are no missing values, and the data
+do not support causal claims about the program.
+}
+\examples{
+head(imposter)
 }
 \keyword{datasets}

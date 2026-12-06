@@ -5,47 +5,57 @@
 \alias{espresso}
 \title{Simulated Morning Energy and Espresso Data}
 \format{
-A data frame (tibble) with 200 rows (50 patients x 4 weeks) and 6 variables:
+A tibble with 200 rows (50 people x 4 weeks) and 6 variables:
 \describe{
-\item{id}{Unique identifier for the patient (1 to 50).}
-\item{age}{Age of the patient in years (approx. 20 to 60).}
-\item{espresso}{Habitual daily espresso consumption (0 to 4).}
-\item{week}{Week of measurement (0, 1, 2, 3).}
-\item{is_post}{Binary indicator for the intervention phase (0 = weeks 0-1, 1 = weeks 2-3).}
-\item{morning_energy}{Observed (measured) energy score including realistic measurement noise.}
+\item{id}{Person identifier, integer, 1 to 50.}
+\item{age}{Age in years (21 to 60).}
+\item{espresso}{Habitual espresso cups per day, integer, 0 to 4.}
+\item{week}{Week of measurement, 0, 1, 2 or 3.}
+\item{is_post}{Intervention phase: 0 for weeks 0 and 1, 1 for weeks 2 and
+3.}
+\item{morning_energy}{Observed morning energy score including
+measurement noise. Higher is better.}
 }
 }
 \source{
-Simulated dataset for methodological demonstrations.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
-data(espresso)
+espresso
 }
 \description{
-A clean, simulated longitudinal dataset designed to demonstrate hierarchical Bayesian models,
-"smart shrinkage", and clinical certainty. It tracks the morning energy levels
-of 50 patients over 4 weeks, with an intervention starting in week 2.
+Simulated morning energy scores of 50 people over 4 weeks (weeks 0 to 3),
+with an intervention that starts in week 2, together with age and habitual
+espresso consumption. Higher energy is better. The data are generated in
+\code{data-raw/datasets.R} with \code{set.seed(2294)}, a seed chosen by a documented
+search (see the comment in the script). Used in Chapter 6 of the book (and
+mentioned in Chapters 7 and 13).
 }
 \details{
-The dataset was generated to illustrate how contextual knowledge (e.g., espresso
-consumption) can help accurately estimate the true effect of an intervention when
-dealing with highly noisy measurements.
+There is a single arm: espresso is a moderator of the change, not a
+treatment. The energy score is read as a 0 to 100 scale (higher is better);
+observed values range from 12.4 to 70.5. The book uses a Minimal Important
+Difference (MID) of 5 points, so the ROPE is \verb{[-5, 5]}.
 
-While the underlying data generation process includes individual baseline deviations
-and varying intervention effects, this dataset only exposes the observed variables.
-A naive model might be easily confused by the measurement noise (SD = 4), whereas a
-hierarchical model can reveal the underlying structure through shrinkage.
-
-For clinical decision making, a \strong{Minimal Important Difference (MID)}
-of 5 points is assumed, resulting in a \strong{Region of Practical Equivalence (ROPE)}
-of \code{[-5, 5]}.
+\strong{Data generating process.} The generator in the script does the
+following for every person i and week:
 \itemize{
-\item \strong{Clinical Success:} An increase in energy of > 5 points.
-Patients consuming 0 to 2 espressos exceed this threshold in the true data generation process,
-while patients consuming 3 or 4 espressos experience no clinically relevant improvement in reality.
+\item Baseline energy is \code{60 - 0.5 * age - 1.5 * espresso + u0}, with \code{u0}
+normal (mean 0, SD 8).
+\item From week 2 on (\code{is_post = 1}) the true effect \code{12 - 3 * espresso + u1}
+is added, with \code{u1} normal (mean 0, SD 1). So the true effect is 12
+points for 0 cups, 9 for 1, 6 for 2, 3 for 3 and 0 for 4 cups: people
+with 0 to 2 cups improve by more than the MID, people with 3 or 4 cups
+do not.
+\item Measurement noise is normal with SD 4.
 }
+
+Age is uniform between 20 and 60 (rounded), and espresso is drawn uniformly
+from 0 to 4 cups (observed counts: 17, 9, 7, 6 and 11 people for 0 to 4).
+The true effects and individual deviations are not part of the data. There
+are no missing values.
 }
 \examples{
-data(espresso)
+head(espresso)
 }
 \keyword{datasets}

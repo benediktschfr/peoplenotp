@@ -24,7 +24,31 @@ resolve_font_family <- function(family) {
     c(systemfonts::system_fonts()$family, systemfonts::registry_fonts()$family),
     error = function(e) character(0)
   )
-  if (family %in% known) family else ""
+  if (!family %in% known) {
+    return("")
+  }
+  # Windows GDI devices (windows(), png(type = "windows"), the RStudio and
+  # Positron devices on some setups) look up families in the R font database
+  # and warn about every string if the family is not registered there.
+  if (
+    .Platform$OS.type == "windows" &&
+      !family %in% names(grDevices::windowsFonts())
+  ) {
+    registered <- tryCatch(
+      {
+        do.call(
+          grDevices::windowsFonts,
+          stats::setNames(list(grDevices::windowsFont(family)), family)
+        )
+        TRUE
+      },
+      error = function(e) FALSE
+    )
+    if (!registered) {
+      return("")
+    }
+  }
+  family
 }
 
 #' Custom ggplot2 theme for the peoplenotp project

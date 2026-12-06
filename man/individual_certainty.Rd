@@ -2,7 +2,7 @@
 % Please edit documentation in R/certainty-individual.R
 \name{individual_certainty}
 \alias{individual_certainty}
-\title{Evaluate individual-level Bayesian clinical certainty across MID thresholds}
+\title{Probability of meaningful change for each individual across MID thresholds}
 \usage{
 individual_certainty(
   data,
@@ -146,6 +146,18 @@ systematic part of the model only:
 individual_certainty(draws, id = NULL, value = .epred, mid = 2, better_is = "lower")
 }\if{html}{\out{</div>}}
 }
+\section{What the output is, and is not}{
+
+\code{improvement_prob}, \code{rope_prob} and \code{deterioration_prob} are probabilities
+that the change of an individual lies beyond the MID (improvement), inside
+the ROPE, or beyond the MID in the other direction, given the model, the
+prior, and the MID. They are not the probability that the treatment caused
+the change. For a single arm or a pre-post design without a control, a causal
+reading is not supported: the change can also reflect regression to the
+mean, time, or expectation. "Certainty" refers only to thresholds on these
+probabilities (the evidence tiers and \code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}).
+}
+
 \section{Metadata}{
 
 All result objects (classes \code{"pnp_individual_certainty"},

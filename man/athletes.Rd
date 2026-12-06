@@ -5,52 +5,55 @@
 \alias{athletes}
 \title{Simulated Multivariate Athlete Performance Data}
 \format{
-A data frame (tibble) with 360 rows (60 athletes x 2 phases x 3 replicates) and 5 variables:
+A tibble with 360 rows (60 athletes x 2 phases x 3 replicates) and
+5 variables:
 \describe{
-\item{id}{Unique identifier for the athlete (1 to 60).}
-\item{phase}{Binary indicator for the phase (0 = Pre-camp, 1 = Post-camp).}
-\item{measurement}{Index of the repeated measurement within the phase (1, 2, or 3).}
-\item{strength}{Observed physical strength score, including measurement noise.}
-\item{anxiety}{Observed performance anxiety score, including measurement noise.}
+\item{id}{Athlete identifier, integer, 1 to 60.}
+\item{phase}{Numeric, 0 (before the camp) or 1 (after the camp).}
+\item{measurement}{Replicate within the phase, integer, 1, 2 or 3.}
+\item{strength}{Observed physical strength, including measurement noise.
+Higher is better.}
+\item{anxiety}{Observed performance anxiety, including measurement
+noise. Lower is better.}
 }
 }
 \source{
-Simulated dataset for methodological demonstrations of multivariate models.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
-data(athletes)
+athletes
 }
 \description{
-A simulated longitudinal dataset of 60 athletes measuring physical strength
-and performance anxiety before and after a specialized training camp.
-It is specifically designed to demonstrate multivariate hierarchical models
-and the recovery of correlated random effects.
+Simulated strength and performance anxiety of 60 athletes, each measured 3
+times before (\code{phase = 0}) and 3 times after (\code{phase = 1}) a training camp.
+Higher strength is better; lower anxiety is better. The data are generated
+in \code{data-raw/datasets.R} with \code{set.seed(1775757656)} (using
+\code{faux::rnorm_multi()}). Used in Chapter 9 of the book, for joint
+(two-outcome) certainty.
 }
 \details{
-This dataset illustrates a common challenge in sports psychology and biostatistics:
-modeling two distinct but interacting outcomes simultaneously. The training camp
-aims to increase physical strength while decreasing performance anxiety.
+The camp aims to raise strength and lower anxiety, so the two outcomes
+have opposite directions (\code{better_is = c("higher", "lower")}). The book
+uses Minimal Important Differences of 20 for strength and 15 for anxiety
+(anxiety on a 0 to 100 scale).
 
-Key features of the simulation:
+\strong{Data generating process.}
 \itemize{
-\item \strong{Correlated True Effects:} At the latent level, there is a strong
-negative correlation (\eqn{r = -0.75}) between an athlete's treatment response
-for anxiety and strength. Athletes who experience a larger drop in anxiety
-tend to see a greater gain in strength.
-\item \strong{Repeated Measurements:} To accurately recover this true correlation,
-daily measurement noise must be separated from true individual differences.
-Therefore, each athlete is measured 3 times before the camp and 3 times after.
-\item \strong{Measurement Noise:} The observed scores fluctuate around the
-true latent scores due to realistic daily variance (SD = 8 for strength,
-SD = 4 for anxiety).
+\item Each athlete has a true camp effect on strength (mean +30, SD 18) and on
+anxiety (mean -20, SD 12). The generator draws the two effects with a
+correlation of -0.75, so athletes who lose more anxiety tend to gain more
+strength. In the data, the correlation of the two person-level changes
+(mean after minus mean before, over the 3 replicates) is about -0.80.
+\item Baselines are normal (strength: mean 180, SD 10; anxiety: mean 60, SD 5).
+\item Each measurement adds noise (SD 8 for strength, SD 4 for anxiety), which
+is why replicates are needed to separate true differences from noise.
 }
 
-A naive correlation of simple difference scores will underestimate the true
-relationship due to measurement error (attenuation). A multivariate mixed
-model uses the replicate measurements to partial out the noise and recover
-the true correlation of the random slopes.
+Scores are not clipped (observed strength 141 to 267, anxiety 8 to 77).
+The true effects are not part of the data. There is one group and there
+are no missing values.
 }
 \examples{
-data(athletes)
+head(athletes)
 }
 \keyword{datasets}

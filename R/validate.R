@@ -296,6 +296,7 @@ error_types <- c(
   # Plot arguments
   bad_type = "Unknown plot `type`.",
   bad_direction = "Unknown sensitivity `direction`.",
+  bad_plot_argument = "Unknown, removed, or unnamed argument in `...` of a plot method.",
   bad_palette_mode = "`options(peoplenotp.palette)` is not \"default\" or \"grayscale\".",
   bad_color_by = "Unknown `color_by` variable.",
   bad_palette = "Unknown `palette`.",

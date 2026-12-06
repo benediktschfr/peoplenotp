@@ -27,6 +27,30 @@
 #'    [plot_ppc()] and [plot_trace()] for model checks; [geom_rope()],
 #'    [geom_rops()], and [theme_peoplenotp()] for your own figures.
 #'
+#' @section Several outcomes:
+#' [joint_certainty()] gives the probability that all outcomes improve (or stay
+#' inside the ROPE, or deteriorate) together, per individual.
+#' `cohort_certainty(values = c(a, b), ...)` gives the same joint proportions
+#' for the cohort (improvement, ROPE, deterioration, and mixed results), with
+#' one `mid` and one `better_is` per outcome. Proportions refer to the
+#' individuals in the data, not to future patients.
+#'
+#' @section What the output means:
+#' All probabilities are probabilities of meaningful change given the model,
+#' the prior and the MID, not the probability that a treatment caused the
+#' change; see [individual_certainty()].
+#'
+#' @section The book and the datasets:
+#' The package accompanies the book "People, Not p-Values" (Chapters 1 to 13):
+#' Chapters 1 to 2 (`thesis`, `imposter`), 3 to 4 (`shoulder`, `phq_9`,
+#' [individual_certainty()], [cohort_certainty()], [get_sensitivity_grid()]),
+#' 5 to 6 (`burnout`, `espresso`), 7 to 8 (`misophonia`, `man_on_fire`,
+#' `return_to_work`), 9 ([joint_certainty()], `athletes`), 10 (`cardiac_rehab`),
+#' 11 (validation by simulation), and 12 to 13 (reporting, `placebo`). All
+#' datasets except `placebo` (real data of Claus et al., 2020) are simulated in
+#' `data-raw/datasets.R`; each help page states the seed, the direction of the
+#' scale and the missing data.
+#'
 #' @section Polarity:
 #' `better_is` is required in every certainty function: `"lower"` if lower
 #' values are better, `"higher"` if higher values are better (one value per

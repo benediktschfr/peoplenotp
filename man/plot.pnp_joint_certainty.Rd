@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot-certainty.R
 \name{plot.pnp_joint_certainty}
 \alias{plot.pnp_joint_certainty}
-\title{Plot a 2D Joint Clinical Certainty or Sensitivity Plot for \code{pnp_joint_certainty} objects}
+\title{Plot a 2D Joint Scatter or Sensitivity Plot for \code{pnp_joint_certainty} objects}
 \usage{
 \method{plot}{pnp_joint_certainty}(
   x,
@@ -80,8 +80,10 @@ highlights the 2D target quadrant of joint improvement via \code{\link[=geom_rop
 the joint plot (default \code{0.4}).}
 
 \item{x_lab}{Optional string controlling the x-axis label. For
-\code{type = "scatter"} the default is \code{"<outcome> (Posterior Median & 95\% CrI)"},
-with the level of the \code{ci} of \code{\link[=joint_certainty]{joint_certainty()}}.}
+\code{type = "scatter"} the default is the outcome name only (long titles are
+cut off); a caption states "Points: posterior medians. Bars: 95\% CrI.",
+with the level of the \code{ci} of \code{\link[=joint_certainty]{joint_certainty()}}. The caption is dropped
+when both \code{x_lab} and \code{y_lab} are given.}
 
 \item{y_lab}{Optional string controlling the y-axis label.}
 
@@ -89,25 +91,53 @@ with the level of the \code{ci} of \code{\link[=joint_certainty]{joint_certainty
 \code{.by} grouping columns in \code{x$meta$group_cols}, facets the plot via
 \code{\link[ggplot2:facet_wrap]{ggplot2::facet_wrap()}}.}
 
-\item{...}{Additional arguments passed to \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}} (for
-\code{type = "scatter"}) or \code{\link[ggplot2:geom_tile]{ggplot2::geom_tile()}} (for \code{type = "sensitivity"}).}
+\item{...}{Aesthetics passed to \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}} (for
+\code{type = "scatter"}) or \code{\link[ggplot2:geom_tile]{ggplot2::geom_tile()}} (for \code{type = "sensitivity"}),
+for example \code{colour} or \code{shape}. Only named aesthetics are accepted; any
+other name, including a former argument name, is an error, see the table
+below.}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} object.
 }
 \description{
-Visualizes joint individual-level Bayesian clinical certainty as either:
+Visualizes the joint probabilities of meaningful change as either:
 \itemize{
 \item \strong{\code{type = "scatter"} (default):} A 2D joint clinical scatter plot displaying
 posterior medians and credible intervals for two outcomes on the x- and
 y-axes, overlaid with a 2D ROPE rectangle via \code{\link[=geom_rope]{geom_rope()}} and an optional
 2D Region of Practical Significance target quadrant via \code{\link[=geom_rops]{geom_rops()}}.
-\item \strong{\code{type = "sensitivity"}:} A 2D clinical certainty sensitivity heatmap
+\item \strong{\code{type = "sensitivity"}:} A 2D certainty sensitivity heatmap
 (\code{geom_tile()}) across joint \code{mid} steps on the x-axis and probability
 \code{thresholds} on the y-axis, where tile fill represents the proportion of
-individuals meeting joint clinical certainty.
+individuals whose joint probability of meaningful change reaches the threshold.
 }
 }
+\section{Supported arguments}{
+
+Arguments are checked. A name that is not listed (or a former name) raises an error of class \code{peoplenotp_error_bad_plot_argument} that names the argument and, for a former name, the new one. The default shown is the first choice where several are allowed.\tabular{lll}{
+   Argument \tab Default \tab Former name \cr
+   \code{type} \tab \code{"scatter"} \tab  \cr
+   \code{mid_select} \tab \code{NULL} \tab  \cr
+   \code{outcomes_select} \tab \code{NULL} \tab  \cr
+   \code{color_by} \tab \code{"signed_certainty"} \tab  \cr
+   \code{thresholds} \tab \code{seq(0.5, 0.99, by = 0.01)} \tab  \cr
+   \code{direction} \tab \code{"both"} \tab \code{outcome} \cr
+   \code{palette} \tab \code{"Temps"} \tab \code{color_palette} \cr
+   \code{show_interval} \tab \code{TRUE} \tab \code{show_ci} \cr
+   \code{show_rops} \tab \code{TRUE} \tab  \cr
+   \code{point_size} \tab \code{2} \tab  \cr
+   \code{alpha} \tab \code{1} \tab \code{point_alpha} \cr
+   \code{interval_alpha} \tab \code{0.4} \tab  \cr
+   \code{x_lab} \tab \code{NULL} \tab  \cr
+   \code{y_lab} \tab \code{NULL} \tab  \cr
+   \code{facet} \tab \code{TRUE} \tab  \cr
+}
+
+
+\code{...} takes only aesthetics of \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}} (volcano and scatter: \code{colour}, \code{shape}, \code{stroke}, \code{fill}) or \code{\link[ggplot2:geom_tile]{ggplot2::geom_tile()}} (sensitivity: \code{colour}, \code{linewidth}, \code{linetype}, \code{width}). Size, opacity and fill have their own arguments.
+}
+
 \examples{
 set.seed(1357)
 draws_df <- tibble::tibble(

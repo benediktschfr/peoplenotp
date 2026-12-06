@@ -2,7 +2,7 @@
 % Please edit documentation in R/certainty-joint.R
 \name{joint_certainty}
 \alias{joint_certainty}
-\title{Evaluate joint individual-level Bayesian clinical certainty across multiple outcomes}
+\title{Joint probability of meaningful change across several outcomes}
 \usage{
 joint_certainty(
   data,
@@ -119,7 +119,7 @@ Computes outcome-specific posterior medians, credible intervals, and
 marginal Probabilities of Direction (\verb{pd_<outcome>}), alongside joint
 posterior probabilities (\code{joint_pd}, \code{joint_rope_prob},
 \code{joint_improvement_prob}, \code{joint_deterioration_prob}), \code{directed_certainty},
-\code{signed_certainty}, ordered Makowski evidence tiers (\code{makowski_tier}), and an
+\code{signed_certainty}, ordered Makowski evidence tiers (\code{makowski_tier}), and a
 joint evidence matrix (the number of individuals per evidence tier and joint
 MID), optionally stratified by \code{.by} grouping variables.
 }

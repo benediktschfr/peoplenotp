@@ -130,3 +130,50 @@ whether a plain replacement is safe, is listed in
   context-aware model (at least 97.5%). Seed 2294 has 6 such participants (ids 4, 6,
   12, 24, 31, 41); the next best seed has 4. The data-generating process is
   unchanged; only the random draws differ.
+
+## Second follow-up round (book chapters 9 to 13)
+
+* `plot()` for individual and joint results checks the named arguments in
+  `...`. An unknown, removed, reserved, or unnamed argument is an error of
+  class `peoplenotp_error_bad_plot_argument` that names the argument and, for
+  a former name, the new one (`outcome` to `direction`, `point_alpha` to
+  `alpha`, `color_palette` to `palette`, `show_ci` to `show_interval`).
+  Previously such names reached `geom_point()` / `geom_tile()` and only
+  produced the ggplot warning "Ignoring unknown parameters", so the figure was
+  wrong without an error. `...` is for geom aesthetics only (`colour`, `shape`,
+  `stroke`, `fill` for points; `colour`, `linewidth`, `linetype`, `width` for
+  tiles). The help pages of both methods have a table of the arguments with
+  defaults and former names, generated from the same table.
+* Joint scatter plot: the default axis titles are the outcome names only; the
+  interval wording moved into a caption ("Points: posterior medians. Bars: 95%
+  CrI."), because long titles were cut off.
+* Joint single-case print: lines break only between fields, so `PD =` and the
+  value stay together.
+* Cohort print: if the same individuals appear in every `.by` group, the groups
+  are scenarios, and the note counts each individual once ("90 individuals in
+  2 scenarios" instead of "180 individuals in 2 groups"). New
+  `x$meta$groups_are_scenarios` and `x$meta$n_unique_individuals`.
+* Fonts: an installed font that is not known to the R font database of Windows
+  graphics devices is registered with `grDevices::windowsFonts()`, which stops
+  the warning "font family not found in Windows font database" in
+  `windows()`, `png(type = "windows")` and similar devices; an unknown font
+  falls back to the default family without a warning on every device.
+* Documentation: typo fixes ("an joint evidence matrix"); "certainty" is used
+  only for thresholds, otherwise "probability of meaningful change";
+  `?individual_certainty` says what the output is and is not (not the
+  probability that the treatment caused the change; no causal reading for a
+  single arm or a pre-post design); `?cohort_certainty` documents scenario
+  groups; `?peoplenotp` and the README refer to Chapters 1 to 13 and describe
+  `cohort_certainty(values = )`.
+* Datasets: every help page was checked against the data and the book. All
+  simulated datasets say so in the first line and give the seed and
+  `data-raw/datasets.R`. Corrections: `placebo` (citation Claus, Scherbaum and
+  Bonnet, doi 10.1159/000505855; PA is "placebo amplification"; 20 TAU and 23
+  PA; 3 patients observed only at intake; BDI-II 0 to 63, lower is better;
+  direction of `shaps`), `return_to_work` (`size = 2`, upper bound 31, not 100
+  and 32), `cardiac_rehab` (activity rises on average, gaps are not permanent
+  dropout, 162 of 1,080 values missing), `athletes` (designed correlation -0.75,
+  observed person-level correlation about -0.8), `thesis` (MID 100 words in the
+  book), `burnout`, `espresso`, `misophonia`, `man_on_fire`, `shoulder`,
+  `phq_9`, `imposter`. The label of `phq_9$time` read "Meassurement" and is now
+  "Measurement"; no values changed.

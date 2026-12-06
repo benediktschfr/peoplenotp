@@ -36,6 +36,36 @@ tibbles.
 }
 }
 
+\section{Several outcomes}{
+
+\code{\link[=joint_certainty]{joint_certainty()}} gives the probability that all outcomes improve (or stay
+inside the ROPE, or deteriorate) together, per individual.
+\code{cohort_certainty(values = c(a, b), ...)} gives the same joint proportions
+for the cohort (improvement, ROPE, deterioration, and mixed results), with
+one \code{mid} and one \code{better_is} per outcome. Proportions refer to the
+individuals in the data, not to future patients.
+}
+
+\section{What the output means}{
+
+All probabilities are probabilities of meaningful change given the model,
+the prior and the MID, not the probability that a treatment caused the
+change; see \code{\link[=individual_certainty]{individual_certainty()}}.
+}
+
+\section{The book and the datasets}{
+
+The package accompanies the book "People, Not p-Values" (Chapters 1 to 13):
+Chapters 1 to 2 (\code{thesis}, \code{imposter}), 3 to 4 (\code{shoulder}, \code{phq_9},
+\code{\link[=individual_certainty]{individual_certainty()}}, \code{\link[=cohort_certainty]{cohort_certainty()}}, \code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}),
+5 to 6 (\code{burnout}, \code{espresso}), 7 to 8 (\code{misophonia}, \code{man_on_fire},
+\code{return_to_work}), 9 (\code{\link[=joint_certainty]{joint_certainty()}}, \code{athletes}), 10 (\code{cardiac_rehab}),
+11 (validation by simulation), and 12 to 13 (reporting, \code{placebo}). All
+datasets except \code{placebo} (real data of Claus et al., 2020) are simulated in
+\code{data-raw/datasets.R}; each help page states the seed, the direction of the
+scale and the missing data.
+}
+
 \section{Polarity}{
 
 \code{better_is} is required in every certainty function: \code{"lower"} if lower

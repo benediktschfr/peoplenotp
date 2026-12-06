@@ -701,11 +701,69 @@ entries <- c(entries, list(
   )
 ))
 
+# Second round (book chapters 9 to 13)
+entries <- c(entries, list(
+  list(
+    section = "Plots (Phase 5)",
+    old = "unknown, removed or unnamed arguments of `plot()` were forwarded to `geom_point()` / `geom_tile()` (ggplot warning \"Ignoring unknown parameters\")",
+    new = "error `peoplenotp_error_bad_plot_argument` that names the argument and, for a former name, the new one; `...` takes only geom aesthetics",
+    pattern = "\\boutcome\\s*=\\s*\"(both|improvement|deterioration)\"",
+    note = paste(
+      "Former names: `outcome` to `direction`, `point_alpha` to `alpha`,",
+      "`color_palette` to `palette`, `show_ci` to `show_interval`. The table is",
+      "in the help pages of the plot methods. Hits are the book's remaining",
+      "`outcome = ` calls."
+    )
+  ),
+  list(
+    section = "Plots (Phase 5)",
+    old = "joint scatter axis titles `<outcome> (Posterior Median & 95% CrI)`",
+    new = "outcome name only; the caption reads `Points: posterior medians. Bars: 95% CrI.`",
+    pattern = "Posterior Median & 95% CrI",
+    note = "Long titles were cut off at the default figure size."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "joint single-case print broke an outcome line inside a field (`PD =` / `100.0%`)",
+    new = "lines break only between fields (`<outcome>: median change = x`, `95% CrI [lo, hi]`, `PD = p`), continuation lines indented by 4",
+    pattern = NA_character_,
+    note = "Layout only."
+  ),
+  list(
+    section = "Printed output (Phase 4)",
+    old = "cohort print note `180 individuals in 2 groups` when the same ids appear in every `.by` group",
+    new = "`90 individuals in 2 scenarios`; new `x$meta$groups_are_scenarios` and `x$meta$n_unique_individuals`",
+    pattern = NA_character_,
+    note = "Subgroups with different individuals are unchanged (`... in 2 groups`)."
+  ),
+  list(
+    section = "Behavior changes (Phase 2b)",
+    old = "`theme_peoplenotp()` / `use_peoplenotp_theme()` warned \"font family not found in Windows font database\" on Windows graphics devices when the font is installed",
+    new = "an installed font is registered with `windowsFonts()`; an unknown font falls back silently",
+    pattern = NA_character_,
+    note = "No book change."
+  ),
+  list(
+    section = "Error classes",
+    old = "unknown, removed or unnamed argument in `...` of `plot()`",
+    new = "`peoplenotp_error_bad_plot_argument`",
+    pattern = "peoplenotp_error_bad_plot_argument",
+    note = "New class."
+  )
+))
+
+
 # How to treat each entry in the book: "safe" = a plain search and replace is
 # enough, "manual" = needs a rewrite or a decision, "none" = no action in the
 # book (internal, behavior, or layout). Matched by a substring of `old`; every
 # entry must match (closed list).
 fix_rules <- c(
+  "unknown, removed or unnamed arguments of `plot()`" = "manual",
+  "joint scatter axis titles" = "none",
+  "joint single-case print broke" = "none",
+  "cohort print note `180 individuals" = "none",
+  "`theme_peoplenotp()` / `use_peoplenotp_theme()` warned" = "none",
+  "unknown, removed or unnamed argument in `...`" = "none",
   "`joint_individual_certainty()`" = "safe",
   "`get_matrix_data()`" = "safe",
   "`use_default_theme()`" = "safe",

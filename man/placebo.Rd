@@ -3,51 +3,73 @@
 \docType{data}
 \name{placebo}
 \alias{placebo}
-\title{Longitudinal Data from an Adjunctive Depression Intervention Study}
+\title{Longitudinal Data from an Inpatient Depression Trial (Claus et al., 2020)}
 \format{
-A tibble with 172 rows and 9 variables:
+A tibble with 172 rows (43 patients x 4 waves) and 9 variables:
 \describe{
-\item{id}{Unique participant identification number (\code{numeric}).}
-\item{age}{Age of the participant in years (\code{numeric}).}
-\item{sex}{Biological sex of the participant (\code{factor} with levels
-\code{"Female"} and \code{"Male"}).}
-\item{treatment}{Assigned intervention group (\code{factor} with levels
-\code{"TAU"} for Treatment as Usual and \code{"PA"} for Psychotherapeutic
-Adjunct / Programmed Activity).}
-\item{time}{Measurement occasion (\code{numeric}: 1 = Baseline / Intake,
-2 and 3 = Intermediate, 4 = Discharge).}
-\item{bdi}{Beck Depression Inventory II (BDI-II) total score
-(\code{numeric}). Higher scores indicate more severe depressive symptoms.}
-\item{shaps}{Snaith-Hamilton Pleasure Scale (SHAPS) total score
-(\code{numeric}). Higher scores reflect a higher degree of anhedonia.}
-\item{who}{WHO-5 Well-Being Index total score (\code{numeric}). Higher
-scores indicate greater psychological well-being.}
-\item{hamd}{Hamilton Rating Scale for Depression (HAMD-17) clinician-rated
-total score (\code{numeric}). Higher scores indicate more severe depressive symptoms.}
+\item{id}{Patient identifier, numeric, 1 to 43.}
+\item{age}{Age in years, numeric (19 to 61).}
+\item{sex}{Factor with levels \code{"Female"} and \code{"Male"}.}
+\item{treatment}{Factor with levels \code{"TAU"} (treatment as usual, n = 20)
+and \code{"PA"} (placebo amplification, n = 23).}
+\item{time}{Measurement occasion, numeric, 1 to 4, in the order of the
+four examinations during treatment.}
+\item{bdi}{Beck Depression Inventory II score, 0 to 63. Lower is better.}
+\item{shaps}{Snaith-Hamilton Pleasure Scale score (observed 0 to 14).
+Higher is better.}
+\item{who}{WHO-Five Well-Being Index score (observed 0 to 18). Higher is
+better.}
+\item{hamd}{Hamilton Rating Scale for Depression score (observed 2 to
+32). Lower is better.}
 }
 }
 \source{
-The data was retrieved from the \pkg{clinicalsignificance} package:
-\url{https://benediktclaus.github.io/clinicalsignificance/reference/claus_2020.html}.
+Data from the OSF project \url{https://osf.io/rc754/}, via
+\code{\link[clinicalsignificance]{claus_2020}} in the \pkg{clinicalsignificance}
+package.
 }
 \usage{
 placebo
 }
 \description{
-A dataset containing clinical outcomes from an intervention study evaluating
-an adjunctive psychotherapeutic intervention for inpatients with major
-depressive disorder. This dataset is a re-export of \code{claus_2020} from the
-\pkg{clinicalsignificance} package.
+Real data (not simulated) of a pragmatic parallel-group randomized
+controlled trial in a routine inpatient setting for unipolar depressive
+disorders: 43 patients, treatment as usual (TAU) versus placebo
+amplification (PA), measured four times during treatment. For the BDI-II
+and the HAMD, lower is better. This is a re-export of \code{claus_2020} from the
+\pkg{clinicalsignificance} package. Used in Chapter 13 of the book.
+}
+\details{
+The trial implemented an intervention that sought to amplify the placebo
+response of antidepressants (Claus et al., 2020). \code{treatment} is \code{"TAU"}
+(treatment as usual) or \code{"PA"} (placebo amplification), as in the
+documentation of \pkg{clinicalsignificance}.
+
+\strong{Sample.} 43 patients: 20 in TAU and 23 in PA, each with 4 waves (172
+rows, \code{time} 1 to 4). Every patient has a BDI-II at wave 1.
+
+\strong{Missing data.} BDI-II: 9 of 172 values are missing, all from 3 patients
+who were observed only at wave 1 (\code{id} 4 and 17 in PA, \code{id} 27 in TAU) and
+miss waves 2 to 4; the other 40 patients are complete (so a pre-post
+analysis of waves 1 and 4 drops 3 of 43 patients). The secondary outcomes
+have 8 to 10 missing values each, mostly from the same 3 patients.
+Missing values are not imputed.
+
+\strong{Scales.} The BDI-II ranges from 0 to 63 (observed 2 to 53); the mean
+BDI-II is 37.2 in TAU and 33.4 in PA at wave 1. Directions follow the
+\pkg{clinicalsignificance} documentation: lower is better for \code{bdi} and
+\code{hamd}, higher is better for \code{shaps} and \code{who}.
 }
 \examples{
-data(placebo)
 head(placebo)
 }
 \references{
-Claus, B. B., Böhme, J., & Gaudlitz, K. (2020). Effectiveness of an Adjunctive
-Psychotherapeutic Intervention in Inpatients with Major Depression: A Naturalistic
-Feasibility Study. \emph{Psychotherapy and Psychosomatics}, 89(4), 258–260.
-\doi{10.1159/000505500}
+Claus, B. B., Scherbaum, N., & Bonnet, U. (2020). Effectiveness of an
+Adjunctive Psychotherapeutic Intervention Developed for Enhancing the
+Placebo Effect of Antidepressants Used within an Inpatient-Treatment
+Program of Major Depression: A Pragmatic Parallel-Group, Randomized
+Controlled Trial. \emph{Psychotherapy and Psychosomatics}, 89(4), 258-260.
+\doi{10.1159/000505855}
 }
 \seealso{
 \code{\link[clinicalsignificance]{claus_2020}}

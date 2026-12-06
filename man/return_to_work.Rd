@@ -5,49 +5,40 @@
 \alias{return_to_work}
 \title{Simulated Return-to-Work Data (Sickness Absence)}
 \format{
-A data frame (tibble) with 300 rows (50 employees x 6 months) and 4 variables:
+A tibble with 300 rows (50 employees x 6 months) and 4 variables:
 \describe{
-\item{id}{Unique identifier for the employee (1 to 50).}
-\item{month}{Month of observation (1 to 6).}
-\item{time}{Zero-centered time variable (\code{month - 1}), where 0 represents the first month.}
-\item{sick_days}{The number of sick days recorded in that month (count data, 0-32).}
+\item{id}{Employee identifier, integer, 1 to 50.}
+\item{month}{Month of observation, integer, 1 to 6.}
+\item{time}{\code{month - 1} (numeric, 0 to 5), so that 0 is the first month.}
+\item{sick_days}{Number of sick days in that month, count from 0 to 31.
+Lower is better.}
 }
 }
 \source{
-Simulated dataset for demonstrating Count Data GLMMs.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
-data(return_to_work)
+return_to_work
 }
 \description{
-A simulated longitudinal dataset tracking the number of monthly sick days
-for 50 employees over a period of 6 months. This dataset is designed to
-demonstrate Negative Binomial regression and hierarchical modeling of
-count data with overdispersion.
+Simulated counts of monthly sick days of 50 employees over 6 months.
+Fewer sick days are better. The data are generated in \code{data-raw/datasets.R}
+with \code{set.seed(1775731636)}. Used in Chapter 8 of the book, to show
+negative binomial models for overdispersed counts with an upper bound.
 }
 \details{
-The data generation process follows a log-linear trend where the expected
-number of sick days decreases over time.
-
-Key characteristics of the simulation:
-\itemize{
-\item \strong{Baseline:} Employees start with an average of approximately 12
-sick days in Month 1 (\code{exp(log(12))}).
-\item \strong{Recovery Rate:} On average, the number of sick days drops by
-20\% each month (\code{exp(log(0.80))}), representing a successful
-return-to-work intervention or natural recovery.
-\item \strong{Individual Variability:} Random intercepts and random slopes
-account for the fact that some employees start with higher absence levels
-and some recover faster than others.
-\item \strong{Overdispersion:} Actual sick days are generated using a
-Negative Binomial distribution (\code{size = 100}) to allow for more
-variance than a standard Poisson model would permit.
-}
-
-The \code{sick_days} variable is capped at 32 days per month to maintain
-biological plausibility.
+\strong{Data generating process.} On the log scale, the expected number of sick
+days is \code{log(12)} in month 1 and falls on average by a factor of 0.80 per
+month (20 percent per month). Individual random intercepts (SD 0.15) and
+random slopes (SD 0.20) let employees start at different levels and recover
+at different speeds. Counts are drawn from a negative binomial distribution
+with mean mu and \code{size = 2} (strong overdispersion) and capped at the upper
+bound of 31 days per month (7 of 300 values are at the bound). The observed
+mean falls from 12.2 days in month 1 to 7.5 in month 6. The book uses a
+Minimal Important Difference of 2 days per month. There is one group and
+there are no missing values.
 }
 \examples{
-data(return_to_work)
+head(return_to_work)
 }
 \keyword{datasets}

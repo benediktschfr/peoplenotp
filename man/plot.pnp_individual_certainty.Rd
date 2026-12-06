@@ -113,23 +113,26 @@ percentiles). Set to \code{FALSE} to draw only the box and median.}
 their outlines. Improvement and deterioration are identified by a
 "Clinical change" legend.}
 
-\item{...}{Additional arguments passed to \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}} (for
-\code{type = "volcano"}) or \code{\link[ggplot2:geom_tile]{ggplot2::geom_tile()}} (for \code{type = "sensitivity"}).}
+\item{...}{Aesthetics passed to \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}} (for
+\code{type = "volcano"}) or \code{\link[ggplot2:geom_tile]{ggplot2::geom_tile()}} (for \code{type = "sensitivity"}),
+for example \code{colour} or \code{shape}. Only named aesthetics are accepted; any
+other name, including a former argument name, is an error, see the table
+below.}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} object.
 }
 \description{
-Visualizes individual-level Bayesian clinical certainty as either:
+Visualizes the individual probabilities of meaningful change as either:
 \itemize{
 \item \strong{\code{type = "volcano"} (default):} Individual posterior medians and credible
 intervals on the x-axis against \code{directed_certainty} (0\% to 100\%) on the
 y-axis, with vertical ROPE shading via \code{\link[=geom_rope]{geom_rope()}} and automatic
 directional annotations derived from \code{x$meta$better_is}.
-\item \strong{\code{type = "sensitivity"}:} A 2D clinical certainty sensitivity heatmap
+\item \strong{\code{type = "sensitivity"}:} A 2D certainty sensitivity heatmap
 (\code{geom_tile()}) across \code{mid} values on the x-axis and a fine sequence of
 probability \code{thresholds} on the y-axis, where tile fill represents the
-proportion of individuals meeting clinical certainty. By default
+proportion of individuals whose probability of meaningful change reaches the threshold. By default
 (\code{direction = "both"}), renders a mirrored butterfly heatmap with
 improvement thresholds extending upward (\verb{50\%} to \verb{100\%}) and deterioration
 thresholds extending downward (\verb{50\%} to \verb{100\%}), or a single-sided heatmap
@@ -140,6 +143,33 @@ When \code{.by} grouping variables were supplied to \code{\link[=individual_cert
 plot types are automatically faceted across those groups (unless
 \code{facet = FALSE}).
 }
+\section{Supported arguments}{
+
+Arguments are checked. A name that is not listed (or a former name) raises an error of class \code{peoplenotp_error_bad_plot_argument} that names the argument and, for a former name, the new one. The default shown is the first choice where several are allowed.\tabular{lll}{
+   Argument \tab Default \tab Former name \cr
+   \code{type} \tab \code{"volcano"} \tab  \cr
+   \code{mid_select} \tab \code{NULL} \tab  \cr
+   \code{color_by} \tab \code{"signed_certainty"} \tab  \cr
+   \code{thresholds} \tab \code{seq(0.5, 0.99, by = 0.01)} \tab  \cr
+   \code{direction} \tab \code{"both"} \tab \code{outcome} \cr
+   \code{palette} \tab \code{"Temps"} \tab \code{color_palette} \cr
+   \code{show_interval} \tab \code{TRUE} \tab \code{show_ci} \cr
+   \code{symmetric} \tab \code{FALSE} \tab  \cr
+   \code{point_size} \tab \code{2} \tab  \cr
+   \code{alpha} \tab \code{1} \tab \code{point_alpha} \cr
+   \code{interval_alpha} \tab \code{0.5} \tab  \cr
+   \code{x_lab} \tab \code{NULL} \tab  \cr
+   \code{y_lab} \tab \code{NULL} \tab  \cr
+   \code{facet} \tab \code{TRUE} \tab  \cr
+   \code{include_summary} \tab \code{FALSE} \tab  \cr
+   \code{summary_outer} \tab \code{TRUE} \tab  \cr
+   \code{summary_filled} \tab \code{FALSE} \tab  \cr
+}
+
+
+\code{...} takes only aesthetics of \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}} (volcano and scatter: \code{colour}, \code{shape}, \code{stroke}, \code{fill}) or \code{\link[ggplot2:geom_tile]{ggplot2::geom_tile()}} (sensitivity: \code{colour}, \code{linewidth}, \code{linetype}, \code{width}). Size, opacity and fill have their own arguments.
+}
+
 \examples{
 set.seed(2468)
 draws_df <- tibble::tibble(

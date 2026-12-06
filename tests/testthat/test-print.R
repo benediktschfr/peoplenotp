@@ -479,3 +479,52 @@ test_that("joint prints say that the joint shares do not sum to 100%", {
   lines <- paste(print_lines(print_cases()$joint_3steps), collapse = " ")
   expect_false(grepl("do not sum", lines, fixed = TRUE))
 })
+
+test_that("joint single-case print breaks only between fields", {
+  d <- make_print_draws()
+  d1 <- d[d$id == "P03", ]
+  names(d1)[names(d1) == ".epred"] <- "difference_in_generalized_anxiety_total"
+  names(d1)[names(d1) == "y2"] <- "difference_in_athletic_strength_composite"
+  x <- joint_certainty(
+    d1,
+    values = c(
+      difference_in_generalized_anxiety_total,
+      difference_in_athletic_strength_composite
+    ),
+    mid = list(c(10, 15), c(3, 4)),
+    better_is = c("lower", "higher"),
+    id = NULL
+  )
+  expect_snapshot(print(x))
+
+  lines <- capture.output(print(x))
+  expect_true(all(nchar(lines) <= 80))
+  expect_false(any(grepl("(PD|=)\\s*$", lines)))
+  expect_identical(
+    wrap_fields(c("a = 1", "b [2, 3]", "PD = 4"), width = 16),
+    c("a = 1, b [2, 3],", "    PD = 4")
+  )
+})
+
+test_that("scenario groups are counted once in the cohort print", {
+  d <- make_print_draws()
+  scen <- dplyr::bind_rows(
+    dplyr::mutate(d, scenario = "Optimistic"),
+    dplyr::mutate(d, .epred = .epred + 3, scenario = "Pessimistic")
+  )
+  x <- cohort_certainty(scen, mid = 10, .by = scenario, better_is = "lower")
+  expect_true(x$meta$groups_are_scenarios)
+  expect_identical(x$meta$n_unique_individuals, 12L)
+  out <- capture.output(print(x))
+  expect_match(paste(out, collapse = " "), "12 individuals in 2 scenarios")
+  expect_false(any(grepl("24 individuals", out)))
+  expect_snapshot(print(x))
+
+  # Different individuals per group stay subgroups
+  y <- cohort_certainty(d, mid = 10, .by = group, better_is = "lower")
+  expect_false(y$meta$groups_are_scenarios)
+  expect_match(
+    paste(capture.output(print(y)), collapse = " "),
+    "12 individuals in 2 groups"
+  )
+})

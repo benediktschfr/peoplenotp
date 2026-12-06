@@ -382,6 +382,37 @@ short_tier <- function(tier) {
   sub(" \\(.*\\)$", "", as.character(tier))
 }
 
+# Wrapping -------------------------------------------------------------------
+
+#' Join fields with commas and break only between fields
+#'
+#' A field that is longer than a line on its own is wrapped between words.
+#'
+#' @param fields Character vector of fields (they may contain commas).
+#' @param width Maximum line width.
+#' @param indent Indent of continuation lines.
+#'
+#' @return Character vector of lines.
+#' @noRd
+wrap_fields <- function(fields, width = print_width, indent = "    ") {
+  lines <- character(0)
+  current <- fields[[1]]
+  for (k in seq_along(fields)[-1]) {
+    candidate <- paste0(current, ", ", fields[[k]])
+    # Reserve one character for the "," that ends a wrapped line
+    if (nchar(candidate) + (k < length(fields)) > width) {
+      lines <- c(lines, paste0(current, ","))
+      current <- paste0(indent, fields[[k]])
+    } else {
+      current <- candidate
+    }
+  }
+  lines <- c(lines, current)
+  unlist(lapply(lines, function(l) {
+    if (nchar(l) > width) strwrap(l, width = width, exdent = nchar(indent)) else l
+  }))
+}
+
 # Note line -------------------------------------------------------------------
 
 #' Polarity segments of the note: one per outcome for joint results
@@ -395,10 +426,11 @@ polarity_segments <- function(better_is) {
 
 #' Number of individuals, with the number of `.by` groups if any
 #' @noRd
-individuals_text <- function(n, n_groups = 0L) {
+individuals_text <- function(n, n_groups = 0L, scenarios = FALSE) {
   txt <- paste(n, if (n == 1L) "individual" else "individuals")
   if (n_groups > 0L) {
-    txt <- paste0(txt, " in ", n_groups, if (n_groups == 1L) " group" else " groups")
+    unit <- if (scenarios) "scenario" else "group"
+    txt <- paste0(txt, " in ", n_groups, " ", unit, if (n_groups != 1L) "s")
   }
   txt
 }
@@ -748,16 +780,17 @@ single_case_lines <- function(x, selected_mids, digits, title, ...) {
   d_est <- digits[["estimate"]]
   d_pct <- digits[["percent"]]
   ci_lab <- ci_label(meta$ci)
+  # Returns the lines of one estimate, broken between fields only
   estimate_line <- function(lead, median, lo, hi, pd) {
-    paste0(
-      lead, " = ", format_decimal(median, d_est), ", ",
-      ci_lab, " [", format_decimal(lo, d_est), ", ", format_decimal(hi, d_est), "], ",
-      "PD = ", format_pct(pd, d_pct)
-    )
+    wrap_fields(c(
+      paste0(lead, " = ", format_decimal(median, d_est)),
+      paste0(ci_lab, " [", format_decimal(lo, d_est), ", ", format_decimal(hi, d_est), "]"),
+      paste0("PD = ", format_pct(pd, d_pct))
+    ))
   }
 
   if (joint) {
-    estimates <- vapply(
+    estimates <- lapply(
       meta$value_cols,
       function(vn) {
         estimate_line(
@@ -767,11 +800,12 @@ single_case_lines <- function(x, selected_mids, digits, title, ...) {
           s[[paste0("ci_high_", vn)]][[1]],
           s[[paste0("pd_", vn)]][[1]]
         )
-      },
-      character(1),
-      USE.NAMES = FALSE
+      }
     )
-    estimates <- c(estimates, paste0("Joint PD = ", format_pct(s$joint_pd[[1]], d_pct)))
+    estimates <- c(
+      estimates,
+      list(paste0("Joint PD = ", format_pct(s$joint_pd[[1]], d_pct)))
+    )
     rows <- c(
       "Joint improvement" = "joint_improvement_prob",
       "Joint ROPE" = "joint_rope_prob",
@@ -791,7 +825,7 @@ single_case_lines <- function(x, selected_mids, digits, title, ...) {
       Deterioration = "deterioration_prob"
     )
   }
-  estimates <- unlist(lapply(estimates, strwrap, width = print_width, exdent = 4))
+  estimates <- unlist(estimates)
 
   tab <- data.frame(
     Probability = c(names(rows), "Evidence tier"),
@@ -1083,6 +1117,7 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
   if (length(group_cols) == 0L) {
     groups <- list(list(title = title, subtitle = character(0), table = make_table(cs)))
     n_groups <- 0L
+    scenarios <- FALSE
     n_individuals <- cs$n_individuals[[1]]
   } else {
     keys <- unique(cs[group_cols])
@@ -1103,6 +1138,11 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
     n_groups <- nrow(keys)
     n_individuals <- meta$n_individuals %||%
       sum(unique(cs[c(group_cols, "n_individuals")])$n_individuals)
+    # The same ids in every group: scenarios, count each individual once
+    scenarios <- isTRUE(meta$groups_are_scenarios)
+    if (scenarios) {
+      n_individuals <- meta$n_unique_individuals
+    }
   }
 
   n_draws <- unique(cs$n_draws)
@@ -1115,7 +1155,7 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
     groups,
     note = c(
       polarity_segments(meta$better_is),
-      individuals_text(n_individuals, n_groups),
+      individuals_text(n_individuals, n_groups, scenarios),
       draws_text,
       paste0("cells are median [", ci_label(meta$ci), "], in %"),
       if (joint) "Mixed = neither all improved, all in ROPE, nor all deteriorated",

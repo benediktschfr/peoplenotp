@@ -5,52 +5,55 @@
 \alias{cardiac_rehab}
 \title{Simulated Post-Cardiac Rehabilitation Data (Missing At Random)}
 \format{
-A tibble in long format with 1,080 rows and 4 variables:
+A tibble in long format with 1,080 rows (90 patients x 12 weeks)
+and 4 variables:
 \describe{
-\item{id}{Unique patient identification number (1 to 90).}
-\item{week}{Measurement time point, representing the week of rehab (1 to 12).}
-\item{efficacy}{Baseline Cardiac Self-Efficacy score (0 to 100). Lower scores indicate higher fear-avoidance.}
-\item{active_minutes}{Average daily physical activity in minutes. Contains \code{NA} values for dropped-out observations.}
+\item{id}{Patient identifier, integer, 1 to 90.}
+\item{week}{Week of rehabilitation, integer, 1 to 12.}
+\item{efficacy}{Baseline cardiac self-efficacy (constant within a
+patient), numeric, nominally 0 to 100 (observed 10 to 90); higher means
+more confidence.}
+\item{active_minutes}{Average daily physical activity in minutes, at
+least 0 (observed 0 to 142). Higher is better. Contains \code{NA} for the
+162 missing observations.}
 }
 }
 \source{
-Simulated for pedagogical purposes to demonstrate Missing At Random (MAR) mechanisms.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
 cardiac_rehab
 }
 \description{
-A simulated longitudinal dataset tracking the physical activity of 90 patients
-following a myocardial infarction (heart attack) over a 12-wave rehabilitation
-program. It is specifically designed to demonstrate the handling of
-Missing At Random (MAR) data in longitudinal modeling.
+Simulated weekly physical activity of 90 patients after a myocardial
+infarction over a 12-week rehabilitation program, with missing values that
+depend on a baseline covariate (Missing At Random, MAR). Higher activity is
+better. The data are generated in \code{data-raw/datasets.R} with
+\code{set.seed(1775825526)}. Used in Chapter 10 of the book.
 }
 \details{
-\strong{Clinical Context:}
-Following a cardiac event, continuous moderate physical activity is crucial
-to prevent relapse. Patients in this dataset were instructed to track their
-daily active minutes.
+\strong{Data generating process.} Each patient has a baseline cardiac
+self-efficacy score (\code{efficacy}, normal, mean 50, SD 15), an intercept
+(normal, mean 45, SD 10 minutes) and a slope (normal, mean -1.5, SD 2.5
+minutes per week). Weekly activity is
+\code{intercept + (slope + 0.05 * efficacy) * week} plus noise (SD 8), floored at
+0. Because the average of \code{0.05 * efficacy} is 2.5, the average weekly
+change is positive: activity rises on average (observed mean about 46
+minutes in week 1 and 61 in week 12) and individual trajectories fan out
+over time; it does not decay.
 
-\strong{The Missing Data Mechanism (MAR):}
-Missing data in clinical trials is rarely completely random. In this dataset,
-dropout is driven by baseline "Cardiac Self-Efficacy" (\code{efficacy}), which
-measures a patient's confidence in their heart's resilience. Patients with
-lower efficacy scores struggle more as the program progresses. Starting around
-week 5, these patients feel discouraged by their lack of progress and stop
-transmitting their tracking data (a classic Missing At Random mechanism).
-
-If these missing values are ignored (e.g., via Complete Case Analysis), the
-overall treatment effect will be artificially inflated (Success Bias), as only
-the highly self-efficacious and active patients remain in the later weeks.
-
-\strong{Data Generation (The "Trumpet" Effect):}
-Patient trajectories exhibit heteroscedasticity (a widening "trumpet" shape
-over time). While baseline activity is relatively clustered, the individual
-slopes vary significantly (SD = 2.5), causing the data points to spread out
-heavily in later weeks right as the missing data mechanism cuts off the lower
-tail of the distribution.
+\strong{Missing data.} From week 5 on, every observation of a patient with
+\code{efficacy < 45} is set to missing with probability 0.8 (independently by
+week), so gaps are not necessarily permanent. Missingness therefore
+depends on an observed variable (MAR). In the data, 162 of 1,080 values
+(15 percent) are missing; weeks 1 to 4 are complete, 26 of the 90
+patients have at least one missing value (17 from week 5, 8 from week 6, 1
+from week 7), and about 19 to 26 percent of the values are missing in each
+of weeks 5 to 12. Ignoring the missing values (complete cases) tends to
+over-estimate the average trajectory, because low-efficacy patients have
+flatter slopes and are lost first.
 }
 \examples{
-data(cardiac_rehab)
+head(cardiac_rehab)
 }
 \keyword{datasets}

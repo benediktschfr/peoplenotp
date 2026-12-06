@@ -868,3 +868,51 @@
       Note: lower is better; 3 groups, 1 individual each;
             Median is the posterior median change; cells are posterior probabilities.
 
+# joint single-case print breaks only between fields
+
+    Code
+      print(x)
+    Output
+      # Joint Individual Certainty
+      difference_in_generalized_anxiety_total: median change = -16.82,
+          95% CrI [-28.42, -5.21], PD = 99.7%
+      difference_in_athletic_strength_composite: median change = 4.73,
+          95% CrI [-1.08, 10.53], PD = 94.3%
+      Joint PD = 94.3%
+      
+      Probability         | MID = 10.0 / 3.0 | MID = 15.0 / 4.0
+      ---------------------------------------------------------
+      Joint improvement   |            71.7% |            59.7%
+      Joint ROPE          |            12.0% |            37.7%
+      Joint deterioration |             0.0% |             0.0%
+      Evidence tier       |        Undecided |        Undecided
+      
+      Note: difference_in_generalized_anxiety_total: lower is better;
+            difference_in_athletic_strength_composite: higher is better; 1 individual;
+            cells are posterior probabilities;
+            joint shares do not sum to 100% (mixed results).
+
+# scenario groups are counted once in the cohort print
+
+    Code
+      print(x)
+    Output
+      # Cohort Certainty (scenario = Optimistic, n = 12)
+      
+      Proportion    |        MID = 10.0
+      ---------------------------------
+      Improvement   |  33.3 [8.3, 58.3]
+      ROPE          | 41.7 [33.3, 41.7]
+      Deterioration |  25.0 [0.0, 50.0]
+      
+      # Cohort Certainty (scenario = Pessimistic, n = 12)
+      
+      Proportion    |        MID = 10.0
+      ---------------------------------
+      Improvement   |  25.0 [8.3, 50.0]
+      ROPE          | 41.7 [33.3, 41.7]
+      Deterioration |  33.3 [8.3, 54.4]
+      
+      Note: lower is better; 12 individuals in 2 scenarios; 300 draws;
+            cells are median [95% CrI], in %.
+

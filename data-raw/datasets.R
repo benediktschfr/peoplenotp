@@ -244,7 +244,7 @@ phq_9 <- dat_combined |>
   arrange(id) |>
   set_variable_labels(
     id = "ID",
-    time = "Meassurement",
+    time = "Measurement",
     phq_9 = "PHQ-9 Score"
   )
 

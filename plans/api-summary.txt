@@ -45,6 +45,9 @@ PRINT  print(x, format = c("both","count","prop"), digits = c(estimate = 2,
   is not enough the column is headed "Group" (names stay in the title).
   Joint single-case and per-group prints: the Note says the joint shares do not
   sum to 100% (mixed results are the rest).
+  Joint single-case lines break only between fields.
+  Cohort print: the same ids in every .by group = scenarios ("90 individuals
+  in 2 scenarios"); meta$groups_are_scenarios, meta$n_unique_individuals.
 POSTERIOR PD  pd = 0 (not 0.5) if all draws of a contrast are exactly 0; drop
   such rows before summarising. brms ar() terms: add_epred_draws(...,
   incl_autocor = FALSE) for reproducible scenario contrasts (see
@@ -60,6 +63,11 @@ PLOT
        color_by (joint_*), thresholds, direction, palette, show_interval,
        show_rops, point_size, alpha, interval_alpha = 0.4, x_lab, y_lab, facet)
   The interval level comes from the object (ci): labels read "95% CrI".
+  Named arguments in ... are checked (error peoplenotp_error_bad_plot_argument);
+  ... takes geom aesthetics only (points: colour, shape, stroke, fill; tiles:
+  colour, linewidth, linetype, width). Former names: outcome -> direction,
+  point_alpha -> alpha, color_palette -> palette, show_ci -> show_interval.
+  The joint scatter axis titles are the outcome names; a caption names the interval.
   plot_ppc(model, ndraws, alpha, accent_color, linewidth, keep_outcome, new_levels)
   plot_trace(model, fixed, sd, sigma, ar, regex, alpha, linewidth, scales,
              facet_ncol, patchwork_ncol)
@@ -71,4 +79,4 @@ PLOT
 ERRORS  class peoplenotp_error (parent) + peoplenotp_error_bad_<arg> etc.
 
 HELP   ?peoplenotp  ?print.pnp_certainty  ?peoplenotp_palettes
-OLD NAMES  plans/rename-map.md (79 entries; Fix = safe | manual | none)
+OLD NAMES  plans/rename-map.md (85 entries; Fix = safe | manual | none)

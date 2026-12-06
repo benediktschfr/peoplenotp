@@ -5,42 +5,36 @@
 \alias{thesis}
 \title{Simulated Thesis Writing Progress Data}
 \format{
-A tibble with 20,000 rows and 3 variables:
+A tibble with 20,000 rows (10,000 individuals x 2 waves) and 3
+variables:
 \describe{
-\item{id}{Unique participant identification number (1 to 10000).}
-\item{time}{Measurement time point: \code{"Before"} or \code{"After"}.}
-\item{words_written}{Total number of words written recorded at the specific time point.}
+\item{id}{Participant identifier, integer, 1 to 10000.}
+\item{time}{Factor with levels \code{"Before"} and \code{"After"}.}
+\item{words_written}{Words written at that time point, numeric. Higher is
+better.}
 }
+}
+\source{
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
 thesis
 }
 \description{
-A simulated dataset in long format reflecting the writing productivity
-of individuals. It documents the total number of words written at two
-consecutive time points: before and after a designated writing period
-or intervention.
+Simulated data of 10,000 writers, each measured twice (\code{"Before"} and
+\code{"After"}) in long format: the number of words written. More words are
+better. The data are generated in \code{data-raw/datasets.R} with
+\code{set.seed(1775575805)}. Used in Chapters 1 and 13 of the book.
 }
 \details{
-\strong{Academic Context & Meaningful Progress:}
-In writing research, tracking raw word counts over time provides insight
-into writer productivity and fluency. While any positive change indicates
-progress, evaluating the efficacy of a writing intervention often requires
-defining a specific threshold. For instance, an individual improvement of
-at least 50 words might be considered a meaningful short-term gain in a
-micro-writing session context, distinguishing highly productive phases
-from natural, minor fluctuations.
-
-\strong{Background of the Simulation:}
-The data simulates a large-scale pre-post study with 10,000 participants,
-resulting in 20,000 total observations. The simulation parameters mirror
-highly variable individual writing habits.
-
-The data generating process was defined as follows:
-\itemize{
-\item Baseline ("Before") values are normally distributed around a mean of 600 words (SD = 150).
-\item The true individual change (treatment effect) was simulated with a mean increase of 20 words (SD = 50), reflecting that while average growth is modest, individual variations are substantial.
-\item "After" values represent the sum of the baseline values and the individual effects.
+Data generating process: baseline words are normal with mean 600 and
+SD 150; the true individual change is normal with mean 20 and SD 50; the
+value after is baseline plus change. Values are continuous and are not
+rounded or bounded (observed range about 27 to 1,244 words), although real
+word counts are non-negative integers. The book uses a Minimal Important
+Difference of 100 words. There are no missing values.
 }
+\examples{
+head(thesis)
 }
 \keyword{datasets}

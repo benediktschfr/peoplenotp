@@ -5,51 +5,46 @@
 \alias{shoulder}
 \title{Simulated Frozen Shoulder Flexion Data}
 \format{
-A tibble with 100 rows and 3 variables:
+A tibble with 100 rows (50 patients x 2 waves) and 3 variables:
 \describe{
-\item{id}{Unique patient identification number (1 to 50).}
-\item{time}{Measurement time point: "Pre" (baseline) or "Post" (follow-up).}
-\item{flexion}{Maximum active shoulder flexion (forward elevation) in
-degrees, measured with a universal goniometer.}
+\item{id}{Patient identifier, integer, 1 to 50.}
+\item{time}{Factor with levels \code{"Pre"} and \code{"Post"}.}
+\item{flexion}{Maximum active shoulder flexion in degrees. Higher is
+better.}
 }
 }
 \source{
-Simulated for demonstration purposes of Clinical Significance Analyses.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
 shoulder
 }
 \description{
-A simulated dataset in long format reflecting the treatment outcomes of
-patients with "frozen shoulder" (adhesive capsulitis). It documents the
-maximum active shoulder flexion (forward elevation of the arm) in degrees at
-two time points: before (pre) and after (post) a physical therapy
-intervention.
+Simulated maximum active shoulder flexion (degrees) of 50 patients with
+frozen shoulder (adhesive capsulitis), measured before (\code{"Pre"}) and after
+(\code{"Post"}) physical therapy. Higher values are better. The data are
+generated in \code{data-raw/datasets.R} with \code{set.seed(1775578562)}. Used in
+Chapters 3, 4, 12 and 13 of the book.
 }
 \details{
-\strong{Clinical Context & Minimal Important Difference (MID):}
-In clinical practice, a purely statistical improvement in range of motion
-is often insufficient to alleviate a patient's burden. To experience a
-noticeable relief in everyday activities (e.g., brushing hair, dressing),
-a specific threshold must be crossed. For this dataset, a \strong{Minimal
-Important Difference (MID) of 15 degrees} is defined. An individual
-improvement of at least 15 degrees is therefore considered a
-clinically meaningful treatment success.
+\strong{Clinical context.} The book uses a Minimal Important Difference (MID) of
+15 degrees: an improvement of at least 15 degrees counts as meaningful.
+Flexion is measured with a universal goniometer; the physical range is
+about 0 to 180 degrees.
 
-\strong{Reliability & Measurement Error:}
-The reliability of the measurement instrument (e.g., a universal goniometer)
-is a crucial parameter for Bayesian individual change models. For this
-dataset, a \strong{test-retest reliability (ICC) of 0.90} is assumed, reflecting
-a standardized intra-rater scenario.
+\strong{Reliability.} A test-retest reliability (ICC) of 0.90 is assumed. It
+gives the standard error of the difference, which serves as measurement
+error (sigma) in the Bayesian engine:
+\deqn{S_{diff} = sd(pre) \times \sqrt{2 \times (1 - r_{xx})}}
 
-This reliability is used to calculate the Standard Error of the Difference
-(\eqn{S_{diff}}), which serves as the measurement error (sigma) in the
-Bayesian engine:
-\deqn{S_{diff} = sd(pre\_values) \times \sqrt{2 \times (1 - r_{xx})}}
-
-\strong{Background of the Simulation:}
-The data simulates a typical pre-post study (n = 50, observations = 100).
-Baseline values are normally distributed around a mean of 90 degrees (SD = 15).
-True change per patient was simulated with a mean of 20 degrees (SD = 12).
+\strong{Data generating process.} Baseline flexion is normal with mean 90 and
+SD 15; the true change per patient is normal with mean 20 and SD 12; post
+is baseline plus change. Values are not bounded (observed range 56 to 161
+degrees; means 90.8 pre and 112 post). There is a single arm and there are
+no missing values, so the data do not support a causal reading of the
+change.
+}
+\examples{
+head(shoulder)
 }
 \keyword{datasets}

@@ -93,10 +93,10 @@ get_evidence_matrix <- function(x) {
   tibble::as_tibble(x$evidence_matrix)
 }
 
-#' Extract the raw clinical certainty sensitivity grid from a certainty object
+#' Extract the raw certainty sensitivity grid from a certainty object
 #'
 #' @description
-#' Computes and extracts the raw, unformatted clinical certainty sensitivity
+#' Computes and extracts the raw, unformatted certainty sensitivity
 #' grid across all evaluated `mid` thresholds in `x` and a sequence of required
 #' probability `thresholds`. Provides the underlying counts and proportions for
 #' both clinical improvement and deterioration without plot-layout transformations.

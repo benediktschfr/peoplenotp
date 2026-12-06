@@ -5,37 +5,50 @@
 \alias{burnout}
 \title{Simulated Emotional Exhaustion Inventory (EEI) Data}
 \format{
-A data frame (tibble) with 261 rows and 4 variables:
+A tibble with 261 rows and 4 variables:
 \describe{
-\item{id}{Unique identifier for each participant (1 to 60).}
-\item{group}{Factor with two levels: \code{"Waitlist"} and \code{"Intervention"}.}
-\item{time_weeks}{Time since baseline in weeks. Intervention group follow-ups
-vary (2-6 weeks), while Waitlist group follows a fixed schedule (0, 4, 8, 12 weeks).}
-\item{eei}{Emotional Exhaustion Inventory score (0 to 100). Higher scores
-indicate higher levels of burnout. Lower scores are benefitial.}
+\item{id}{Participant identifier, integer, 1 to 60 (1 to 30 intervention,
+31 to 60 waitlist).}
+\item{group}{Factor with levels \code{"Waitlist"} and \code{"Intervention"}.}
+\item{time_weeks}{Weeks since baseline (numeric), see Details for the
+schedules.}
+\item{eei}{Emotional Exhaustion Inventory score, 0 to 100. Lower is
+better.}
 }
 }
 \source{
-Simulated data generated for clinical certainty analysis.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
-data(burnout)
+burnout
 }
 \description{
-A simulated longitudinal dataset representing Emotional Exhaustion Inventory (EEI)
-scores in a clinical trial comparing a Waitlist group to an Intervention group.
-The data includes baseline measurements and follow-ups over varying time points.
+Simulated longitudinal data of 60 people in a trial with two arms (30 on a
+waitlist, 30 in an intervention), measured with the Emotional Exhaustion
+Inventory (EEI). Lower scores are better. The data are generated in
+\code{data-raw/datasets.R} with \code{set.seed(1776172078)}. Used in Chapters 5, 6 and
+13 of the book.
 }
 \details{
-For clinical decision making, a \strong{Minimal Important Difference (MID)}
-of 10 points is assumed. This leads to a \strong{Region of Practical Equivalence (ROPE)}
-of \code{[-10, 10]}.
-\itemize{
-\item \strong{Clinical Improvement:} A reduction in EEI scores of > 10 points.
-\item \strong{Clinical Deterioration:} An increase in EEI scores of > 10 points.
-}
+The EEI ranges from 0 to 100; higher scores mean more burnout, so lower is
+better. The book uses a Minimal Important Difference (MID) of 10 points, so
+the Region of Practical Equivalence (ROPE) is \verb{[-10, 10]}: a reduction of
+more than 10 points is an improvement, an increase of more than 10 points
+a deterioration.
+
+\strong{Waves.} The number of waves differs between people. The waitlist group
+is measured at weeks 0, 4, 8 and 12 (4 rows each, 120 in total). The
+intervention group is measured weekly from week 0 up to a maximum week
+drawn between 2 and 6 (3 to 7 rows each, 141 in total).
+
+\strong{Data generating process.} Each person has an individual intercept
+(normal, mean 75, SD 8) and slope (normal, mean -1 point per week, SD 0.5);
+the intervention group has an additional individual slope (mean -2.5, SD 1)
+per week. Measurement error is normal with SD 3. Scores are clipped to 0 to
+100 (observed range 37.6 to 95.2). There are no missing values within the
+planned waves.
 }
 \examples{
-data(burnout)
+head(burnout)
 }
 \keyword{datasets}

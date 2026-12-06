@@ -1,4 +1,4 @@
-#' Evaluate joint individual-level Bayesian clinical certainty across multiple outcomes
+#' Joint probability of meaningful change across several outcomes
 #'
 #' @description
 #' Summarizes individual-level posterior draws simultaneously across two or more
@@ -11,7 +11,7 @@
 #' marginal Probabilities of Direction (`pd_<outcome>`), alongside joint
 #' posterior probabilities (`joint_pd`, `joint_rope_prob`,
 #' `joint_improvement_prob`, `joint_deterioration_prob`), `directed_certainty`,
-#' `signed_certainty`, ordered Makowski evidence tiers (`makowski_tier`), and an
+#' `signed_certainty`, ordered Makowski evidence tiers (`makowski_tier`), and a
 #' joint evidence matrix (the number of individuals per evidence tier and joint
 #' MID), optionally stratified by `.by` grouping variables.
 #'

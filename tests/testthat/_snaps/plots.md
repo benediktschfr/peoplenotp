@@ -251,8 +251,9 @@
       cat_spec("scatter")
     Output
       == scatter (default palette) ==
-      label x: .epred (Posterior Median & 95% CrI)
-      label y: y2 (Posterior Median & 95% CrI)
+      label caption: Points: posterior medians. Bars: 95% CrI.
+      label x: .epred
+      label y: y2
       label colour: Signed Certainty
       facet: FacetWrap by group
       x range: -40.016 to 35.016
@@ -274,8 +275,9 @@
       cat_spec("scatter_tiers")
     Output
       == scatter_tiers (default palette) ==
-      label x: .epred (Posterior Median & 95% CrI)
-      label y: y2 (Posterior Median & 95% CrI)
+      label caption: Points: posterior medians. Bars: 95% CrI.
+      label x: .epred
+      label y: y2
       label colour: Evidence Tier
       facet: FacetWrap by group
       x range: -40.016 to 35.016
@@ -296,8 +298,9 @@
       cat_spec("scatter_no_interval")
     Output
       == scatter_no_interval (default palette) ==
-      label x: .epred (Posterior Median)
-      label y: y2 (Posterior Median)
+      label caption: Points: posterior medians.
+      label x: .epred
+      label y: y2
       label colour: Signed Certainty
       facet: FacetNull
       x range: -27.250 to 22.250
@@ -457,8 +460,9 @@
       cat_spec("scatter")
     Output
       == scatter (grayscale palette) ==
-      label x: .epred (Posterior Median & 95% CrI)
-      label y: y2 (Posterior Median & 95% CrI)
+      label caption: Points: posterior medians. Bars: 95% CrI.
+      label x: .epred
+      label y: y2
       label colour: Signed Certainty
       facet: FacetWrap by group
       x range: -40.016 to 35.016
@@ -480,8 +484,9 @@
       cat_spec("scatter_tiers")
     Output
       == scatter_tiers (grayscale palette) ==
-      label x: .epred (Posterior Median & 95% CrI)
-      label y: y2 (Posterior Median & 95% CrI)
+      label caption: Points: posterior medians. Bars: 95% CrI.
+      label x: .epred
+      label y: y2
       label colour: Evidence Tier
       facet: FacetWrap by group
       x range: -40.016 to 35.016

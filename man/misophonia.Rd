@@ -5,42 +5,45 @@
 \alias{misophonia}
 \title{Simulated Single-Case Data for Misophonia Treatment}
 \format{
-A data frame (tibble) with 30 rows and 3 variables:
+A tibble with 30 rows and 3 variables:
 \describe{
-\item{day}{The day of the study (1 to 30).}
-\item{phase}{The study phase. Either \code{"Baseline"} (days 1-10) or \code{"Therapy"} (days 11-30).}
-\item{severity_score}{Daily distress level upon encountering the primary audio trigger (0 to 60).}
+\item{day}{Day of the study, integer, 1 to 30.}
+\item{phase}{Character, \code{"Baseline"} (days 1 to 10) or \code{"Therapy"} (days
+11 to 30).}
+\item{severity_score}{Daily distress level on encountering the trigger,
+0 to 60. Lower is better.}
 }
 }
 \source{
-Simulated dataset for methodological demonstrations of SCEDs.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
-data(misophonia)
+misophonia
 }
 \description{
-A simulated Single-Case Experimental Design (SCED) dataset tracking the daily
-misophonia trigger severity of a single patient over 30 days. The data is divided
-into a baseline phase and an intervention phase.
+Simulated daily misophonia trigger severity of one patient over 30 days in
+an A-B design (baseline, then therapy). Lower severity is better. The data
+are generated in \code{data-raw/datasets.R} with \code{set.seed(1775673111)} (the same
+seed as \link{man_on_fire}). Used in Chapter 7 of the book.
 }
 \details{
-This dataset illustrates a classic A-B phase design for a rare or highly
-individualized psychological condition. The patient suffers from misophonia
-(extreme emotional reactivity to specific trigger sounds).
+Severity is bounded between 0 (no distress) and 60 (extreme distress);
+lower is better. The book uses a Minimal Important Difference of 10 points.
 
-The underlying data generation process assumes:
+\strong{Data generating process.}
 \itemize{
-\item \strong{Baseline (Days 1-10):} Without treatment, the patient experiences
-daily sensitization, leading to a steady increase in severity scores (slope > 0).
-\item \strong{Therapy (Days 11-30):} The introduction of a specific habituation
-intervention reverses the trend, causing a sharp daily decrease in severity (slope < 0).
-\item \strong{Autoregressive Noise:} Daily measurements are not independent. An AR(1)
-process simulates how a particularly bad day negatively impacts the mood of the following day.
+\item Baseline (days 1 to 10): severity rises by 1.5 points per day from an
+intercept of 25 (sensitization).
+\item Therapy (days 11 to 30): from the level of day 10 the severity falls by
+2 points per day.
+\item Errors follow an AR(1) process with autocorrelation 0.3 and innovation SD
+4. Scores are clipped to 0 to 60 (the last days are at 0; observed range
+0 to 46.3).
 }
 
-Severity scores are bounded between 0 (no distress) and 60 (extreme distress).
+There is one patient and there are no missing values.
 }
 \examples{
-data(misophonia)
+head(misophonia)
 }
 \keyword{datasets}

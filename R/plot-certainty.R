@@ -1,15 +1,15 @@
 #' Plot a Bayesian Clinical Volcano or Sensitivity Plot for `pnp_individual_certainty` objects
 #'
 #' @description
-#' Visualizes individual-level Bayesian clinical certainty as either:
+#' Visualizes the individual probabilities of meaningful change as either:
 #' * **`type = "volcano"` (default):** Individual posterior medians and credible
 #'   intervals on the x-axis against `directed_certainty` (0% to 100%) on the
 #'   y-axis, with vertical ROPE shading via [geom_rope()] and automatic
 #'   directional annotations derived from `x$meta$better_is`.
-#' * **`type = "sensitivity"`:** A 2D clinical certainty sensitivity heatmap
+#' * **`type = "sensitivity"`:** A 2D certainty sensitivity heatmap
 #'   (`geom_tile()`) across `mid` values on the x-axis and a fine sequence of
 #'   probability `thresholds` on the y-axis, where tile fill represents the
-#'   proportion of individuals meeting clinical certainty. By default
+#'   proportion of individuals whose probability of meaningful change reaches the threshold. By default
 #'   (`direction = "both"`), renders a mirrored butterfly heatmap with
 #'   improvement thresholds extending upward (`50%` to `100%`) and deterioration
 #'   thresholds extending downward (`50%` to `100%`), or a single-sided heatmap
@@ -86,10 +86,15 @@
 #'   `include_summary = TRUE`, fills the summary boxes in addition to coloring
 #'   their outlines. Improvement and deterioration are identified by a
 #'   "Clinical change" legend.
-#' @param ... Additional arguments passed to [ggplot2::geom_point()] (for
-#'   `type = "volcano"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`).
+#' @param ... Aesthetics passed to [ggplot2::geom_point()] (for
+#'   `type = "volcano"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`),
+#'   for example `colour` or `shape`. Only named aesthetics are accepted; any
+#'   other name, including a former argument name, is an error, see the table
+#'   below.
 #'
 #' @return A [ggplot2::ggplot()] object.
+#'
+#' @eval plot_arg_docs(plot.pnp_individual_certainty)
 #'
 #' @family plots
 #' @seealso [peoplenotp_palettes] for the grayscale option and the colors of
@@ -169,6 +174,7 @@ plot.pnp_individual_certainty <- function(
   }
 
   check_alpha(alpha, "alpha")
+  check_plot_dots(...names(), type)
 
   check_palette(palette)
   check_flag(include_summary, "include_summary")
@@ -405,7 +411,7 @@ plot.pnp_individual_certainty <- function(
   p
 }
 
-#' Build and plot the clinical certainty sensitivity heatmap for `pnp_individual_certainty`
+#' Build and plot the certainty sensitivity heatmap for `pnp_individual_certainty`
 #'
 #' @param x A `pnp_individual_certainty` object.
 #' @param mid_select Optional subset of `x$meta$mid`.
@@ -461,7 +467,7 @@ plot_individual_sensitivity <- function(
   )
 }
 
-#' Build and plot the joint clinical certainty sensitivity heatmap
+#' Build and plot the joint certainty sensitivity heatmap
 #'
 #' @inheritParams plot_individual_sensitivity
 #' @return A `ggplot` object.
@@ -749,18 +755,18 @@ resolve_sensitivity_fill_scale <- function(
   }
 }
 
-#' Plot a 2D Joint Clinical Certainty or Sensitivity Plot for `pnp_joint_certainty` objects
+#' Plot a 2D Joint Scatter or Sensitivity Plot for `pnp_joint_certainty` objects
 #'
 #' @description
-#' Visualizes joint individual-level Bayesian clinical certainty as either:
+#' Visualizes the joint probabilities of meaningful change as either:
 #' * **`type = "scatter"` (default):** A 2D joint clinical scatter plot displaying
 #'   posterior medians and credible intervals for two outcomes on the x- and
 #'   y-axes, overlaid with a 2D ROPE rectangle via [geom_rope()] and an optional
 #'   2D Region of Practical Significance target quadrant via [geom_rops()].
-#' * **`type = "sensitivity"`:** A 2D clinical certainty sensitivity heatmap
+#' * **`type = "sensitivity"`:** A 2D certainty sensitivity heatmap
 #'   (`geom_tile()`) across joint `mid` steps on the x-axis and probability
 #'   `thresholds` on the y-axis, where tile fill represents the proportion of
-#'   individuals meeting joint clinical certainty.
+#'   individuals whose joint probability of meaningful change reaches the threshold.
 #'
 #' @param x An object of class `"pnp_joint_certainty"`.
 #' @param type Character string selecting the visualization type: `"scatter"`
@@ -803,16 +809,23 @@ resolve_sensitivity_fill_scale <- function(
 #' @param interval_alpha Numeric in `[0, 1]` controlling error bar opacity in
 #'   the joint plot (default `0.4`).
 #' @param x_lab Optional string controlling the x-axis label. For
-#'   `type = "scatter"` the default is `"<outcome> (Posterior Median & 95% CrI)"`,
-#'   with the level of the `ci` of [joint_certainty()].
+#'   `type = "scatter"` the default is the outcome name only (long titles are
+#'   cut off); a caption states "Points: posterior medians. Bars: 95% CrI.",
+#'   with the level of the `ci` of [joint_certainty()]. The caption is dropped
+#'   when both `x_lab` and `y_lab` are given.
 #' @param y_lab Optional string controlling the y-axis label.
 #' @param facet Logical flag (`TRUE` by default). When `TRUE` and `x` contains
 #'   `.by` grouping columns in `x$meta$group_cols`, facets the plot via
 #'   [ggplot2::facet_wrap()].
-#' @param ... Additional arguments passed to [ggplot2::geom_point()] (for
-#'   `type = "scatter"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`).
+#' @param ... Aesthetics passed to [ggplot2::geom_point()] (for
+#'   `type = "scatter"`) or [ggplot2::geom_tile()] (for `type = "sensitivity"`),
+#'   for example `colour` or `shape`. Only named aesthetics are accepted; any
+#'   other name, including a former argument name, is an error, see the table
+#'   below.
 #'
 #' @return A [ggplot2::ggplot()] object.
+#'
+#' @eval plot_arg_docs(plot.pnp_joint_certainty)
 #'
 #' @family plots
 #' @seealso [peoplenotp_palettes] for the grayscale option and the colors of
@@ -894,6 +907,10 @@ plot.pnp_joint_certainty <- function(
   }
 
   check_alpha(alpha, "alpha")
+  # The former `outcome` partially matches `outcomes_select` and never reaches
+  # `...`, so the names of the call are checked as well
+  former_in_call <- intersect(names(sys.call()), names(plot_former_names))
+  check_plot_dots(c(...names(), former_in_call), type)
 
   if (type == "sensitivity") {
     return(
@@ -1012,20 +1029,17 @@ plot.pnp_joint_certainty <- function(
   low_y_col <- paste0("ci_low_", col_y)
   high_y_col <- paste0("ci_high_", col_y)
 
-  if (is.null(x_lab)) {
-    x_lab <- paste0(
-      col_x,
-      " (Posterior Median",
-      if (isTRUE(show_interval)) paste0(" & ", ci_label(x$meta$ci), ")") else ")"
-    )
+  # Outcome name only; long titles are cut off, so the interval wording goes
+  # into a caption
+  caption <- if (!is.null(x_lab) && !is.null(y_lab)) {
+    NULL
+  } else if (isTRUE(show_interval)) {
+    paste0("Points: posterior medians. Bars: ", ci_label(x$meta$ci), ".")
+  } else {
+    "Points: posterior medians."
   }
-  if (is.null(y_lab)) {
-    y_lab <- paste0(
-      col_y,
-      " (Posterior Median",
-      if (isTRUE(show_interval)) paste0(" & ", ci_label(x$meta$ci), ")") else ")"
-    )
-  }
+  x_lab <- x_lab %||% col_x
+  y_lab <- y_lab %||% col_y
 
   color_labels <- c(
     signed_certainty = "Signed Certainty",
@@ -1115,7 +1129,8 @@ plot.pnp_joint_certainty <- function(
     ggplot2::labs(
       x = x_lab,
       y = y_lab,
-      color = unname(color_labels[[color_col]])
+      color = unname(color_labels[[color_col]]),
+      caption = caption
     ) +
     colorbar_guide("colour", color_col != "makowski_tier")
 

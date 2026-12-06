@@ -2,7 +2,7 @@
 % Please edit documentation in R/extractors.R
 \name{get_sensitivity_grid}
 \alias{get_sensitivity_grid}
-\title{Extract the raw clinical certainty sensitivity grid from a certainty object}
+\title{Extract the raw certainty sensitivity grid from a certainty object}
 \usage{
 get_sensitivity_grid(x, thresholds = seq(0.5, 0.99, by = 0.01))
 }
@@ -18,7 +18,7 @@ A \code{\link[tibble:tibble]{tibble::tibble()}} containing any \code{.by} groupi
 \code{threshold}, \code{n_total}, \code{n_imp}, \code{n_det}, \code{prop_imp}, and \code{prop_det}.
 }
 \description{
-Computes and extracts the raw, unformatted clinical certainty sensitivity
+Computes and extracts the raw, unformatted certainty sensitivity
 grid across all evaluated \code{mid} thresholds in \code{x} and a sequence of required
 probability \code{thresholds}. Provides the underlying counts and proportions for
 both clinical improvement and deterioration without plot-layout transformations.

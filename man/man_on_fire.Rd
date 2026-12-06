@@ -5,46 +5,43 @@
 \alias{man_on_fire}
 \title{Simulated Single-Case A-B-A-B Design for Erythromelalgia}
 \format{
-A data frame (tibble) with 40 rows and 3 variables:
+A tibble with 40 rows and 3 variables:
 \describe{
-\item{day}{The day of the study (1 to 40).}
-\item{phase}{The study phase: \code{"A1"} (Baseline), \code{"B1"} (Intervention), \code{"A2"} (Withdrawal), or \code{"B2"} (Re-Intervention).}
-\item{pain_score}{Daily reported pain severity bounded between 0 (no pain) and 100 (worst imaginable pain).}
+\item{day}{Day of the study, integer, 1 to 40.}
+\item{phase}{Factor with levels \code{"A1"} (baseline), \code{"B1"}
+(intervention), \code{"A2"} (withdrawal) and \code{"B2"} (re-intervention), 10
+days each.}
+\item{pain_score}{Daily pain severity, 0 to 100. Lower is better.}
 }
 }
 \source{
-Simulated dataset for methodological demonstrations of A-B-A-B designs.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
-data(man_on_fire)
+man_on_fire
 }
 \description{
-A simulated Single-Case Experimental Design (SCED) dataset tracking the daily
-pain levels of a single patient over 40 days using an A-B-A-B withdrawal design.
+Simulated daily pain of one patient over 40 days in an A-B-A-B withdrawal
+design (four phases of 10 days). Lower pain is better. The data are
+generated in \code{data-raw/datasets.R} with \code{set.seed(1775673111)} (the same
+seed as \link{misophonia}). Used in Chapter 7 of the book.
 }
 \details{
-This dataset illustrates a classic A-B-A-B reversal design applied to a rare
-and severe condition. The patient suffers from treatment-resistant Erythromelalgia
-(often called "Man-on-Fire Syndrome"), caused by a mutation in the Nav1.7 sodium channel.
-Due to the rarity of the condition and the failure of standard treatments, an
-individual compassionate use trial (N=1) is conducted using an experimental
-Nav1.7 channel blocker (a topical cone-snail peptide analog).
+The fictional patient has treatment-resistant erythromelalgia ("Man-on-Fire
+Syndrome", Nav1.7 sodium channel mutation) and receives an experimental
+topical Nav1.7 blocker in an individual compassionate use trial (N = 1).
+Pain is bounded between 0 (no pain) and 100 (worst imaginable pain); lower
+is better. The book uses a Minimal Important Difference of 20 points.
 
-The underlying data generation process highlights specific pharmacological dynamics:
-\itemize{
-\item \strong{Phase A1 (Baseline, Days 1-10):} Severe, unmanaged burning pain (Mean = 80).
-\item \strong{Phase B1 (Intervention, Days 11-20):} The topical peptide blocks the channels,
-leading to immediate and massive pain relief (Mean = 35).
-\item \strong{Phase A2 (Withdrawal, Days 21-30):} The gel is removed to prove causality.
-Due to receptor upregulation during the blockade, a "rebound effect" occurs,
-making the pain slightly worse than the initial baseline (Mean = 85).
-\item \strong{Phase B2 (Re-Intervention, Days 31-40):} The gel is reapplied,
-promptly restoring pain relief and proving the causal efficacy of the drug (Mean = 30).
-\item \strong{Autoregressive Noise:} An AR(1) process simulates carry-over effects,
-meaning a particularly bad pain day slightly elevates the baseline for the next day.
-}
+\strong{Data generating process.} The true level is 80 in phase A1 (baseline),
+35 in B1 (intervention), 85 in A2 (withdrawal, with a rebound above the
+first baseline) and 30 in B2 (re-intervention). Errors follow an AR(1)
+process with autocorrelation 0.4 and innovation SD 8. Scores are clipped to
+0 to 100 (observed range 3.5 to 99.8). There is one patient and there are
+no missing values. The patient knows when the gel is applied, so the data
+do not separate the drug effect from expectation.
 }
 \examples{
-data(man_on_fire)
+head(man_on_fire)
 }
 \keyword{datasets}

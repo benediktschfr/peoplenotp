@@ -5,49 +5,41 @@
 \alias{phq_9}
 \title{Simulated PHQ-9 Depression Scale Data}
 \format{
-A tibble with 300 rows and 12 variables:
+A tibble with 300 rows (150 patients x 2 waves) and 12 variables:
 \describe{
-\item{id}{Unique patient identification number (1 to 150).}
-\item{time}{Measurement time point: "pre" (baseline) or "post" (follow-up).}
-\item{item_1 to item_9}{Item-level responses on a 0 to 3 Likert scale.}
-\item{phq_9}{The calculated sum score of all 9 items (range: 0-27).}
+\item{id}{Patient identifier, integer, 1 to 150.}
+\item{time}{Factor with levels \code{"pre"} and \code{"post"}.}
+\item{item_1 to item_9}{Item responses, numeric, 0 to 3.}
+\item{phq_9}{Sum score of the nine items, 0 to 27. Lower is better.}
 }
 }
 \source{
-Simulated for demonstration purposes of Item Response Theory (IRT),
-latent variable modeling, and longitudinal data analysis.
+Simulated, see \code{data-raw/datasets.R}.
 }
 \usage{
 phq_9
 }
 \description{
-A simulated dataset in long format reflecting the treatment outcomes of
-patients based on the Patient Health Questionnaire-9 (PHQ-9). It documents
-item-level responses and the overall symptom severity sum score at two
-time points: before (pre) and after (post) a clinical intervention.
+Simulated item responses and sum scores of the Patient Health
+Questionnaire-9 (PHQ-9) for 150 patients, before (\code{"pre"}) and after
+(\code{"post"}) a clinical intervention. Lower scores are better. The data are
+generated in \code{data-raw/datasets.R} with \code{set.seed(1777294530)}. Used in
+Chapters 3, 4 and 13 of the book.
 }
 \details{
-\strong{Clinical Context & Scoring:}
-The PHQ-9 is a 9-item self-report scale used to assess the severity of
-depression. Each item is scored on a 4-point Likert scale reflecting the
-frequency of symptoms over the last two weeks:
-0 = Not at all (Überhaupt nicht)
-1 = Several days (An einzelnen Tagen)
-2 = More than half the days (An mehr als der Hälfte der Tage)
-3 = Nearly every day (Fast jeden Tag)
+\strong{Scoring.} The PHQ-9 has nine items, each scored 0 (not at all), 1
+(several days), 2 (more than half the days) or 3 (nearly every day) for the
+last two weeks. The sum score \code{phq_9} ranges from 0 to 27; higher scores
+mean more severe depressive symptoms, so lower is better. The observed sum
+scores range from 1 to 27; the mean falls from 20.5 (pre) to 12.7 (post).
 
-The total sum score (\code{phq_9}) ranges from 0 to 27, with higher scores
-indicating a greater burden of depressive symptoms.
-
-\strong{Background of the Simulation:}
-The data simulates a typical pre-post intervention study (n = 150,
-observations = 300). The dataset was generated using an Item Response Theory
-(IRT) framework (Graded Response Model).
-
-Latent baseline values (theta) were simulated to reflect a high initial
-symptom burden (mean = 2.1, SD = 1.0). The true change per patient
-(intervention effect) was simulated to show a strong average reduction in
-symptoms (mean = -2.0) but with considerable individual variation (SD = 1.4)
-to reflect realistic treatment fluctuations (responders and non-responders).
+\strong{Data generating process.} Latent baseline severity (theta) is normal
+with mean 2.1 and SD 1; the true change is normal with mean -2 and SD 1.4.
+Items follow a graded response model with item difficulties from -2 to 2
+and logistic noise, cut into four categories. There is a single group and
+there are no missing values (every patient has both waves).
+}
+\examples{
+head(phq_9)
 }
 \keyword{datasets}
