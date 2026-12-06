@@ -265,14 +265,14 @@ entries <- c(entries, list(
     old = "no `id` and no `id` column silently meant \"one individual\"",
     new = "error (`peoplenotp_error_missing_column`); single cases need `id = NULL`",
     pattern = NA_character_,
-    note = "See \"Book scan findings\" for the calls that need `id = NULL`."
+    note = "See \"Book scan findings\" for the calls without `id =`."
   ),
   list(
     section = "Behavior changes (Phase 2b)",
     old = "`NA` draws silently dropped (individual, joint); missing draw column ignored; duplicate rows per individual and draw silently pooled; unequal draw counts accepted",
     new = "errors: `peoplenotp_error_missing_values`, `_missing_column`, `_duplicate_draws`, `_unequal_draws` (the policy `cohort_certainty()` already had)",
     pattern = NA_character_,
-    note = "Book scan: no NA draws, duplicates, or unequal draws in any reached call. One call loses `.draw` (see findings)."
+    note = "Depends on the data, so the static book scan cannot check it; the earlier runtime scan found none in the Phase 2b book. Render the book to see them."
   ),
   list(
     section = "Behavior changes (Phase 2b)",
@@ -644,8 +644,11 @@ entries <- c(entries, list(
     section = "Printed output (Phase 4)",
     old = "group title suffix `(group = Waitlist)` of the printed tables",
     new = "`(group = Waitlist, n = 6)`: the number of individuals is part of the title",
-    pattern = "\\(group = [^,)]+\\)",
-    note = "Only matters where the book quotes a printed title with `.by` groups."
+    pattern = "(?<![A-Za-z0-9_.])\\(group = [^,)]+\\)",
+    note = paste(
+      "Only matters where the book quotes a printed title with `.by` groups.",
+      "The lookbehind excludes call arguments such as `aes(group = x)`."
+    )
   ),
   list(
     section = "Printed output (Phase 4)",
@@ -792,50 +795,128 @@ entries <- lapply(entries, function(e) {
   e
 })
 
-scan_findings <- data.frame(
-  location = c(
-    "05-racing-against-time.qmd:329",
-    "05-racing-against-time.qmd:488",
-    "07-ultimate-individual-focus.qmd:658",
-    "06-who-benefits.qmd:461, 468; 07-ultimate-individual-focus.qmd:331, 629, 658; 09-the-and-question.qmd:290",
-    "06-who-benefits.qmd:527; 08-beyond-continuous-data.qmd:349; 09-the-and-question.qmd:393; 10-ghosts-in-the-datasets.qmd:420; 13-putting-it-all-together.qmd:633",
-    "12-writing-it-up.qmd:442",
-    "13-putting-it-all-together.qmd:1093, 1123"
-  ),
-  call = c(
-    "`individual_certainty(value = velocity, ...)` on `teacher_20_rate_of_change`",
-    "`individual_certainty(value = therapy_effect, .by = time_weeks, ...)` on `dose_draws`",
-    "`mutate(..., .keep = \"used\") |> get_joint_clinical_certainty(first_jump, second_jump, ...)`",
-    "old single-case calls (`get_clinical_certainty()`, `get_joint_clinical_certainty()`) without `.by`",
-    "old calls with `.by = c(id, ...)`",
-    "`individual_certainty(better_is = \"higher\", mid = 15)` on `shoulder_synthetic` draws",
-    "old calls in the `eval: false` blueprint chunk"
-  ),
-  finding = c(
-    "Fails: no `id` argument and no `id` column (15,000 rows, one teacher). Add `id = NULL`.",
-    "Fails: no `id` argument and no `id` column (165,000 rows = 11 weeks x 15,000 draws of one counterfactual contrast). Add `id = NULL`; no duplicates per (`time_weeks`, `.draw`).",
-    "Will fail after the rewrite: `.keep = \"used\"` drops `.draw`. Keep `.draw` and add `id = NULL`.",
-    "Rewrite needs `id = NULL`. Each call gets 15,000 rows of one individual; no pooling.",
-    "Rewrite as `id = id, .by = <rest>`. No NA, duplicates, or unequal draws under that key.",
-    "Not executed in the scan (needs a model refit via `update(..., file = )`). Statically fine: `better_is` given, data has an `id` column with one row per id.",
-    "Not executed. Same rewrite rules: 1093 becomes `id = id, .by = treatment`; 1123 becomes `individual_certainty()` + `get_sensitivity_grid()`."
-  )
+# Static scan of the R chunks of every chapter: calls to the certainty
+# functions (current and old names). Nothing is executed; line numbers are
+# computed from the chapter files on every run.
+old_fns <- c(
+  "get_clinical_certainty", "get_joint_clinical_certainty",
+  "get_clinical_sensitivity_grid", "joint_individual_certainty"
 )
+new_fns <- c("individual_certainty", "joint_certainty", "cohort_certainty")
 
-positional <- data.frame(
-  file = c(
-    "06-who-benefits.qmd",
-    "06-who-benefits.qmd",
-    "07-ultimate-individual-focus.qmd"
-  ),
-  line = c(461L, 468L, 658L),
-  call = c(
-    "get_clinical_certainty(participant_9_raw, therapy_effect, better_is = \"higher\", range = c(-5, 5))",
-    "get_clinical_certainty(participant_9_refined, therapy_effect, better_is = \"higher\", range = c(-5, 5))",
-    "get_joint_clinical_certainty(first_jump, second_jump, ranges = list(c(-20, 20), c(-20, 20)), better_is = ...)"
+# R chunks of a .qmd file: data frame with the first code line and the code
+r_chunks <- function(lines) {
+  fence <- grep("^```", lines)
+  starts <- fence[grepl("^```\\{r", lines[fence])]
+  ends <- vapply(starts, function(s) fence[fence > s][1], integer(1))
+  Map(function(s, e) {
+    list(first = s + 1L, code = lines[(s + 1L):(e - 1L)])
+  }, starts, ends)
+}
+
+# Calls to `fns` in one chunk: one row per call
+scan_chunk <- function(chunk, fns) {
+  text <- paste(chunk$code, collapse = "\n")
+  pd <- tryCatch(
+    utils::getParseData(parse(text = text, keep.source = TRUE)),
+    error = function(e) NULL
   )
-)
+  if (is.null(pd)) {
+    return(NULL)
+  }
+  tok <- pd[pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% fns, ]
+  rows <- lapply(seq_len(nrow(tok)), function(i) {
+    call_id <- pd$parent[pd$id == tok$parent[[i]]]
+    siblings <- pd[pd$parent == pd$parent[pd$id == call_id], ]
+    piped <- any(siblings$token == "PIPE") &&
+      call_id == max(siblings$id[siblings$token == "expr"])
+    cl <- tryCatch(
+      str2lang(utils::getParseText(pd, call_id)),
+      error = function(e) NULL
+    )
+    if (is.null(cl)) {
+      return(NULL)
+    }
+    arg_names <- names(cl)[-1]
+    if (is.null(arg_names)) arg_names <- rep("", length(cl) - 1L)
+    data.frame(
+      line = chunk$first + tok$line1[[i]] - 1L,
+      fn = tok$text[[i]],
+      piped = piped,
+      args = I(list(arg_names)),
+      n_positional = sum(arg_names == ""),
+      not_evaluated = any(grepl("^#\\| *eval: *false", chunk$code)),
+      stringsAsFactors = FALSE
+    )
+  })
+  do.call(rbind, rows)
+}
 
+scan_book_calls <- function() {
+  files <- sort(list.files(book_dir, "\\.qmd$", full.names = TRUE))
+  out <- lapply(files, function(f) {
+    lines <- readLines(f, warn = FALSE, encoding = "UTF-8")
+    calls <- lapply(r_chunks(lines), scan_chunk, fns = c(old_fns, new_fns))
+    calls <- do.call(rbind, calls)
+    if (is.null(calls)) {
+      return(NULL)
+    }
+    cbind(file = basename(f), calls, stringsAsFactors = FALSE)
+  })
+  do.call(rbind, out)
+}
+
+calls <- scan_book_calls()
+calls$old <- calls$fn %in% old_fns
+calls$location <- paste0(calls$file, ":", calls$line)
+calls$extra_positional <- calls$n_positional - ifelse(calls$piped, 0L, 1L)
+
+finding_rows <- function() {
+  rows <- list()
+  add <- function(sel, finding) {
+    if (any(sel)) {
+      rows[[length(rows) + 1L]] <<- data.frame(
+        location = paste(calls$location[sel], collapse = "; "),
+        call = paste(unique(paste0("`", calls$fn[sel], "()`")), collapse = ", "),
+        finding = finding,
+        stringsAsFactors = FALSE
+      )
+    }
+  }
+  has <- function(nm) vapply(calls$args, function(a) nm %in% a, logical(1))
+  add(
+    calls$old,
+    paste(
+      "Call to an old function (or the old name `joint_individual_certainty()`):",
+      "manual rewrite, see the entries above. Chunks with `eval: false` are",
+      "marked in the next table."
+    )
+  )
+  cur <- !calls$old
+  add(cur & !has("better_is"), "No `better_is`: error `peoplenotp_error_bad_better_is`.")
+  add(
+    cur & calls$extra_positional > 0L,
+    "Passes more than the data positionally: name the arguments."
+  )
+  add(
+    cur & !has("id"),
+    paste(
+      "No `id =`: the data needs an `id` column, otherwise the error",
+      "`peoplenotp_error_missing_column` follows (single cases need `id = NULL`).",
+      "Cannot be decided statically; run the chunk."
+    )
+  )
+  add(
+    cur & has("id") & !has("value") & calls$fn != "joint_certainty",
+    "No `value =`: reads the column `.epred` (default)."
+  )
+  do.call(rbind, rows)
+}
+scan_findings <- finding_rows()
+
+positional <- calls[calls$extra_positional > 0L, c("file", "line", "fn", "not_evaluated")]
+not_evaluated <- calls[calls$not_evaluated, c("location", "fn")]
+n_calls <- table(factor(calls$old, c(FALSE, TRUE), c("current", "old")))
 book_hits <- function(pattern) {
   if (is.na(pattern)) {
     return("n/a")
@@ -881,10 +962,11 @@ render_map <- function(path = "plans/rename-map.md") {
       "Generated by `plans/rename-map.R` on ", format(Sys.Date()),
       " from the chapter files in `", book_dir, "`."
     ),
+    "Line numbers shift after every edit of a chapter; searching by pattern is the rule, so rerun the script before each book pass.",
+    "",
     "Patterns are Perl-compatible regular expressions (use with",
     "`grep -P` or R `grepl(perl = TRUE)`). Line numbers refer to the",
-    "current chapter files and shift as soon as a chapter is edited, so",
-    "rerun the script before each book pass.",
+    "chapter files at the time of generation.",
     "",
     "All changes are breaking unless marked otherwise. The list is closed: it",
     "contains every renamed or removed function, argument, column, class, error",

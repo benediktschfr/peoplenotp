@@ -42,6 +42,26 @@
 #' index** of evidence rather than as an all-or-nothing criterion. Prefer the
 #' joint percentages over the tier labels where possible.
 #'
+#' **Joint probabilities do not sum to 1.** Within every draw, the joint
+#' improvement holds if *all* outcomes improve beyond their MID, the joint
+#' ROPE if *all* outcomes lie inside their ROPE, and the joint deterioration if
+#' *all* outcomes deteriorate beyond their MID. Mixed results (for example
+#' better on one outcome and worse or equal on another) belong to none of the
+#' three, so `joint_improvement_prob + joint_rope_prob +
+#' joint_deterioration_prob` is below 1; the remainder is
+#' `1 - (joint_improvement_prob + joint_rope_prob + joint_deterioration_prob)`.
+#' The `Note:` line of the printed single-case and per-group tables says so.
+#'
+#' **Outcomes with different directions and MIDs.** `values`, `mid`, and
+#' `better_is` are matched to the outcomes by name when named and by position
+#' (the order in `values`) when unnamed. Each outcome has its own polarity and
+#' MID, so a strength score (higher is better, MID 20) and an anxiety score
+#' (lower is better, MID 15) are given as
+#' `values = c(strength, anxiety)`, `mid = c(strength = 20, anxiety = 15)`, and
+#' `better_is = c(strength = "higher", anxiety = "lower")`. The direction is
+#' applied per outcome before the outcomes are combined, so an increase in
+#' strength and a decrease in anxiety are both improvements.
+#'
 #' @param data A tidy data frame or tibble containing posterior draws per
 #'   individual.
 #' @param id <[`data-masking`][rlang::args_data_masking]> Unquoted column name
@@ -49,7 +69,8 @@
 #'   ($N = 1$) datasets without an ID column.
 #' @param values <[`tidy-select`][dplyr::dplyr_tidy_select]> Two or more numeric
 #'   columns containing the individual posterior draws for each outcome (e.g.,
-#'   `values = c(strength, anxiety)`).
+#'   `values = c(strength, anxiety)`). The order defines the order of the
+#'   outcomes in `mid` and `better_is` when these are not named.
 #' @param mid Minimal Important Difference threshold(s) for the selected
 #'   `values`. Can be supplied as:
 #'   * A positive numeric scalar (e.g., `2.5`), recycled across all $K$ outcomes
@@ -154,6 +175,30 @@
 #' print(res)
 #' plot(res)
 #' plot(res, type = "sensitivity", direction = "improvement")
+#'
+#' # Two outcomes with different directions and MIDs, for one individual:
+#' # strength (higher is better, MID 20), anxiety (lower is better, MID 15)
+#' set.seed(5710)
+#' n_draw <- 2000
+#' one <- tibble::tibble(
+#'   .draw = seq_len(n_draw),
+#'   strength = stats::rnorm(n_draw, mean = 25, sd = 10),
+#'   anxiety = -18 - 0.5 * (strength - 25) + stats::rnorm(n_draw, sd = 6)
+#' )
+#' joint_one <- joint_certainty(
+#'   one,
+#'   id = NULL,
+#'   values = c(strength, anxiety),
+#'   mid = c(strength = 20, anxiety = 15),
+#'   better_is = c(strength = "higher", anxiety = "lower")
+#' )
+#' print(joint_one)
+#'
+#' # The three joint probabilities do not sum to 1; mixed results are the rest
+#' with(
+#'   get_individual_summary(joint_one),
+#'   1 - (joint_improvement_prob + joint_rope_prob + joint_deterioration_prob)
+#' )
 #'
 #' @export
 joint_certainty <- function(

@@ -66,7 +66,8 @@ whether a plain replacement is safe, is listed in
 
 ## Print layout
 
-* One layout for all objects: ASCII only, at most 80 characters, MIDs as
+* One layout for all objects: console output is ASCII only (plots are not),
+  at most 80 characters, MIDs as
   columns, a `Note:` line, at most three MIDs by default.
 * Titles: `# Evidence Matrix`, `# Joint Evidence Matrix`,
   `# Individual Certainty`, `# Joint Individual Certainty`,
@@ -76,8 +77,9 @@ whether a plain replacement is safe, is listed in
 
 ## Plots and option
 
-* Plot text is ASCII apart from the direction arrows; axis labels use "CrI"
-  with the level from the object.
+* The ASCII-only rule applies to console output, not to plots: plot text may
+  contain Unicode, namely the direction arrows in the x label of volcano
+  plots. Axis labels use "CrI" with the level from the object.
 * `plot()` for volcano plots shows the direction cues with arrows (`←`, `→`) on
   their own line between the x-axis tick labels and the x-axis label.
 * Long `.by` labels are wrapped, and the plots are laid out for 6.5 inches.
@@ -85,6 +87,33 @@ whether a plain replacement is safe, is listed in
   theme to a grayscale-safe palette; see `?peoplenotp_palettes`.
 * `theme_peoplenotp()` falls back to the default font without an error or a
   warning when the font is missing.
+
+## Follow-ups (after Phase 6)
+
+* Per-group print (`id = NULL` with `.by`): the column header now keeps the
+  full `.by` name. If the table is too wide, `Improvement` and `Deterioration`
+  are abbreviated (`Improv.`, `Deterior.`); if the name still does not fit, the
+  column is headed `Group` (the names stay in the title). Previously the
+  header was cut (`tim...`).
+* Joint prints (single case and per group) add to the `Note:` line that the
+  joint shares do not sum to 100% (mixed results are the rest).
+* Documentation: `?individual_certainty` explains `pd = 0` for all-zero
+  posteriors (for example a change contrast at the reference time) and how to
+  use `add_epred_draws(..., incl_autocor = FALSE)` for `brms` models with
+  `ar()` terms; `?joint_certainty` explains `values`, `mid`, and `better_is`
+  for outcomes with different directions and MIDs, why the joint shares do not
+  sum to 1, and has a new two-outcome example; `?use_peoplenotp_theme` states
+  the font fallback.
+* New: `cohort_certainty(values = c(a, b), ...)` gives the proportion of the
+  individuals with a joint improvement, joint ROPE, joint deterioration (all
+  outcomes) and the remainder (`joint_mixed`), per draw, with an equal-tailed
+  CrI; `mid` and `better_is` as in `joint_certainty()`. The four shares sum to
+  1 in every draw. `value` and `values` together is an error
+  (`peoplenotp_error_ambiguous_value`); a certainty object cannot be passed as
+  `data`. Single-outcome calls are unchanged.
+* `plans/rename-map.R` scans the R chunks of all chapters (1 to 13) with the
+  parser instead of listing call sites by hand, and no longer flags
+  `aes(group = ...)` as a printed group title.
 
 ## Documentation
 

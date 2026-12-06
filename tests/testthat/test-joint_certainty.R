@@ -271,3 +271,44 @@ test_that("joint_certainty() supports asymmetric MID ranges per outcome and in p
   p_sens <- plot(res_asym_seq, type = "sensitivity", thresholds = c(0.5, 0.9))
   expect_s3_class(p_sens, "ggplot")
 })
+
+test_that("mixed directions and different MIDs match a hand computation", {
+  set.seed(5710)
+  n <- 3000
+  z <- stats::rnorm(n)
+  d <- tibble::tibble(
+    .draw = seq_len(n),
+    strength = 22 + 12 * z,
+    anxiety = -14 - 8 * z + stats::rnorm(n, sd = 5)
+  )
+  named <- joint_certainty(
+    d, id = NULL, values = c(strength, anxiety),
+    mid = c(strength = 20, anxiety = 15),
+    better_is = c(strength = "higher", anxiety = "lower")
+  )
+  # Unnamed vectors follow the order of `values`; names may be in any order
+  unnamed <- joint_certainty(
+    d, id = NULL, values = c(strength, anxiety),
+    mid = c(20, 15), better_is = c("higher", "lower")
+  )
+  shuffled <- joint_certainty(
+    d, id = NULL, values = c(strength, anxiety),
+    mid = c(anxiety = 15, strength = 20),
+    better_is = c(anxiety = "lower", strength = "higher")
+  )
+  expect_equal(unnamed$individual_summary, named$individual_summary)
+  expect_equal(shuffled$individual_summary, named$individual_summary)
+
+  s <- named$individual_summary
+  imp <- d$strength > 20 & d$anxiety < -15
+  rope <- abs(d$strength) <= 20 & abs(d$anxiety) <= 15
+  det <- d$strength < -20 & d$anxiety > 15
+  expect_equal(s$joint_improvement_prob, mean(imp))
+  expect_equal(s$joint_rope_prob, mean(rope))
+  expect_equal(s$joint_deterioration_prob, mean(det))
+
+  # Mixed results make up the rest
+  total <- s$joint_improvement_prob + s$joint_rope_prob + s$joint_deterioration_prob
+  expect_lt(total, 1)
+  expect_equal(1 - total, mean(!(imp | rope | det)))
+})

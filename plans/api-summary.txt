@@ -11,9 +11,15 @@ COMPUTE (all: data, mid, better_is, id, value/values, draw, .by, ci = 0.95)
   joint_certainty(data, values, mid, better_is, id, draw, .by, ci,
       include_marginals = FALSE)
       -> pnp_joint_certainty: same parts; columns joint_*_prob, joint_pd
-  cohort_certainty(data, mid, better_is, id, value, draw, .by, ci,
-      keep_draws = TRUE)
+  cohort_certainty(data, mid, better_is, id, value, values = NULL, draw, .by,
+      ci, keep_draws = TRUE)
       -> pnp_cohort_certainty: $cohort_summary, $draws, $meta
+      values = c(a, b): joint cohort shares joint_improvement, joint_rope,
+      joint_deterioration (all outcomes), joint_mixed (rest); sum to 1 per
+      draw; columns <share>_median/_ci_low/_ci_high/_mean; mid label "20.0 /
+      15.0"; mid, better_is as in joint_certainty(). value + values together:
+      error peoplenotp_error_ambiguous_value. Needs draws (not a joint object).
+      Print rows: Joint improvement/ROPE/deterioration, Mixed. No plot().
   mid: 2.5 | c(-10, 5) | c(1, 2, 3) | list(c(-10, 5), 12); joint: list per outcome.
   Columns: rope_prob, improvement_prob, deterioration_prob, pd,
   directed_certainty, signed_certainty, makowski_tier (ordered factor).
@@ -26,13 +32,23 @@ EXTRACT (tibbles, unrounded)
 
 PRINT  print(x, format = c("both","count","prop"), digits = c(estimate = 2,
        percent = 1), mid_select = NULL)   [cohort: no format]
-  ASCII, <= 80 characters, MIDs as columns, a "Note:" line, 3 MIDs by default.
+  Console output only: ASCII, <= 80 characters (plot text may use Unicode: the
+  volcano x label has arrows). MIDs as columns, a "Note:" line, 3 MIDs by default.
   Titles:  # Individual Certainty        (single case)
            # Evidence Matrix             (several individuals)
            # Joint Individual Certainty  (single case)
            # Joint Evidence Matrix       # Cohort Certainty
   With .by: "# Evidence Matrix (group = Waitlist, n = 6)".  Row label: Evidence tier.
   mid_select: MID value or printed label ("[-10.0, 5.0]", "4.0 / 2.0"), not position.
+  id = NULL with .by: the .by names are never cut in the column header; if too
+  wide, "Improvement"/"Deterioration" become "Improv."/"Deterior.", and if that
+  is not enough the column is headed "Group" (names stay in the title).
+  Joint single-case and per-group prints: the Note says the joint shares do not
+  sum to 100% (mixed results are the rest).
+POSTERIOR PD  pd = 0 (not 0.5) if all draws of a contrast are exactly 0; drop
+  such rows before summarising. brms ar() terms: add_epred_draws(...,
+  incl_autocor = FALSE) for reproducible scenario contrasts (see
+  ?individual_certainty).
 
 PLOT
   plot(<individual>, type = "volcano" | "sensitivity", mid_select, color_by,

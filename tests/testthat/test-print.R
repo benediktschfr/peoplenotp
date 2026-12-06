@@ -385,7 +385,7 @@ test_that("per-group print cuts long and non-ASCII labels", {
 
   multi <- print_lines(print_cases()$per_group_multi_by)
   expect_match(multi[[1]], "^# Individual Certainty \\(week / site, n = 1 per group\\)$")
-  expect_true(any(grepl("^week / \\.\\.\\. +\\|", multi)))
+  expect_true(any(grepl("^week / site +\\|", multi)))
   expect_true(any(grepl("^W1 / North +\\|", multi)))
 })
 
@@ -419,4 +419,63 @@ test_that("per-group print labels have the same width in all tables", {
     integer(1)
   )
   expect_length(unique(first_col), 1L)
+})
+
+test_that("per-group print keeps the full .by name as column header", {
+  make <- function(by_name, joint = FALSE) {
+    set.seed(3381)
+    n <- 200
+    d <- tibble::tibble(
+      grp = rep(c("W1", "W2", "W3"), each = n),
+      .draw = rep(seq_len(n), 3),
+      .epred = stats::rnorm(3 * n, rep(c(-9, -3, 4), each = n), 3),
+      y2 = stats::rnorm(3 * n)
+    )
+    names(d)[1] <- by_name
+    by <- rlang::sym(by_name)
+    x <- if (joint) {
+      joint_certainty(
+        d, id = NULL, .by = !!by, values = c(.epred, y2),
+        mid = list(2, 1), better_is = c("lower", "higher")
+      )
+    } else {
+      individual_certainty(d, id = NULL, .by = !!by, mid = 2, better_is = "lower")
+    }
+    utils::capture.output(print(x))
+  }
+
+  # Fits only with abbreviated probability headers
+  tight <- make("time_in_weeks")
+  header <- grep("^time_in_weeks +\\|", tight, value = TRUE)
+  expect_length(header, 1L)
+  expect_false(any(grepl("\\.\\.\\.", tight)))
+  expect_match(header, "Improv\\.")
+  expect_lte(max(nchar(tight)), 80L)
+
+  # Short names keep the full probability headers
+  roomy <- make("week")
+  expect_match(grep("^week +\\|", roomy, value = TRUE), "Improvement")
+  expect_match(grep("^week +\\|", roomy, value = TRUE), "Deterioration")
+
+  # Too long even then: the column is headed Group, the title has the name
+  long <- make("time_since_baseline_weeks")
+  expect_match(long[[1]], "time_since_baseline_weeks", fixed = TRUE)
+  expect_length(grep("^Group +\\|", long), 1L)
+  expect_false(any(grepl("\\.\\.\\.", long[-1])))
+  expect_lte(max(nchar(long)), 80L)
+
+  joint <- make("time_weeks", joint = TRUE)
+  expect_length(grep("^time_weeks +\\| +Outcome", joint), 1L)
+  expect_length(grep("^time_weeks +\\| +Joint PD", joint), 1L)
+  expect_lte(max(nchar(joint)), 80L)
+})
+
+test_that("joint prints say that the joint shares do not sum to 100%", {
+  for (nm in c("joint_single", "per_group_joint_3")) {
+    lines <- paste(print_lines(print_cases()[[nm]]), collapse = " ")
+    expect_match(lines, "joint shares do not sum to 100%", fixed = TRUE)
+  }
+  # The evidence matrix has no joint shares and no such note
+  lines <- paste(print_lines(print_cases()$joint_3steps), collapse = " ")
+  expect_false(grepl("do not sum", lines, fixed = TRUE))
 })

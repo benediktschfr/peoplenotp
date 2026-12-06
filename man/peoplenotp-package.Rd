@@ -24,7 +24,8 @@ individual and draw: an id column (default \code{id}), a draw column (default
 deteriorated individuals. All take \code{mid}, \code{better_is}, an optional \code{.by}
 grouping and the interval width \code{ci}.
 \item \strong{Print.} Printing an object shows an ASCII table of at most 80
-characters, see \link{print.pnp_certainty}.
+characters (console output only; plot text can contain Unicode, such as
+the arrows of the volcano plot), see \link{print.pnp_certainty}.
 \item \strong{Extract.} \code{\link[=get_individual_summary]{get_individual_summary()}}, \code{\link[=get_evidence_matrix]{get_evidence_matrix()}},
 \code{\link[=get_sensitivity_grid]{get_sensitivity_grid()}}, and \code{\link[=get_cohort_summary]{get_cohort_summary()}} return unrounded
 tibbles.

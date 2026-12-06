@@ -17,7 +17,8 @@
 #'    deteriorated individuals. All take `mid`, `better_is`, an optional `.by`
 #'    grouping and the interval width `ci`.
 #' 3. **Print.** Printing an object shows an ASCII table of at most 80
-#'    characters, see [print.pnp_certainty].
+#'    characters (console output only; plot text can contain Unicode, such as
+#'    the arrows of the volcano plot), see [print.pnp_certainty].
 #' 4. **Extract.** [get_individual_summary()], [get_evidence_matrix()],
 #'    [get_sensitivity_grid()], and [get_cohort_summary()] return unrounded
 #'    tibbles.

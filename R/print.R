@@ -4,8 +4,8 @@
 #' All print methods use the same layout, designed to fit a PDF page: a title
 #' line, one table per `.by` group with the MIDs as columns, and a single
 #' `Note:` line stating the polarity (`better_is`), the number of individuals
-#' and the format of the cells. Output is ASCII-only and at most 80 characters
-#' wide, independent of `options(width)`. Tables with many MIDs are split into
+#' and the format of the cells. Console output is ASCII-only and at most 80
+#' characters wide, independent of `options(width)`. Tables with many MIDs are split into
 #' blocks of equal column width; by default, at most three MIDs (the first,
 #' middle, and last) are shown (see `mid_select`).
 #'
@@ -20,8 +20,10 @@
 #'   printed there; it stays available in [get_individual_summary()]. All
 #'   groups are shown, so use `mid_select` or the extractors for many groups.
 #'   Group labels are cut at 16 characters (`...`), fewer if the table would
-#'   otherwise exceed 80 characters; the header (the `.by` names) is cut only
-#'   in the latter case.
+#'   otherwise exceed 80 characters. The header (the `.by` names) is never
+#'   cut: if it does not fit, `Improvement` and `Deterioration` are
+#'   abbreviated (`Improv.`, `Deterior.`), and if that is not enough the
+#'   column is headed `Group` (the names stay in the title).
 #' * Results for a single individual print the posterior median, the credible
 #'   interval, and the probability of direction (PD) in one line under the
 #'   title, followed by the MID-dependent probabilities and the evidence tier.
@@ -239,11 +241,20 @@ print.pnp_cohort_certainty <- function(
   validate_cohort_object(x)
   digits <- check_digits(digits)
 
-  selected_mids <- resolve_print_mids(
-    available_mids = x$meta$mid,
-    mid_select = mid_select,
-    mid_bounds = x$meta$mid_bounds
-  )
+  selected_mids <- if (length(x$meta$value_cols) > 1L) {
+    resolve_joint_mid_select(
+      meta = x$meta,
+      mid_select = mid_select,
+      single = FALSE,
+      default_all = FALSE
+    )
+  } else {
+    resolve_print_mids(
+      available_mids = x$meta$mid,
+      mid_select = mid_select,
+      mid_bounds = x$meta$mid_bounds
+    )
+  }
 
   lines <- cohort_lines(
     x,
@@ -391,6 +402,10 @@ individuals_text <- function(n, n_groups = 0L) {
   }
   txt
 }
+
+#' Note segment of joint prints: the three joint probabilities do not sum to 1
+#' @noRd
+joint_rest_text <- "joint shares do not sum to 100% (mixed results)"
 
 #' Segment announcing a partial MID selection, or nothing
 #' @noRd
@@ -803,6 +818,7 @@ single_case_lines <- function(x, selected_mids, digits, title, ...) {
       polarity_segments(meta$better_is),
       individuals_text(1L),
       "cells are posterior probabilities",
+      if (joint) joint_rest_text,
       shown_text(length(mids), length(meta$mid))
     ),
     ...
@@ -857,7 +873,8 @@ label_limit <- function(tables) {
 #' Table with one label column and further columns, at most 80 characters wide
 #'
 #' Labels are cut at 16 characters, and further if the table would otherwise
-#' be wider than the print width. The header is cut only for the latter reason.
+#' be wider than the print width. The header is not cut by design: the caller
+#' makes room for it (see `per_group_lines()`).
 #'
 #' @param labels Character vector with one label per row.
 #' @param header Header of the label column.
@@ -871,6 +888,21 @@ label_table <- function(labels, header, cols, limit = label_limit(list(cols))) {
     tab[[nm]] <- cols[[nm]]
   }
   tab
+}
+
+#' Shorten the long probability headers of a per-group table
+#' @noRd
+abbreviate_headers <- function(cols) {
+  short <- c(
+    Improvement = "Improv.",
+    Deterioration = "Deterior.",
+    `Joint improvement` = "Joint improv.",
+    `Joint deterioration` = "Joint deterior."
+  )
+  nm <- names(cols)
+  hit <- nm %in% names(short)
+  nm[hit] <- short[nm[hit]]
+  stats::setNames(cols, nm)
 }
 
 #' Lines of the print of one case per group
@@ -957,7 +989,18 @@ per_group_lines <- function(x, selected_mids, digits, title, ...) {
     }
   })
 
-  limit <- label_limit(c(if (joint) list(est_cols), mid_cols))
+  # Keep the full .by names as the column header: shorten the data headers
+  # first, and only if that is not enough name the column `Group` (the names
+  # stay in the title)
+  need <- nchar(ascii_text(header))
+  all_cols <- function() c(if (joint) list(est_cols), mid_cols)
+  if (label_limit(all_cols()) < need) {
+    mid_cols <- lapply(mid_cols, abbreviate_headers)
+  }
+  if (label_limit(all_cols()) < need) {
+    header <- "Group"
+  }
+  limit <- label_limit(all_cols())
   if (joint) {
     out <- c(out, export_lines(label_table(est$label, header, est_cols, limit), ...), "")
   }
@@ -981,6 +1024,7 @@ per_group_lines <- function(x, selected_mids, digits, title, ...) {
       paste0(n_groups, if (n_groups == 1L) " group" else " groups", ", 1 individual each"),
       if (joint) "Median is the posterior median change of each outcome" else "Median is the posterior median change",
       "cells are posterior probabilities",
+      if (joint) joint_rest_text,
       shown_text(length(mids), length(meta$mid))
     ))
   )
@@ -999,6 +1043,17 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
   mids <- meta$mid[meta$mid %in% selected_mids]
   labels <- mid_labels(mids)
   d_pct <- digits[["percent"]]
+  joint <- length(meta$value_cols) > 1L
+  shares <- if (joint) {
+    c(
+      "Joint improvement" = "joint_improvement",
+      "Joint ROPE" = "joint_rope",
+      "Joint deterioration" = "joint_deterioration",
+      "Mixed" = "joint_mixed"
+    )
+  } else {
+    c(Improvement = "improvement", ROPE = "rope", Deterioration = "deterioration")
+  }
 
   cell <- function(r, share) {
     paste0(
@@ -1009,16 +1064,17 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
   }
   make_table <- function(sub) {
     tab <- data.frame(
-      Proportion = c("Improvement", "ROPE", "Deterioration"),
+      Proportion = names(shares),
       check.names = FALSE,
       stringsAsFactors = FALSE
     )
     for (j in seq_along(mids)) {
       r <- sub[sub$mid == mids[[j]], , drop = FALSE]
-      tab[[paste0("MID = ", labels[[j]])]] <- c(
-        cell(r, "improvement"),
-        cell(r, "rope"),
-        cell(r, "deterioration")
+      tab[[paste0("MID = ", labels[[j]])]] <- vapply(
+        shares,
+        function(share) cell(r, share),
+        character(1),
+        USE.NAMES = FALSE
       )
     }
     tab
@@ -1062,6 +1118,7 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
       individuals_text(n_individuals, n_groups),
       draws_text,
       paste0("cells are median [", ci_label(meta$ci), "], in %"),
+      if (joint) "Mixed = neither all improved, all in ROPE, nor all deteriorated",
       shown_text(length(mids), length(meta$mid))
     ),
     ...

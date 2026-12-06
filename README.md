@@ -54,6 +54,7 @@ res
 plot(res, mid_select = 4)
 ```
 
-Output is ASCII and at most 80 characters wide. For print, use
+Printed (console) output is ASCII and at most 80 characters wide; plot text can
+contain Unicode (the arrows of the volcano plot x label). Use
 `options(peoplenotp.palette = "grayscale")` for grayscale-safe plots.
 Start with `?peoplenotp`; changes against earlier versions are in `NEWS.md`.

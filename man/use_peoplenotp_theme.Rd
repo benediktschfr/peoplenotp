@@ -12,7 +12,9 @@ The previously active theme, invisibly. Pass it to
 }
 \description{
 A convenience function that sets \code{theme_peoplenotp()} as the global default
-for all subsequent \code{ggplot2} plots in the current session.
+for all subsequent \code{ggplot2} plots in the current session. If the font
+\code{"Rubik"} is not installed (or the device cannot use it), the theme falls back
+to the default font of the device without a warning, see \code{\link[=theme_peoplenotp]{theme_peoplenotp()}}.
 }
 \examples{
 old_theme <- use_peoplenotp_theme()

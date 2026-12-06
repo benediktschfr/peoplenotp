@@ -1,5 +1,6 @@
 # Plots: text specification snapshots for every plot type and direction,
-# properties that must hold for all plots (ASCII text, CrI wording, no
+# properties that must hold for all plots (ASCII text apart from the volcano
+# arrows, CrI wording, no
 # warnings), palettes, and the theme's font fallback.
 
 # Specification snapshots ---------------------------------------------------

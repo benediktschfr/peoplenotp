@@ -133,7 +133,9 @@ theme_peoplenotp <- function(
 #'
 #' @description
 #' A convenience function that sets `theme_peoplenotp()` as the global default
-#' for all subsequent `ggplot2` plots in the current session.
+#' for all subsequent `ggplot2` plots in the current session. If the font
+#' `"Rubik"` is not installed (or the device cannot use it), the theme falls back
+#' to the default font of the device without a warning, see [theme_peoplenotp()].
 #'
 #' @return The previously active theme, invisibly. Pass it to
 #'   [ggplot2::set_theme()] to restore it.

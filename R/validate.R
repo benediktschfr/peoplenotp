@@ -281,7 +281,8 @@ error_types <- c(
   duplicate_draws = "More than one row per individual and draw (within `.by`).",
   unequal_draws = "Individuals within a `.by` group have different numbers of draws.",
   single_individual = "`cohort_certainty()` needs at least two individuals per group.",
-  bad_values = "`values` in `joint_certainty()` selects fewer than two columns.",
+  bad_values = "`values` in `joint_certainty()` or `cohort_certainty()` selects fewer than two columns.",
+  ambiguous_value = "`cohort_certainty()` got both `value` and `values`.",
   # Clinical arguments
   bad_mid = "Invalid `mid` specification.",
   bad_better_is = "`better_is` missing or not \"lower\"/\"higher\".",

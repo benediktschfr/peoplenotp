@@ -10,6 +10,7 @@ cohort_certainty(
   better_is,
   id = id,
   value = .epred,
+  values = NULL,
   draw = .draw,
   .by = NULL,
   ci = 0.95,
@@ -20,23 +21,11 @@ cohort_certainty(
 \item{data}{A tidy data frame or tibble containing posterior draws per
 individual.}
 
-\item{mid}{Minimal Important Difference threshold(s). Can be supplied as:
-\itemize{
-\item A positive numeric scalar (e.g., \code{2.5}), defining a symmetric ROPE
-\code{c(-2.5, 2.5)}.
-\item A numeric vector of length 2 with \code{mid[1] < 0} and \code{mid[2] > 0} (e.g.,
-\code{c(-10, 5)}), defining a single asymmetric ROPE range.
-\item A numeric vector of positive values (e.g., \code{seq(1.5, 3.5, by = 0.5)}),
-defining multiple symmetric MID thresholds for sensitivity analyses.
-\item A list of MID thresholds (e.g., \code{list(c(-10, 5), c(-12, 6))}), where each
-element is either a positive scalar or a numeric vector of length 2 with
-\verb{mid[1] < 0 < mid[2]}, defining multiple MID steps (symmetric or
-asymmetric).
-}}
+\item{mid}{Minimal Important Difference threshold(s), as in
+\code{\link[=individual_certainty]{individual_certainty()}}. With \code{values}, as in \code{\link[=joint_certainty]{joint_certainty()}}.}
 
-\item{better_is}{Required character string indicating clinical polarity:
-\code{"lower"} if lower values are better (e.g., symptom scores), \code{"higher"} if
-higher values are better. There is no default; omitting it is an error.}
+\item{better_is}{Required polarity, \code{"lower"} or \code{"higher"}. With \code{values},
+one polarity per outcome (or one for all), as in \code{\link[=joint_certainty]{joint_certainty()}}.}
 
 \item{id}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column name
 uniquely identifying individuals (default \code{id}), or \code{NULL} for single-case
@@ -45,6 +34,13 @@ uniquely identifying individuals (default \code{id}), or \code{NULL} for single-
 \item{value}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
 name containing the individual target estimate per draw (e.g., \code{.epred},
 \code{net_change}). Defaults to \code{.epred}.}
+
+\item{values}{<\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> Optional. Two or
+more numeric columns with the draws of the outcomes (e.g.,
+\code{values = c(strength, anxiety)}); \code{mid} and \code{better_is} then need one value
+per outcome, see \code{\link[=joint_certainty]{joint_certainty()}}. Cannot be combined with \code{value}
+(error \code{peoplenotp_error_ambiguous_value}). The default \code{NULL} analyses the
+single outcome \code{value}.}
 
 \item{draw}{<\code{\link[rlang:args_data_masking]{data-masking}}> Unquoted column
 name identifying the MCMC draw index (default \code{.draw}).}
@@ -87,6 +83,17 @@ An S3 list object of class \code{"pnp_cohort_certainty"} containing:
 group, \code{mid} step, and draw, containing any \code{.by} columns, \code{mid}, the
 draw column, and the per-draw shares \code{improvement}, \code{rope}, and
 \code{deterioration} (or \code{NULL} if \code{keep_draws = FALSE}).
+}
+
+With \code{values}, \code{mid} is the label of the joint MID (e.g. \code{"20.0 / 15.0"}),
+\code{rope_low}/\code{rope_high} are replaced by \verb{mid_<outcome>},
+\verb{rope_low_<outcome>}, and \verb{rope_high_<outcome>}, and the four shares are
+\code{joint_improvement}, \code{joint_rope}, \code{joint_deterioration}, and
+\code{joint_mixed} (columns \code{joint_improvement_median}, \code{joint_mixed_ci_low},
+and so on). The printed table has the rows \verb{Joint improvement},
+\verb{Joint ROPE}, \verb{Joint deterioration}, and \code{Mixed}; it is a summary of
+proportions, so there is no \code{plot()} method.
+\itemize{
 \item \verb{$meta}: A list of metadata, see the section \emph{Metadata}.
 }
 }
@@ -126,6 +133,26 @@ the per-draw shares (\code{improvement_mean}, \code{rope_mean},
 \code{deterioration_mean}) equals the mean of \code{improvement_prob}, \code{rope_prob}, and
 \code{deterioration_prob} across individuals in \code{\link[=individual_certainty]{individual_certainty()}}. The
 three shares sum to 1 in every draw.
+
+\strong{Two or more outcomes.} With \code{values = c(strength, anxiety)}, the
+function answers the question of the "And" chapter at cohort level: in
+how many people did \emph{all} outcomes change meaningfully at the same time?
+\code{mid} and \code{better_is} are given as in \code{\link[=joint_certainty]{joint_certainty()}} (one value per
+outcome, in the order of \code{values} or by name; see there for all forms), so
+outcomes can differ in direction and MID. Per draw, the shares are
+\itemize{
+\item \code{joint_improvement}: all outcomes improved beyond their MID,
+\item \code{joint_rope}: all outcomes inside their ROPE,
+\item \code{joint_deterioration}: all outcomes deteriorated beyond their MID,
+\item \code{joint_mixed}: everyone else (for example better on one outcome and
+worse or inside the ROPE on another).
+}
+
+These four sum to 1 in every draw (their medians need not). The shares are
+computed from the joint draws, so the correlation between outcomes within
+and across people is kept: the joint share is generally not the product of
+the shares of the single outcomes. A \code{\link[=joint_certainty]{joint_certainty()}} object cannot be
+used as \code{data} because it holds summaries, not draws.
 
 \strong{Input requirements.} \code{data} must contain exactly one row per individual
 and draw (within each \code{.by} group). Multiple time points, for example, must
@@ -194,6 +221,47 @@ res <- cohort_certainty(
 
 res
 get_cohort_summary(res)
+
+# Two outcomes at once: strength (higher is better, MID 20) and anxiety
+# (lower is better, MID 15), changes correlated at about -0.8 across people
+set.seed(7733)
+n_id <- 40
+n_draw <- 400
+person <- cbind(
+  strength = stats::rnorm(n_id, mean = 20, sd = 10),
+  anxiety = -15
+)
+person[, "anxiety"] <- -15 - 0.8 * 8 / 10 * (person[, "strength"] - 20) +
+  stats::rnorm(n_id, sd = 8 * sqrt(1 - 0.8^2))
+two <- tibble::tibble(
+  id = rep(seq_len(n_id), each = n_draw),
+  .draw = rep(seq_len(n_draw), times = n_id),
+  strength = rep(person[, "strength"], each = n_draw) +
+    stats::rnorm(n_id * n_draw, sd = 4),
+  anxiety = rep(person[, "anxiety"], each = n_draw) +
+    stats::rnorm(n_id * n_draw, sd = 3)
+)
+joint <- cohort_certainty(
+  two,
+  values = c(strength, anxiety),
+  mid = c(strength = 20, anxiety = 15),
+  better_is = c(strength = "higher", anxiety = "lower")
+)
+joint
+
+# With r of about -0.8 the joint share clearly exceeds the product of the marginals
+marginal_strength <- cohort_certainty(
+  two, value = strength, mid = 20, better_is = "higher"
+)
+marginal_anxiety <- cohort_certainty(
+  two, value = anxiety, mid = 15, better_is = "lower"
+)
+c(
+  joint = get_cohort_summary(joint)$joint_improvement_mean,
+  product_of_marginals =
+    get_cohort_summary(marginal_strength)$improvement_mean *
+    get_cohort_summary(marginal_anxiety)$improvement_mean
+)
 
 }
 \seealso{

@@ -128,7 +128,23 @@ where possible; the tiers are a convenience summary.
 
 \strong{Probability of direction.} \code{pd} is the larger of the posterior mass above
 and below zero. A posterior that sits exactly on zero in every draw has
-\code{pd = 0} and no directional mass.
+\code{pd = 0} (not 0.5) and no directional mass. This happens, for example, for
+a change contrast at the reference time point, where every draw of
+\code{value - value} is exactly zero. Such rows carry no information about a
+direction: drop them before summarizing \code{pd} (for example across time
+points or individuals), or the zeros pull the summary down.
+
+\strong{Models with autoregressive terms.} For \code{brms} models with \code{ar()} terms,
+\code{\link[tidybayes:add_epred_draws]{tidybayes::add_epred_draws()}} treats the rows of the scenario data as
+consecutive days of one series. If the response column is absent from the
+scenario data, it also simulates random AR residuals, so contrasts between
+scenarios are not exactly reproducible (they change from call to call).
+Switch the residual part off to get contrasts and trends from the
+systematic part of the model only:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{draws <- add_epred_draws(model, newdata = scenarios, incl_autocor = FALSE)
+individual_certainty(draws, id = NULL, value = .epred, mid = 2, better_is = "lower")
+}\if{html}{\out{</div>}}
 }
 \section{Metadata}{
 

@@ -55,8 +55,8 @@ Invisibly returns \code{x}.
 All print methods use the same layout, designed to fit a PDF page: a title
 line, one table per \code{.by} group with the MIDs as columns, and a single
 \verb{Note:} line stating the polarity (\code{better_is}), the number of individuals
-and the format of the cells. Output is ASCII-only and at most 80 characters
-wide, independent of \code{options(width)}. Tables with many MIDs are split into
+and the format of the cells. Console output is ASCII-only and at most 80
+characters wide, independent of \code{options(width)}. Tables with many MIDs are split into
 blocks of equal column width; by default, at most three MIDs (the first,
 middle, and last) are shown (see \code{mid_select}).
 \itemize{
@@ -71,8 +71,10 @@ then one table of joint probabilities per MID. The evidence tier is not
 printed there; it stays available in \code{\link[=get_individual_summary]{get_individual_summary()}}. All
 groups are shown, so use \code{mid_select} or the extractors for many groups.
 Group labels are cut at 16 characters (\code{...}), fewer if the table would
-otherwise exceed 80 characters; the header (the \code{.by} names) is cut only
-in the latter case.
+otherwise exceed 80 characters. The header (the \code{.by} names) is never
+cut: if it does not fit, \code{Improvement} and \code{Deterioration} are
+abbreviated (\code{Improv.}, \code{Deterior.}), and if that is not enough the
+column is headed \code{Group} (the names stay in the title).
 \item Results for a single individual print the posterior median, the credible
 interval, and the probability of direction (PD) in one line under the
 title, followed by the MID-dependent probabilities and the evidence tier.

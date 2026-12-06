@@ -635,3 +635,14 @@ test_that("individual_certainty() supports asymmetric MID ranges (single range a
   p_sens <- plot(res_asym_seq, type = "sensitivity", thresholds = c(0.5, 0.9))
   expect_s3_class(p_sens, "ggplot")
 })
+
+test_that("pd is 0, not 0.5, when every draw is exactly zero", {
+  d <- tibble::tibble(
+    id = rep(c("ref", "other"), each = 100),
+    .draw = rep(1:100, 2),
+    .epred = c(rep(0, 100), stats::rnorm(100, 5))
+  )
+  s <- get_individual_summary(individual_certainty(d, mid = 1, better_is = "higher"))
+  expect_identical(s$pd[s$id == "ref"], 0)
+  expect_gt(s$pd[s$id == "other"], 0.9)
+})

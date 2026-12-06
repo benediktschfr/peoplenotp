@@ -495,3 +495,214 @@ test_that("cohort_certainty() lists .by groups in order of first appearance", {
     dplyr::arrange(res$cohort_summary, mid, grp)
   )
 })
+
+# Two outcomes -------------------------------------------------------------
+
+two_outcome_draws <- function(n_id = 8, n_draw = 300, seed = 4417) {
+  set.seed(seed)
+  shift <- stats::rnorm(n_draw, sd = 3)
+  base <- stats::rnorm(n_id, 0, 20)
+  tibble::tibble(
+    id = rep(seq_len(n_id), each = n_draw),
+    grp = rep(c("A", "B"), each = n_id / 2 * n_draw),
+    .draw = rep(seq_len(n_draw), times = n_id),
+    strength = rep(base, each = n_draw) + rep(shift, n_id) +
+      stats::rnorm(n_id * n_draw, sd = 8),
+    anxiety = -0.8 * rep(base, each = n_draw) + rep(shift, n_id) +
+      stats::rnorm(n_id * n_draw, sd = 6)
+  )
+}
+
+test_that("two-outcome cohort shares match a direct computation per draw", {
+  d <- two_outcome_draws()
+  res <- cohort_certainty(
+    d,
+    values = c(strength, anxiety),
+    mid = c(strength = 20, anxiety = 15),
+    better_is = c(strength = "higher", anxiety = "lower"),
+    .by = grp
+  )
+  expect_s3_class(res, "pnp_cohort_certainty")
+  expect_s3_class(res, "pnp_certainty")
+
+  imp <- d$strength > 20 & d$anxiety < -15
+  rope <- abs(d$strength) <= 20 & abs(d$anxiety) <= 15
+  det <- d$strength < -20 & d$anxiety > 15
+  hand <- function(flag) {
+    tab <- tapply(flag, list(d$grp, d$.draw), mean)
+    t(apply(tab, 1, function(x) c(
+      stats::quantile(x, c(0.5, 0.025, 0.975), names = FALSE), mean(x)
+    )))
+  }
+  s <- get_cohort_summary(res)
+  for (case in list(
+    list("joint_improvement", imp),
+    list("joint_rope", rope),
+    list("joint_deterioration", det),
+    list("joint_mixed", !(imp | rope | det))
+  )) {
+    h <- hand(case[[2]])
+    nm <- case[[1]]
+    expect_equal(s[[paste0(nm, "_median")]], unname(h[, 1]), label = nm)
+    expect_equal(s[[paste0(nm, "_ci_low")]], unname(h[, 2]), label = nm)
+    expect_equal(s[[paste0(nm, "_ci_high")]], unname(h[, 3]), label = nm)
+    expect_equal(s[[paste0(nm, "_mean")]], unname(h[, 4]), label = nm)
+  }
+  expect_identical(s$grp, c("A", "B"))
+  expect_identical(s$n_individuals, c(4L, 4L))
+  expect_identical(s$mid, rep("20.0 / 15.0", 2))
+
+  # The four shares sum to 1 in every draw
+  dr <- res$draws
+  expect_equal(
+    dr$joint_improvement + dr$joint_rope + dr$joint_deterioration + dr$joint_mixed,
+    rep(1, nrow(dr))
+  )
+  expect_identical(nrow(dr), 2L * 300L)
+  expect_identical(res$meta$value_cols, c("strength", "anxiety"))
+  expect_identical(res$meta$better_is, c(strength = "higher", anxiety = "lower"))
+})
+
+test_that("two-outcome cohort: mid and better_is by name, position, and MID steps", {
+  d <- two_outcome_draws()
+  named <- cohort_certainty(
+    d, values = c(strength, anxiety), mid = c(strength = 20, anxiety = 15),
+    better_is = c(strength = "higher", anxiety = "lower")
+  )
+  unnamed <- cohort_certainty(
+    d, values = c(strength, anxiety), mid = c(20, 15),
+    better_is = c("higher", "lower")
+  )
+  shuffled <- cohort_certainty(
+    d, values = c(strength, anxiety), mid = c(anxiety = 15, strength = 20),
+    better_is = c(anxiety = "lower", strength = "higher")
+  )
+  expect_equal(unnamed$cohort_summary, named$cohort_summary)
+  expect_equal(shuffled$cohort_summary, named$cohort_summary)
+
+  steps <- cohort_certainty(
+    d, values = c(strength, anxiety), mid = list(c(10, 20), c(8, 15)),
+    better_is = c("higher", "lower"), keep_draws = FALSE
+  )
+  expect_identical(steps$cohort_summary$mid, c("10.0 / 8.0", "20.0 / 15.0"))
+  expect_null(steps$draws)
+  expect_equal(
+    steps$cohort_summary[2, names(named$cohort_summary)],
+    named$cohort_summary,
+    ignore_attr = TRUE
+  )
+})
+
+test_that("joint cohort mean equals the mean of the joint individual probabilities", {
+  d <- two_outcome_draws()
+  coh <- cohort_certainty(d, values = c(strength, anxiety), mid = c(20, 15),
+    better_is = c("higher", "lower"))
+  ind <- joint_certainty(d, values = c(strength, anxiety), mid = c(20, 15),
+    better_is = c("higher", "lower"))
+  s <- get_individual_summary(ind)
+  expect_equal(
+    get_cohort_summary(coh)$joint_improvement_mean,
+    mean(s$joint_improvement_prob)
+  )
+  expect_equal(
+    get_cohort_summary(coh)$joint_deterioration_mean,
+    mean(s$joint_deterioration_prob)
+  )
+})
+
+test_that("with correlated outcomes the joint share differs from the product", {
+  set.seed(7733)
+  n_id <- 40
+  n_draw <- 400
+  strength <- stats::rnorm(n_id, 20, 10)
+  anxiety <- -15 - 0.8 * 0.8 * (strength - 20) +
+    stats::rnorm(n_id, sd = 8 * sqrt(1 - 0.8^2))
+  d <- tibble::tibble(
+    id = rep(seq_len(n_id), each = n_draw),
+    .draw = rep(seq_len(n_draw), times = n_id),
+    strength = rep(strength, each = n_draw) + stats::rnorm(n_id * n_draw, sd = 4),
+    anxiety = rep(anxiety, each = n_draw) + stats::rnorm(n_id * n_draw, sd = 3)
+  )
+  expect_lt(stats::cor(strength, anxiety), -0.6)
+  joint <- get_cohort_summary(cohort_certainty(
+    d, values = c(strength, anxiety), mid = c(20, 15),
+    better_is = c("higher", "lower")
+  ))$joint_improvement_mean
+  p1 <- get_cohort_summary(cohort_certainty(
+    d, value = strength, mid = 20, better_is = "higher"
+  ))$improvement_mean
+  p2 <- get_cohort_summary(cohort_certainty(
+    d, value = anxiety, mid = 15, better_is = "lower"
+  ))$improvement_mean
+  expect_gt(joint - p1 * p2, 0.08)
+  expect_gt(joint / (p1 * p2), 1.3)
+  # Direct hand computation of the joint mean
+  expect_equal(joint, mean(d$strength > 20 & d$anxiety < -15))
+})
+
+test_that("two-outcome cohort errors are classed and helpful", {
+  d <- two_outcome_draws()
+  expect_error(
+    cohort_certainty(d, value = strength, values = c(strength, anxiety),
+      mid = 5, better_is = "higher"),
+    class = "peoplenotp_error_ambiguous_value"
+  )
+  expect_error(
+    cohort_certainty(d, values = strength, mid = 5, better_is = "higher"),
+    class = "peoplenotp_error_bad_values"
+  )
+  expect_error(
+    cohort_certainty(d, values = c(strength, anxiety), mid = 5),
+    class = "peoplenotp_error_bad_better_is"
+  )
+  expect_error(
+    cohort_certainty(d, values = c(strength, anxiety), mid = 5,
+      better_is = c("higher", "lower", "lower")),
+    class = "peoplenotp_error_bad_better_is"
+  )
+  ind <- joint_certainty(d, values = c(strength, anxiety), mid = 5,
+    better_is = c("higher", "lower"))
+  expect_error(
+    cohort_certainty(ind, values = c(strength, anxiety), mid = 5,
+      better_is = c("higher", "lower")),
+    "not draws|summaries"
+  )
+  d$grp <- NULL
+  expect_error(
+    cohort_certainty(d[d$id == 1, ], values = c(strength, anxiety), mid = 5,
+      better_is = c("higher", "lower")),
+    class = "peoplenotp_error_single_individual"
+  )
+})
+
+test_that("two-outcome cohort print: rows, width, MID selection", {
+  d <- two_outcome_draws()
+  res <- cohort_certainty(
+    d, values = c(strength, anxiety), mid = list(c(10, 20, 30), c(8, 15, 20)),
+    better_is = c("higher", "lower")
+  )
+  lines <- utils::capture.output(print(res))
+  expect_identical(lines[[1]], "# Cohort Certainty")
+  expect_lte(max(nchar(lines)), 80L)
+  expect_false(any(grepl("[^ -~]", lines)))
+  expect_length(grep("^Joint improvement +\\|", lines), 1L)
+  expect_length(grep("^Joint ROPE +\\|", lines), 1L)
+  expect_length(grep("^Joint deterioration +\\|", lines), 1L)
+  expect_length(grep("^Mixed +\\|", lines), 1L)
+  note <- paste(lines[grep("^Note:", lines):length(lines)], collapse = " ")
+  expect_match(note, "strength: higher is better; anxiety: lower is better")
+  expect_match(note, "8 individuals")
+  expect_match(note, "300 draws")
+  expect_match(note, "Mixed = neither all improved", fixed = TRUE)
+
+  sel <- utils::capture.output(print(res, mid_select = "20.0 / 15.0"))
+  expect_length(grep("^MID|MID = ", sel), 1L)
+  expect_match(paste(sel, collapse = " "), "MID = 20.0 / 15.0", fixed = TRUE)
+  by <- cohort_certainty(
+    d, values = c(strength, anxiety), mid = c(20, 15),
+    better_is = c("higher", "lower"), .by = grp
+  )
+  by_lines <- utils::capture.output(print(by))
+  expect_match(by_lines[[1]], "^# Cohort Certainty \\(grp = A, n = 4\\)$")
+  expect_lte(max(nchar(by_lines)), 80L)
+})

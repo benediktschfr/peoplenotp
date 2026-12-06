@@ -411,7 +411,8 @@
       Evidence tier       |        Undecided |        Undecided |        Undecided
       
       Note: .epred: lower is better; y2: higher is better; 1 individual;
-            cells are posterior probabilities.
+            cells are posterior probabilities;
+            joint shares do not sum to 100% (mixed results).
 
 ---
 
@@ -694,12 +695,12 @@
       
       MID = 4.0
       
-      week / ... |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
-      --------------------------------------------------------------------------------
-      W1 / North | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
-      W2 / South |   -3.33 [-9.10, 2.43] | 86.5% |       41.0% | 58.5% |          0.5%
-      W3 / North |    0.33 [-5.43, 6.10] | 54.5% |        7.5% | 81.5% |         11.0%
-      W4 / South |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      week / site |      Median [95% CrI] |    PD | Improv. |  ROPE | Deterior.
+      -------------------------------------------------------------------------
+      W1 / North  | -7.00 [-12.76, -1.24] | 99.0% |   84.0% | 16.0% |      0.0%
+      W2 / South  |   -3.33 [-9.10, 2.43] | 86.5% |   41.0% | 58.5% |      0.5%
+      W3 / North  |    0.33 [-5.43, 6.10] | 54.5% |    7.5% | 81.5% |     11.0%
+      W4 / South  |    4.00 [-1.76, 9.76] | 91.0% |    0.5% | 49.5% |     50.0%
       
       Note: lower is better; 4 groups, 1 individual each;
             Median is the posterior median change; cells are posterior probabilities.
@@ -747,7 +748,8 @@
       Note: .epred: lower is better; y2: higher is better;
             3 groups, 1 individual each;
             Median is the posterior median change of each outcome;
-            cells are posterior probabilities.
+            cells are posterior probabilities;
+            joint shares do not sum to 100% (mixed results).
 
 ---
 
@@ -800,7 +802,8 @@
       Note: .epred: lower is better; y2: higher is better;
             11 groups, 1 individual each;
             Median is the posterior median change of each outcome;
-            cells are posterior probabilities; 1 of 3 MIDs shown.
+            cells are posterior probabilities;
+            joint shares do not sum to 100% (mixed results); 1 of 3 MIDs shown.
 
 ---
 
@@ -826,7 +829,8 @@
       Note: .epred: lower is better; y2: higher is better;
             2 groups, 1 individual each;
             Median is the posterior median change of each outcome;
-            cells are posterior probabilities.
+            cells are posterior probabilities;
+            joint shares do not sum to 100% (mixed results).
 
 ---
 
@@ -855,11 +859,11 @@
       
       MID = 4.0
       
-      time_si... |      Median [95% CrI] |    PD | Improvement |  ROPE | Deterioration
-      --------------------------------------------------------------------------------
-      W1         | -7.00 [-12.76, -1.24] | 99.0% |       84.0% | 16.0% |          0.0%
-      W2         |   -1.50 [-7.26, 4.26] | 69.0% |       20.0% | 76.5% |          3.5%
-      W3         |    4.00 [-1.76, 9.76] | 91.0% |        0.5% | 49.5% |         50.0%
+      Group |      Median [95% CrI] |    PD | Improv. |  ROPE | Deterior.
+      -------------------------------------------------------------------
+      W1    | -7.00 [-12.76, -1.24] | 99.0% |   84.0% | 16.0% |      0.0%
+      W2    |   -1.50 [-7.26, 4.26] | 69.0% |   20.0% | 76.5% |      3.5%
+      W3    |    4.00 [-1.76, 9.76] | 91.0% |    0.5% | 49.5% |     50.0%
       
       Note: lower is better; 3 groups, 1 individual each;
             Median is the posterior median change; cells are posterior probabilities.
