@@ -528,3 +528,19 @@ test_that("scenario groups are counted once in the cohort print", {
     "12 individuals in 2 groups"
   )
 })
+
+test_that("ids shared by some groups are counted once, with a comma", {
+  d <- make_print_draws()
+  ids <- unique(d$id)
+  overlap <- dplyr::bind_rows(
+    dplyr::mutate(d[d$id %in% ids[1:8], ], grp = "A"),
+    dplyr::mutate(d[d$id %in% ids[5:12], ], grp = "B")
+  )
+  x <- cohort_certainty(overlap, mid = 10, .by = grp, better_is = "lower")
+  expect_false(x$meta$groups_are_scenarios)
+  expect_identical(x$meta$n_unique_individuals, 12L)
+  out <- paste(capture.output(print(x)), collapse = " ")
+  expect_match(out, "12 individuals, 2 groups")
+  expect_false(grepl("16 individuals", out))
+  expect_snapshot(print(x))
+})

@@ -298,3 +298,28 @@ test_that("plot_ppc() labels the axes and follows the palette mode", {
   )
   expect_identical(explicit$layers[[2]]$aes_params$colour, "red")
 })
+
+test_that("plot_ppc() drops NA outcome rows from the observed density without a warning", {
+  mock_data <- tibble::tibble(
+    day = 1:20,
+    severity_score = c(seq(20, 39, length.out = 17), NA, NA, NA)
+  )
+  mock_model <- stats::lm(severity_score ~ day, data = mock_data)
+
+  local_mocked_bindings(
+    add_predicted_draws = function(newdata, object, ..., ndraws = NULL) {
+      tidyr::expand_grid(newdata, .draw = 1:5) |>
+        dplyr::mutate(.prediction = seq(20, 39, length.out = dplyr::n()))
+    },
+    .package = "tidybayes"
+  )
+  local_mocked_bindings(
+    get_data = function(x, ...) mock_data,
+    .package = "insight"
+  )
+
+  p <- plot_ppc(mock_model, ndraws = 5)
+  expect_equal(nrow(p$layers[[2]]$data), 17L)
+  expect_false(anyNA(p$layers[[2]]$data$severity_score))
+  expect_no_warning(ggplot2::ggplot_build(p))
+})

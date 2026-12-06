@@ -426,11 +426,18 @@ polarity_segments <- function(better_is) {
 
 #' Number of individuals, with the number of `.by` groups if any
 #' @noRd
-individuals_text <- function(n, n_groups = 0L, scenarios = FALSE) {
+individuals_text <- function(
+  n,
+  n_groups = 0L,
+  scenarios = FALSE,
+  repeated = FALSE
+) {
   txt <- paste(n, if (n == 1L) "individual" else "individuals")
   if (n_groups > 0L) {
     unit <- if (scenarios) "scenario" else "group"
-    txt <- paste0(txt, " in ", n_groups, " ", unit, if (n_groups != 1L) "s")
+    # Ids shared by only some groups: "43 individuals, 6 groups"
+    sep <- if (repeated && !scenarios) ", " else " in "
+    txt <- paste0(txt, sep, n_groups, " ", unit, if (n_groups != 1L) "s")
   }
   txt
 }
@@ -1118,6 +1125,7 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
     groups <- list(list(title = title, subtitle = character(0), table = make_table(cs)))
     n_groups <- 0L
     scenarios <- FALSE
+    repeated <- FALSE
     n_individuals <- cs$n_individuals[[1]]
   } else {
     keys <- unique(cs[group_cols])
@@ -1143,6 +1151,13 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
     if (scenarios) {
       n_individuals <- meta$n_unique_individuals
     }
+    # Ids repeat across some groups: count each individual once
+    repeated <- !scenarios &&
+      !is.null(meta$n_unique_individuals) &&
+      meta$n_unique_individuals < n_individuals
+    if (repeated) {
+      n_individuals <- meta$n_unique_individuals
+    }
   }
 
   n_draws <- unique(cs$n_draws)
@@ -1155,7 +1170,7 @@ cohort_lines <- function(x, selected_mids, digits, title, ...) {
     groups,
     note = c(
       polarity_segments(meta$better_is),
-      individuals_text(n_individuals, n_groups, scenarios),
+      individuals_text(n_individuals, n_groups, scenarios, repeated),
       draws_text,
       paste0("cells are median [", ci_label(meta$ci), "], in %"),
       if (joint) "Mixed = neither all improved, all in ROPE, nor all deteriorated",

@@ -153,6 +153,13 @@ whether a plain replacement is safe, is listed in
   are scenarios, and the note counts each individual once ("90 individuals in
   2 scenarios" instead of "180 individuals in 2 groups"). New
   `x$meta$groups_are_scenarios` and `x$meta$n_unique_individuals`.
+* Cohort print: if ids repeat across `.by` groups without being the same in
+  every group (for example horizons and treatment, 43 patients), the note
+  counts each individual once and lists the groups: "43 individuals, 6 groups"
+  instead of "129 individuals in 6 groups". The scenario wording is unchanged.
+* `plot_ppc()` drops rows with a missing outcome (for example from `mi()`
+  models) before drawing the observed density, which removes the ggplot2
+  warning "Removed 9 rows". `?plot_ppc` says so.
 * Fonts: an installed font that is not known to the R font database of Windows
   graphics devices is registered with `grDevices::windowsFonts()`, which stops
   the warning "font family not found in Windows font database" in

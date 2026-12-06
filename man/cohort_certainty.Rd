@@ -118,7 +118,11 @@ each group) or scenarios (the same individuals in every group, for example
 the same patients under two assumptions). If the same set of ids appears in
 every group, the groups are treated as scenarios: the print counts each
 individual once and says, for example, "90 individuals in 2 scenarios"
-instead of "180 individuals in 2 groups". The result is available as
+instead of "180 individuals in 2 groups". If ids repeat across groups but
+not every group has the same ids (for example the same patients under
+several horizons and treatments, with each patient in only some groups),
+the print also counts each individual once and reports the groups
+separately: "43 individuals, 6 groups". The result is available as
 \verb{$meta$groups_are_scenarios} and \verb{$meta$n_unique_individuals}.
 
 \strong{Why per draw.} Individual posteriors are correlated through shared

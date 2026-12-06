@@ -74,6 +74,10 @@ by a new, previously unseen group whose group-level effect is drawn from the
 estimated population distribution, which is a stricter test of the
 distributional assumptions.
 
+Rows with a missing outcome (for example the incomplete rows of a model
+with \code{mi()}) are dropped from the observed outcome density, so ggplot2 does
+not warn about removed rows. The predictions still use all rows.
+
 If the model formula includes an autoregressive structure (e.g., \code{ar()} or
 \code{arma()}), the outcome variable is automatically removed from the prediction
 input data before calling \code{\link[tidybayes:add_predicted_draws]{tidybayes::add_predicted_draws()}} (accompanied by

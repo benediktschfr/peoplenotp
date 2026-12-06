@@ -916,3 +916,27 @@
       Note: lower is better; 12 individuals in 2 scenarios; 300 draws;
             cells are median [95% CrI], in %.
 
+# ids shared by some groups are counted once, with a comma
+
+    Code
+      print(x)
+    Output
+      # Cohort Certainty (grp = A, n = 8)
+      
+      Proportion    |        MID = 10.0
+      ---------------------------------
+      Improvement   | 50.0 [12.5, 87.5]
+      ROPE          | 50.0 [12.5, 62.5]
+      Deterioration |   0.0 [0.0, 25.0]
+      
+      # Cohort Certainty (grp = B, n = 8)
+      
+      Proportion    |        MID = 10.0
+      ---------------------------------
+      Improvement   |   0.0 [0.0, 37.5]
+      ROPE          | 62.5 [25.0, 62.5]
+      Deterioration |  37.5 [0.0, 75.0]
+      
+      Note: lower is better; 12 individuals, 2 groups; 300 draws;
+            cells are median [95% CrI], in %.
+

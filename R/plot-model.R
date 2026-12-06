@@ -21,6 +21,10 @@
 #' estimated population distribution, which is a stricter test of the
 #' distributional assumptions.
 #'
+#' Rows with a missing outcome (for example the incomplete rows of a model
+#' with `mi()`) are dropped from the observed outcome density, so ggplot2 does
+#' not warn about removed rows. The predictions still use all rows.
+#'
 #' If the model formula includes an autoregressive structure (e.g., `ar()` or
 #' `arma()`), the outcome variable is automatically removed from the prediction
 #' input data before calling [tidybayes::add_predicted_draws()] (accompanied by
@@ -209,7 +213,7 @@ plot_ppc <- function(
       alpha = alpha
     ) +
     ggplot2::geom_density(
-      data = model_data,
+      data = model_data[!is.na(model_data[[outcome_col]]), , drop = FALSE],
       ggplot2::aes(x = .data[[outcome_col]]),
       color = accent_color,
       linewidth = linewidth
