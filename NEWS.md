@@ -204,3 +204,9 @@ whether a plain replacement is safe, is listed in
   4), `burnout` 5, `espresso` 6, `misophonia` and `man_on_fire` 7,
   `return_to_work` 8, `athletes` 9, `cardiac_rehab` 10, `placebo` 13,
   `custom_palettes` 8 and 9.
+* `?get_sensitivity_grid` and `?individual_certainty` state that the grid
+  counts `improvement_prob >= threshold` while the evidence tiers use strict
+  comparisons (`>`), so an individual exactly on a boundary (for example
+  1,950 of 2,000 draws beyond the MID at 0.975) is counted by the grid but
+  "Undecided" in the tiers. No code change; aligning the two rules is planned
+  for a versioned release.

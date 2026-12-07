@@ -23,6 +23,16 @@ grid across all evaluated \code{mid} thresholds in \code{x} and a sequence of re
 probability \code{thresholds}. Provides the underlying counts and proportions for
 both clinical improvement and deterioration without plot-layout transformations.
 }
+\details{
+An individual is counted when its probability reaches the threshold
+(\code{improvement_prob >= threshold}, and the same for \code{deterioration_prob}).
+The evidence tiers of \code{\link[=individual_certainty]{individual_certainty()}} and \code{\link[=joint_certainty]{joint_certainty()}} use
+strict comparisons (\code{>}). With \eqn{S} posterior draws the probabilities
+move in steps of \eqn{1/S}, so an individual with exactly 1,950 of 2,000
+draws beyond the MID is counted at \code{thresholds = 0.975} but stays
+"Undecided" in the tiers. Only individuals exactly on a boundary are
+affected. Aligning the two rules is planned for a versioned release.
+}
 \examples{
 set.seed(123)
 draws_df <- tibble::tibble(

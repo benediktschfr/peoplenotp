@@ -101,6 +101,16 @@ get_evidence_matrix <- function(x) {
 #' probability `thresholds`. Provides the underlying counts and proportions for
 #' both clinical improvement and deterioration without plot-layout transformations.
 #'
+#' @details
+#' An individual is counted when its probability reaches the threshold
+#' (`improvement_prob >= threshold`, and the same for `deterioration_prob`).
+#' The evidence tiers of [individual_certainty()] and [joint_certainty()] use
+#' strict comparisons (`>`). With \eqn{S} posterior draws the probabilities
+#' move in steps of \eqn{1/S}, so an individual with exactly 1,950 of 2,000
+#' draws beyond the MID is counted at `thresholds = 0.975` but stays
+#' "Undecided" in the tiers. Only individuals exactly on a boundary are
+#' affected. Aligning the two rules is planned for a versioned release.
+#'
 #' @param x An object of class `"pnp_individual_certainty"` or
 #'   `"pnp_joint_certainty"`.
 #' @param thresholds Numeric vector of probability thresholds strictly in

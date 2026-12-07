@@ -36,6 +36,14 @@
 #' strict (`>`), and all probabilities refer to the full posterior, not to a
 #' truncated interval.
 #'
+#' [get_sensitivity_grid()] counts individuals with `improvement_prob >=
+#' threshold` (and the same for deterioration), so it includes the boundary
+#' that the tiers exclude. With \eqn{S} posterior draws the probabilities move
+#' in steps of \eqn{1/S}, and an individual with exactly \eqn{0.975 S} draws
+#' beyond the MID (1,950 of 2,000) is "Undecided" here but counted by
+#' `get_sensitivity_grid(thresholds = 0.975)`. Only individuals exactly on a
+#' boundary are affected.
+#'
 #' Makowski et al. recommend reporting the percentages as a **continuous
 #' index** of evidence rather than as an all-or-nothing criterion. Prefer
 #' `improvement_prob`, `rope_prob`, and `deterioration_prob` over the tier labels
