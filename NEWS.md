@@ -89,7 +89,7 @@ whether a plain replacement is safe, is listed in
 * The ASCII-only rule applies to console output, not to plots: plot text may
   contain Unicode, namely the direction arrows in the x label of volcano
   plots. Axis labels use "CrI" with the level from the object.
-* `plot()` for volcano plots shows the direction cues with arrows (`←`, `→`) on
+* `plot()` for volcano plots shows the direction cues with arrows (`«`, `»`) on
   their own line between the x-axis tick labels and the x-axis label.
 * Long `.by` labels are wrapped, and the plots are laid out for 6.5 inches.
 * New: `options(peoplenotp.palette = "grayscale")` switches all plots and the

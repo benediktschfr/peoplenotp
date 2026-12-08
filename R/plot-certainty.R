@@ -66,7 +66,7 @@
 #'   `show_interval = FALSE`) for `type = "volcano"`, and
 #'   `"Minimal Important Difference (MID)"` for `type = "sensitivity"`. The
 #'   volcano plot adds a line with arrow cues, drawn with the Unicode arrows
-#'   U+2190 and U+2192 (Improvement / Deterioration, ordered by `better_is`),
+#'   U+00AB and U+00BB (Improvement / Deterioration, ordered by `better_is`),
 #'   between the axis tick labels and the label.
 #' @param y_lab Optional string controlling the y-axis label. When `NULL`
 #'   (default), uses `"Directed Clinical Certainty"` for `type = "volcano"`, and
@@ -282,11 +282,11 @@ plot.pnp_individual_certainty <- function(
   }
 
   if (x$meta$better_is == "lower") {
-    left_label <- "\u2190 Improvement"
-    right_label <- "Deterioration \u2192"
+    left_label <- "\u00ab Improvement"
+    right_label <- "Deterioration \u00bb"
   } else {
-    left_label <- "\u2190 Deterioration"
-    right_label <- "Improvement \u2192"
+    left_label <- "\u00ab Deterioration"
+    right_label <- "Improvement \u00bb"
   }
   # Cue line sits between the tick labels and the axis label
   cue_line <- paste(left_label, right_label, sep = strrep(" ", 12))

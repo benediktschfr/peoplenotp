@@ -251,7 +251,7 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   p_no_ci <- plot(res_lower, mid_select = 2.5, show_interval = FALSE)
   expect_s3_class(p_no_ci, "ggplot")
   expect_identical(length(p_no_ci$layers), length(p_lower$layers) - 1L)
-  expect_identical(p_no_ci$labels$x, "\u2190 Improvement            Deterioration \u2192\nPosterior Median")
+  expect_identical(p_no_ci$labels$x, "\u00ab Improvement            Deterioration \u00bb\nPosterior Median")
 
   expect_error(
     plot(res_lower, show_interval = NA),
@@ -312,7 +312,7 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   # Direction cues are part of the x-axis title: outside the data area, once per plot
   expect_identical(
     p_lower$labels$x,
-    "\u2190 Improvement            Deterioration \u2192\nPosterior Median (with 95% CrI)"
+    "\u00ab Improvement            Deterioration \u00bb\nPosterior Median (with 95% CrI)"
   )
   expect_length(Filter(function(l) inherits(l$geom, "GeomLabel"), p_lower$layers), 0L)
 
@@ -325,7 +325,7 @@ test_that("plot.pnp_individual_certainty() builds a volcano plot with ROPE and d
   )
   expect_identical(
     plot(res_higher)$labels$x,
-    "\u2190 Deterioration            Improvement \u2192\nPosterior Median (with 95% CrI)"
+    "\u00ab Deterioration            Improvement \u00bb\nPosterior Median (with 95% CrI)"
   )
 
   expect_error(

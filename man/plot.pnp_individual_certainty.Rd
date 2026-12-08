@@ -87,7 +87,7 @@ opacity in the volcano plot (default \code{0.5}).}
 \code{show_interval = FALSE}) for \code{type = "volcano"}, and
 \code{"Minimal Important Difference (MID)"} for \code{type = "sensitivity"}. The
 volcano plot adds a line with arrow cues, drawn with the Unicode arrows
-U+2190 and U+2192 (Improvement / Deterioration, ordered by \code{better_is}),
+U+00AB and U+00BB (Improvement / Deterioration, ordered by \code{better_is}),
 between the axis tick labels and the label.}
 
 \item{y_lab}{Optional string controlling the y-axis label. When \code{NULL}
