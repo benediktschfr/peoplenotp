@@ -1,11 +1,7 @@
 # peoplenotp 0.0.0.9000
 
 Cleanup of the API (Phases 1 to 5). The package is unreleased, so all changes below are breaking and there are no
-deprecation warnings. Every old name, with an exact search pattern and a note
-whether a plain replacement is safe, is listed in
-[plans/rename-map.md](plans/rename-map.md) (sections "Functions", "Columns",
-"Arguments", "Object structure", "Error classes", "Printed output (Phase 4)",
-"Plots (Phase 5)", and the list "Manual rewrites").
+deprecation warnings.
 
 ## Renamed or removed functions
 
@@ -120,9 +116,6 @@ whether a plain replacement is safe, is listed in
   1 in every draw. `value` and `values` together is an error
   (`peoplenotp_error_ambiguous_value`); a certainty object cannot be passed as
   `data`. Single-outcome calls are unchanged.
-* `plans/rename-map.R` scans the R chunks of all chapters (1 to 13) with the
-  parser instead of listing call sites by hand, and no longer flags
-  `aes(group = ...)` as a printed group title.
 
 ## Documentation
 

@@ -3,8 +3,7 @@
 
 #' Former names of plot arguments
 #'
-#' Single source for the renamed arguments of `plot()` (see
-#' `plans/rename-map.md`, sections "Arguments" and "Plots").
+#' Single source for the renamed arguments of `plot()`.
 #'
 #' @noRd
 plot_former_names <- c(
