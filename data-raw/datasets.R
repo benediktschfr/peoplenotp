@@ -190,65 +190,100 @@ set.seed(1775648491)
 # ==============================================================================
 # PHQ-9 ----
 # ==============================================================================
-set.seed(1777294530)
-N <- 150 # Anzahl Probanden
-I <- 9 # Anzahl Items
+# Graded response model (Samejima) with nine items and four categories (0 to
+# 3). The latent scale is the baseline SD: theta_pre ~ N(0, 1). True change is
+# N(-1.5, 1.1), independent of baseline, so about 9 % of patients get worse.
+# Item parameters are stylized, not estimates for the real PHQ-9: slopes from
+# 0.8 to 2.0, thresholds spread, item 9 rarely endorsed. In mirt's
+# slope-intercept form, d_k = -a * b_k.
+phq_9_items <- tibble(
+  item = paste0("item_", 1:9),
+  a = c(1.4, 2.0, 0.8, 1.0, 0.9, 1.2, 1.1, 0.8, 1.2),
+  b1 = c(-2.1, -2.3, -2.5, -2.7, -1.7, -1.5, -1.8, -1.1, 1.2),
+  b2 = c(-1.0, -1.1, -1.4, -1.5, -0.6, -0.5, -0.7, 0.1, 2.0),
+  b3 = c(0.1, 0.0, -0.3, -0.5, 0.4, 0.5, 0.3, 1.2, 2.8)
+) |>
+  mutate(d1 = -a * b1, d2 = -a * b2, d3 = -a * b3)
 
-# Wahre Prä-Werte: z.B. hohe Symptombelastung zu Beginn
-theta_pre <- rnorm(N, mean = 2.1, sd = 1)
-
-# Wahre Post-Werte: Intervention senkt den Wert im Schnitt um 1.0, mit individueller Varianz (Schwankung)
-theta_post <- theta_pre + rnorm(N, mean = -2, sd = 1.4)
-
-# Schwierigkeiten der Items
-item_diffs <- seq(-2, 2, length.out = I)
-
-# Hilfsfunktion zur Simulation einer 4-stufigen Likert-Skala (0 bis 3)
-sim_likert <- function(theta, b) {
-  n_persons <- length(theta)
-  n_items <- length(b)
-  dat <- matrix(0, nrow = n_persons, ncol = n_items)
-
-  for (i in 1:n_items) {
-    latent_response <- (theta - b[i]) + rlogis(n_persons)
-
-    dat[, i] <- case_when(
-      latent_response > 1.5 ~ 3, # "Fast jeden Tag"
-      latent_response > 0.0 ~ 2, # "An mehr als der Hälfte der Tage"
-      latent_response > -1.5 ~ 1, # "An einzelnen Tagen"
-      TRUE ~ 0 # "Überhaupt nicht"
-    )
-  }
-  dat
+# P(X >= k | theta) = plogis(a * (theta - b_k)); a response counts the
+# thresholds passed by one uniform draw per person and item.
+sim_grm <- function(theta, items) {
+  sapply(seq_len(nrow(items)), function(i) {
+    b <- c(items$b1[i], items$b2[i], items$b3[i])
+    p_ge <- plogis(items$a[i] * outer(theta, b, "-"))
+    u <- runif(length(theta))
+    rowSums(u < p_ge)
+  })
 }
 
-# 4-stufige Likert-Antworten für Prä und Post generieren
-dat_pre <- sim_likert(theta_pre, item_diffs)
-dat_post <- sim_likert(theta_post, item_diffs)
+# Test characteristic curve with the true item parameters (expected sum score)
+tcc_true <- function(theta, items) {
+  rowSums(sapply(seq_len(nrow(items)), function(i) {
+    b <- c(items$b1[i], items$b2[i], items$b3[i])
+    rowSums(plogis(items$a[i] * outer(theta, b, "-")))
+  }))
+}
 
-colnames(dat_pre) <- colnames(dat_post) <- paste0("item_", 1:I)
+simulate_phq_9 <- function(seed, n = 150, items = phq_9_items) {
+  set.seed(seed)
+  theta_pre <- rnorm(n, mean = 0, sd = 1)
+  change <- rnorm(n, mean = -1.5, sd = 1.1)
+  theta_post <- theta_pre + change
+  x_pre <- sim_grm(theta_pre, items)
+  x_post <- sim_grm(theta_post, items)
+  colnames(x_pre) <- colnames(x_post) <- items$item
+  list(
+    x_pre = x_pre, x_post = x_post, theta_pre = theta_pre, theta_post = theta_post,
+    # Every category 0 to 3 must be observed for every item at both occasions;
+    # otherwise mirt recodes the item and the equality constraints over time no
+    # longer refer to the same thresholds.
+    all_categories = all(apply(x_pre, 2, function(x) all(0:3 %in% x))) &&
+      all(apply(x_post, 2, function(x) all(0:3 %in% x)))
+  )
+}
 
-# --- 2. Concurrent Calibration (IRT) ---
-dat_combined <- rbind(dat_pre, dat_post)
+# Seed choice: start at 20261208 and take the first seed whose data pass the
+# category check. 20261208 passes, so no other seed was tried.
+seed <- 20261208
+repeat {
+  sim <- simulate_phq_9(seed)
+  if (sim$all_categories) break
+  seed <- seed + 1
+}
+stopifnot(seed == 20261208)
 
-phq_9 <- dat_combined |>
-  as.data.frame() |>
-  as_tibble() |>
+N <- length(sim$theta_pre)
+phq_9 <- bind_rows(
+  as_tibble(sim$x_pre) |> mutate(id = 1:N, time = "pre"),
+  as_tibble(sim$x_post) |> mutate(id = 1:N, time = "post")
+) |>
   mutate(
-    id = rep(1:N, 2),
-    time = factor(rep(c("pre", "post"), each = N), levels = c("pre", "post")),
-    # Summe über alle 9 Items bilden (Maximalwert = 27)
-    phq_9 = rowSums(across(starts_with("Item")))
+    id = as.integer(id),
+    time = factor(time, levels = c("pre", "post")),
+    across(starts_with("item_"), as.numeric),
+    phq_9 = rowSums(across(starts_with("item_")))
   ) |>
   relocate(id, time, .before = 1) |>
-  arrange(id) |>
+  arrange(id, time) |>
   set_variable_labels(
     id = "ID",
     time = "Measurement",
     phq_9 = "PHQ-9 Score"
   )
 
+phq_9_truth <- list(
+  persons = tibble(
+    id = 1:N,
+    theta_pre = sim$theta_pre,
+    theta_post = sim$theta_post,
+    change_latent = sim$theta_post - sim$theta_pre,
+    change_points = tcc_true(sim$theta_post, phq_9_items) - tcc_true(sim$theta_pre, phq_9_items)
+  ),
+  items = phq_9_items
+)
+
 usethis::use_data(phq_9, overwrite = TRUE)
+usethis::use_data(phq_9_truth, overwrite = TRUE)
 
 # ==============================================================================
 # Burnout ----

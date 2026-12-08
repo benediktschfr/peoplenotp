@@ -23,21 +23,29 @@ phq_9
 Simulated item responses and sum scores of the Patient Health
 Questionnaire-9 (PHQ-9) for 150 patients, before (\code{"pre"}) and after
 (\code{"post"}) a clinical intervention. Lower scores are better. The data are
-generated in \code{data-raw/datasets.R} with \code{set.seed(1777294530)}. Used in
-Chapter 3 of the book (described again in Chapter 4).
+generated in \code{data-raw/datasets.R} with \code{set.seed(20261208)}. Used in
+Chapter 3 of the book (described again in Chapter 4). The true latent
+values and item parameters are in \link{phq_9_truth}.
 }
 \details{
 \strong{Scoring.} The PHQ-9 has nine items, each scored 0 (not at all), 1
 (several days), 2 (more than half the days) or 3 (nearly every day) for the
 last two weeks. The sum score \code{phq_9} ranges from 0 to 27; higher scores
 mean more severe depressive symptoms, so lower is better. The observed sum
-scores range from 1 to 27; the mean falls from 20.5 (pre) to 12.7 (post).
+scores range from 3 to 26 before and from 0 to 25 after the intervention;
+the mean falls from 16.1 (SD 5.2, pre) to 10.0 (SD 6.8, post). Eleven
+patients score 0 after the intervention.
 
-\strong{Data generating process.} Latent baseline severity (theta) is normal
-with mean 2.1 and SD 1; the true change is normal with mean -2 and SD 1.4.
-Items follow a graded response model with item difficulties from -2 to 2
-and logistic noise, cut into four categories. There is a single group and
-there are no missing values (every patient has both waves).
+\strong{Data generating process.} The items follow a graded response model with
+slopes from 0.8 to 2.0 and spread thresholds; item 9 is rarely endorsed.
+The item parameters are stylized and are not estimates for the real PHQ-9.
+Latent baseline severity (theta) is normal with mean 0 and SD 1, so the
+latent unit is one baseline SD. The true change is normal with mean -1.5
+and SD 1.1, independent of baseline; 14 patients (9.3\%) get worse on the
+latent scale. Every response category is observed for every item at both
+occasions: the script starts at seed 20261208 and would take the next seed
+if this check failed (20261208 passes). There is a single group and there
+are no missing values (every patient has both waves).
 }
 \examples{
 head(phq_9)
